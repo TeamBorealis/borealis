@@ -40,6 +40,14 @@ fn pick(s: &CharacterState, name: &str, id: &str) -> CharacterState {
         .state
 }
 
+fn owned_pick(s: &CharacterState, owner: &str, name: &str, id: &str) -> CharacterState {
+    let e = engine();
+    let key = slot_key(&e.derive(s), owner, name, 1).unwrap_or_else(|| panic!("{name}"));
+    commands::select(e, s, &key, Choice::Element(id.into()))
+        .unwrap_or_else(|err| panic!("{id}: {err}"))
+        .state
+}
+
 fn list_pick(s: &CharacterState, slot: &SlotSnapshot, text: &str) -> CharacterState {
     let (item, _) = slot
         .list_items
@@ -92,8 +100,22 @@ fn elf_soldier() -> (CharacterState, CharacterState) {
     let im9 = named_slot(&s, ELF_24, FLEXIBLE_INCREASE_NAME).expect("IM9 slot");
     let with_im9 = list_pick(&s, &im9, "Constitution +1, Wisdom +1, Charisma +1");
     let s = pick(&with_im9, "Background", SOLDIER_24);
-    let dist = named_slot(&s, SOLDIER_24, "Ability Scores (Soldier)").expect("background slot");
-    (with_im9, list_pick(&s, &dist, "Strength +2, Dexterity +1"))
+    // "+2, +1", then the two abilities (GitHub #69)
+    let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1";
+    let s = owned_pick(&s, SOLDIER_24, "Ability Scores (Soldier)", plus);
+    let s = owned_pick(
+        &s,
+        plus,
+        "Background Ability Score +2",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+    );
+    let s = owned_pick(
+        &s,
+        plus,
+        "Background Ability Score +1",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_1",
+    );
+    (with_im9, s)
 }
 
 #[test]
