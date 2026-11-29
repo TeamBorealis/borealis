@@ -291,6 +291,13 @@ fn main() {
     if target_os == "linux" && target_arch == "x86_64" {
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,{LINUX_RPATH}");
     }
+    // Google Play requires 16 KB page support (Android 15+ devices): every LOAD segment of a native library must be
+    // aligned to 16 KB. NDK r27 links with 4 KB alignment by default (r28 switched), so ask the linker for it. This
+    // is a build-script link arg rather than a rustflag so a RUSTFLAGS from the environment cannot drop it.
+    // build/ci/check-16k-pages.py checks the built APK and bundle.
+    if target_os == "android" {
+        println!("cargo:rustc-link-arg=-Wl,-z,max-page-size=16384");
+    }
     println!("cargo:rustc-check-cfg=cfg(ai_cli)");
     let mas = std::env::var_os("CARGO_FEATURE_MAS").is_some();
     if has_ai_cli(&target_os, mas) {
