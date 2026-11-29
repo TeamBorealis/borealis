@@ -414,7 +414,9 @@ impl ContentStoreBuilder {
     ///
     /// * `ignore: true` files are skipped.
     /// * Core files: a duplicate id keeps the first definition (error diagnostic).
-    /// * Custom files: a duplicate id replaces the earlier element, which moves to the end.
+    /// * Custom files: a duplicate id replaces the earlier element, which moves to the end. A
+    ///   replacement of a bundled edition-neutral element stays edition-neutral (#80, see
+    ///   [`replaces_shared_catalogue`]).
     /// * HC20 `overrides` are applied after every file's elements, in file order: each takes the place of the loaded
     ///   element of its id (any origin), keeping its position; one whose element is not loaded is dropped (warning).
     /// * `<append>` records are applied last, in file order.
@@ -471,6 +473,8 @@ impl ContentStoreBuilder {
         };
         let mut slots: Vec<Option<StoredElement>> = Vec::new();
         let mut position: HashMap<String, usize> = HashMap::new();
+        // ids a bundled file defines for both editions (`any`), whatever replaced them since
+        let mut shared_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut appends: Vec<(Arc<str>, Append)> = Vec::new();
         let mut overrides: Vec<(Arc<str>, Option<Ruleset>, Arc<ContentFile>)> = Vec::new();
         let mut loaded_files = Vec::new();
@@ -490,7 +494,12 @@ impl ContentStoreBuilder {
             loaded_files.push(pending.name.clone());
             let file = pending.file;
             for (element_index, element) in file.elements.iter().enumerate() {
-                let (ruleset, user_edition_book) = edition_of(&file, (file_index, element_index));
+                let (mut ruleset, mut user_edition_book) =
+                    edition_of(&file, (file_index, element_index));
+                if replaces_shared_catalogue(&shared_ids, pending.origin, &element.id) {
+                    ruleset = Some(Ruleset::Any);
+                    user_edition_book = None;
+                }
                 if let Some(&old) = position.get(&element.id) {
                     match pending.origin {
                         PackOrigin::Core => {
@@ -525,10 +534,14 @@ impl ContentStoreBuilder {
                     }
                 }
                 position.insert(element.id.clone(), slots.len());
+                if pending.origin == PackOrigin::Core && ruleset == Some(Ruleset::Any) {
+                    shared_ids.insert(element.id.clone());
+                }
                 // the previous store's element when it is this one as built, else a copy with its edition
                 let element = match reused
                     .get(file_index)
                     .and_then(|f| f[element_index].clone())
+                    .filter(|old| old.ruleset == ruleset)
                 {
                     Some(old) => old,
                     None => Arc::new(Element {
@@ -710,6 +723,21 @@ fn apply_override(
 
 /// IM14: the new edition of the elements of books the user set an edition for (see
 /// [`ContentStoreBuilder::with_source_editions`]), with the book key that applied, by (file, element) position.
+/// #80: does an element of a file of `origin` with this id replace a bundled edition-neutral
+/// element? Then it stays edition-neutral (`any`), whatever edition its book has (the importer's
+/// guess or the user's choice). Aurora's skill, tool, armor, weapon, saving throw and language
+/// catalogue is one set of ids that its 2014 and its 2024 books both use, and current Aurora core
+/// content redefines it under those ids for both editions. An id has one definition, so a
+/// one-edition replacement would take the element from every character of the other edition
+/// (their skill picks, their "Additional Proficiency" and "Additional Language" items).
+fn replaces_shared_catalogue(
+    shared_ids: &std::collections::HashSet<String>,
+    origin: PackOrigin,
+    id: &str,
+) -> bool {
+    origin == PackOrigin::Custom && shared_ids.contains(id)
+}
+
 fn source_edition_tags(
     files: &[PendingFile],
     editions: &BTreeMap<String, Ruleset>,
