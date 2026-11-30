@@ -1,7 +1,9 @@
-use super::{apply_append, load_order, ContentStore, LoadedIndex, StoredElement};
+use super::{apply_append, load_order, ContentStore, LoadedIndex, Overridden, StoredElement};
 use crate::element::{Append, Element};
 use crate::error::ContentError;
-use crate::file::{ContentFile, IndexFile, PackFileKind, PackManifest, PackOrigin};
+use crate::file::{
+    ContentFile, IndexFile, OverridesFile, PackFileKind, PackManifest, PackOrigin, OVERRIDES_FILE,
+};
 use crate::issue::{Issue, IssueCode};
 use crate::ruleset::Ruleset;
 use rayon::prelude::*;
@@ -49,7 +51,8 @@ enum ParsedEntry {
 }
 
 impl ParsedPack {
-    /// Read a pack directory: `pack.json` plus the files it lists, in manifest order.
+    /// Read a pack directory: `pack.json` plus the files it lists, in manifest order, then the pack's
+    /// [`OVERRIDES_FILE`] when it has one (HC20).
     ///
     /// # Errors
     /// I/O and JSON errors, and [`ContentError::UnsafePath`] for manifest entries that
@@ -72,6 +75,16 @@ impl ParsedPack {
                     IndexFile::from_json_str(&text).map_err(|e| e.in_file(&path))?,
                 ),
             });
+        }
+        // HC20: the pack's overrides, beside the files the manifest lists (spec 22.2)
+        let overrides = dir.join(OVERRIDES_FILE);
+        if overrides.is_file() {
+            let file = OverridesFile::from_json_str(&read_text(&overrides)?)
+                .map_err(|e| e.in_file(&overrides))?;
+            entries.push(ParsedEntry::Content(
+                OVERRIDES_FILE.to_string(),
+                file.to_content(),
+            ));
         }
         Ok(Self::assemble(manifest, entries))
     }
@@ -401,7 +414,11 @@ impl ContentStoreBuilder {
     ///
     /// * `ignore: true` files are skipped.
     /// * Core files: a duplicate id keeps the first definition (error diagnostic).
-    /// * Custom files: a duplicate id replaces the earlier element, which moves to the end.
+    /// * Custom files: a duplicate id replaces the earlier element, which moves to the end. A
+    ///   replacement of a bundled edition-neutral element stays edition-neutral (#80, see
+    ///   [`replaces_shared_catalogue`]).
+    /// * HC20 `overrides` are applied after every file's elements, in file order: each takes the place of the loaded
+    ///   element of its id (any origin), keeping its position; one whose element is not loaded is dropped (warning).
     /// * `<append>` records are applied last, in file order.
     #[must_use]
     pub fn build(self) -> ContentStore {
@@ -456,7 +473,10 @@ impl ContentStoreBuilder {
         };
         let mut slots: Vec<Option<StoredElement>> = Vec::new();
         let mut position: HashMap<String, usize> = HashMap::new();
+        // ids a bundled file defines for both editions (`any`), whatever replaced them since
+        let mut shared_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut appends: Vec<(Arc<str>, Append)> = Vec::new();
+        let mut overrides: Vec<(Arc<str>, Option<Ruleset>, Arc<ContentFile>)> = Vec::new();
         let mut loaded_files = Vec::new();
 
         for (file_index, pending) in files.into_iter().enumerate() {
@@ -474,7 +494,12 @@ impl ContentStoreBuilder {
             loaded_files.push(pending.name.clone());
             let file = pending.file;
             for (element_index, element) in file.elements.iter().enumerate() {
-                let (ruleset, user_edition_book) = edition_of(&file, (file_index, element_index));
+                let (mut ruleset, mut user_edition_book) =
+                    edition_of(&file, (file_index, element_index));
+                if replaces_shared_catalogue(&shared_ids, pending.origin, &element.id) {
+                    ruleset = Some(Ruleset::Any);
+                    user_edition_book = None;
+                }
                 if let Some(&old) = position.get(&element.id) {
                     match pending.origin {
                         PackOrigin::Core => {
@@ -509,10 +534,14 @@ impl ContentStoreBuilder {
                     }
                 }
                 position.insert(element.id.clone(), slots.len());
+                if pending.origin == PackOrigin::Core && ruleset == Some(Ruleset::Any) {
+                    shared_ids.insert(element.id.clone());
+                }
                 // the previous store's element when it is this one as built, else a copy with its edition
                 let element = match reused
                     .get(file_index)
                     .and_then(|f| f[element_index].clone())
+                    .filter(|old| old.ruleset == ruleset)
                 {
                     Some(old) => old,
                     None => Arc::new(Element {
@@ -527,9 +556,26 @@ impl ContentStoreBuilder {
                     extended: false,
                     appended_supports: Vec::new(),
                     user_edition_book,
+                    overridden: None,
                 }));
             }
             appends.extend(file.appends.iter().map(|a| (Arc::clone(&name), a.clone())));
+            if !file.overrides.is_empty() {
+                overrides.push((Arc::clone(&name), file.ruleset, Arc::clone(&file)));
+            }
+        }
+
+        for (file, file_ruleset, content) in overrides {
+            for element in &content.overrides {
+                apply_override(
+                    &mut slots,
+                    &position,
+                    &mut diagnostics,
+                    &file,
+                    element.ruleset.or(file_ruleset),
+                    element,
+                );
+            }
         }
 
         for (file, append) in appends {
@@ -616,8 +662,82 @@ impl ContentStoreBuilder {
     }
 }
 
+/// HC20 (homebrew-creator spec 22.3): `element` from `file` takes the place of the loaded element of its id, keeping
+/// that element's position and recording it as the original. An original the user set a book edition for (IM14) gives
+/// the override that edition. A second override of one id replaces the first (info); an override whose element is not
+/// loaded is dropped (warning).
+fn apply_override(
+    slots: &mut [Option<StoredElement>],
+    position: &HashMap<String, usize>,
+    diagnostics: &mut Vec<Issue>,
+    file: &Arc<str>,
+    ruleset: Option<Ruleset>,
+    element: &Element,
+) {
+    let Some(current) = position
+        .get(&element.id)
+        .and_then(|&at| slots[at].as_ref().map(|s| (at, s.clone())))
+    else {
+        diagnostics.push(
+            Issue::warning(
+                IssueCode::OverrideTargetMissing,
+                "override of an element that is not loaded; the override is not loaded either",
+            )
+            .in_file(file.to_string())
+            .at_element(element.id.clone()),
+        );
+        return;
+    };
+    let (at, stored) = current;
+    if stored.overridden.is_some() {
+        diagnostics.push(
+            Issue::info(
+                IssueCode::ElementReplaced,
+                format!("replaced the override from {}", stored.file),
+            )
+            .in_file(file.to_string())
+            .at_element(element.id.clone()),
+        );
+    }
+    let original = stored.overridden.clone().unwrap_or_else(|| Overridden {
+        element: Arc::clone(&stored.element),
+        file: Arc::clone(&stored.file),
+    });
+    let ruleset = match &stored.user_edition_book {
+        Some(_) => original.element.ruleset,
+        None => ruleset,
+    };
+    slots[at] = Some(StoredElement {
+        element: Arc::new(Element {
+            ruleset,
+            ..element.clone()
+        }),
+        file: Arc::clone(file),
+        origin: PackOrigin::Custom,
+        extended: false,
+        appended_supports: Vec::new(),
+        user_edition_book: stored.user_edition_book.clone(),
+        overridden: Some(original),
+    });
+}
+
 /// IM14: the new edition of the elements of books the user set an edition for (see
 /// [`ContentStoreBuilder::with_source_editions`]), with the book key that applied, by (file, element) position.
+/// #80: does an element of a file of `origin` with this id replace a bundled edition-neutral
+/// element? Then it stays edition-neutral (`any`), whatever edition its book has (the importer's
+/// guess or the user's choice). Aurora's skill, tool, armor, weapon, saving throw and language
+/// catalogue is one set of ids that its 2014 and its 2024 books both use, and current Aurora core
+/// content redefines it under those ids for both editions. An id has one definition, so a
+/// one-edition replacement would take the element from every character of the other edition
+/// (their skill picks, their "Additional Proficiency" and "Additional Language" items).
+fn replaces_shared_catalogue(
+    shared_ids: &std::collections::HashSet<String>,
+    origin: PackOrigin,
+    id: &str,
+) -> bool {
+    origin == PackOrigin::Custom && shared_ids.contains(id)
+}
+
 fn source_edition_tags(
     files: &[PendingFile],
     editions: &BTreeMap<String, Ruleset>,

@@ -54,4 +54,7 @@ sha1=$(awk '/SHA1:/{print $2; exit}' <<<"$certs")
 sha256=$(awk '/SHA256:/{print $2; exit}' <<<"$certs")
 [ "$sha1" = "$EXPECTED_SHA1" ] || fail "WRONG KEY: bundle signed with SHA-1 ${sha1:-none}, Play expects $EXPECTED_SHA1"
 
+# Play rejects an update whose native libraries do not support 16 KB memory pages (Android 15+).
+python3 -I "$(dirname "$0")/check-16k-pages.py" "$out" || fail "the bundle's native libraries are not 16 KB page aligned"
+
 echo "OK: $out, versionCode $code, signed with the release key (SHA-1 $sha1, SHA-256 $sha256)"

@@ -364,6 +364,8 @@ jobs:
           apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
           [ -f "$apk" ] || { echo "::error::release APK not found at $apk"; exit 1; }
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk"
+          # Google Play requires 16 KB page support; the GitHub APK is held to the same bar.
+          python3 -I build/ci/check-16k-pages.py "$apk"
           mkdir -p dist-release
           cp "$apk" "dist-release/Borealis_${VERSION}_arm64.apk"
           ls -l dist-release

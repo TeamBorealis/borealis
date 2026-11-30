@@ -794,11 +794,18 @@ fn next_selection_finishes_the_background_before_languages() {
         .filter(|s| s.tab == "background" && s.required && s.chosen.is_none() && !s.locked)
         .map(|s| s.title.as_str())
         .collect();
+    // GitHub #69: the Acolyte's ability scores are the two-step "Ability Score Improvement"
+    // choice of an Aurora-format 2024 background, asked on Abilities right after Background
     assert!(
-        open_background
-            .iter()
-            .any(|t| t.starts_with("Ability Scores")),
-        "the Acolyte's ability choice is open: {open_background:?}"
+        snap.slots.iter().any(|s| s.tab == "abilities"
+            && s.title == "Ability Scores (Acolyte)"
+            && s.required
+            && s.chosen.is_none()),
+        "the Acolyte's ability choice is open on Abilities"
+    );
+    assert!(
+        !open_background.is_empty(),
+        "a background choice is open: {open_background:?}"
     );
     assert!(
         snap.slots
