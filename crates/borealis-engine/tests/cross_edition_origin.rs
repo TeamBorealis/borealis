@@ -253,20 +253,27 @@ fn a_2024_species_on_a_2014_character_adds_nothing_until_the_increase_is_chosen(
         snap.has_element("ID_2024_FEAT_SAVAGE_ATTACKER"),
         "the background's origin feat"
     );
-    let dist = snap
-        .slots
-        .iter()
-        .find(|k| k.owner.id == SOLDIER_24 && k.name == "Ability Scores (Soldier)")
-        .expect("the 2024 background's ability distribution");
-    let (item, _) = dist
-        .list_items
-        .iter()
-        .find(|(_, t)| t == "Strength +2, Dexterity +1")
-        .expect("list entry")
-        .clone();
-    let s = commands::select(engine(), &with_24_bg, &dist.key, Choice::ListItem(item))
-        .expect("distribution")
-        .state;
+    assert!(
+        snap.slots
+            .iter()
+            .any(|k| k.owner.id == SOLDIER_24 && k.name == "Ability Scores (Soldier)"),
+        "the 2024 background's ability distribution"
+    );
+    // "+2, +1", then Strength +2 and Dexterity +1 (GitHub #69)
+    let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1";
+    let s = pick(&with_24_bg, SOLDIER_24, "Ability Scores (Soldier)", plus);
+    let s = pick(
+        &s,
+        plus,
+        "Background Ability Score +2",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+    );
+    let s = pick(
+        &s,
+        plus,
+        "Background Ability Score +1",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_1",
+    );
     let scores: Vec<i32> = engine()
         .derive(&s)
         .abilities

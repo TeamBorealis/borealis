@@ -2503,9 +2503,19 @@
             "slot": "Class"
           },
           {
-            "id": "2",
-            "pick": "Strength +2, Constitution +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Soldier)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+            "pick": "Strength +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "ID_PROFICIENCY_GAMING_SET_PROFICIENCY_DICE_SET",
@@ -2723,9 +2733,19 @@
             "slot": "Class"
           },
           {
-            "id": "6",
-            "pick": "Wisdom +1, Charisma +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Acolyte)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CHARISMA_INCREASE_2",
+            "pick": "Charisma +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_1",
+            "pick": "Wisdom +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -3031,9 +3051,19 @@
             "slot": "Class"
           },
           {
-            "id": "4",
-            "pick": "Wisdom +2, Charisma +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Acolyte)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_2",
+            "pick": "Wisdom +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CHARISMA_INCREASE_1",
+            "pick": "Charisma +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -3239,9 +3269,19 @@
             "slot": "Class"
           },
           {
-            "id": "6",
-            "pick": "Intelligence +1, Wisdom +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_CON_INT_WIS_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Sage)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_2",
+            "pick": "Wisdom +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_INTELLIGENCE_INCREASE_1",
+            "pick": "Intelligence +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -3403,9 +3443,19 @@
             "slot": "Class"
           },
           {
-            "id": "2",
-            "pick": "Strength +2, Constitution +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Soldier)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+            "pick": "Strength +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "ID_PROFICIENCY_GAMING_SET_PROFICIENCY_DICE_SET",
@@ -3578,9 +3628,19 @@
             "slot": "Class"
           },
           {
-            "id": "1",
-            "pick": "Dexterity +2, Constitution +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_DEX_CON_INT_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Criminal)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_2",
+            "pick": "Dexterity +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Thieves' Tools)",
@@ -3691,9 +3751,19 @@
             "slot": "Class"
           },
           {
-            "id": "1",
-            "pick": "Intelligence +2, Wisdom +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Acolyte)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_INTELLIGENCE_INCREASE_2",
+            "pick": "Intelligence +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_1",
+            "pick": "Wisdom +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -4094,9 +4164,19 @@
             "slot": "Class"
           },
           {
-            "id": "2",
-            "pick": "Strength +2, Constitution +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Soldier)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+            "pick": "Strength +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "ID_PROFICIENCY_GAMING_SET_PROFICIENCY_PLAYING_CARD_SET",
@@ -4253,9 +4333,19 @@
             "slot": "Class"
           },
           {
-            "id": "5",
-            "pick": "Constitution +1, Wisdom +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_CON_INT_WIS_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Sage)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_2",
+            "pick": "Wisdom +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -4554,9 +4644,19 @@
             "slot": "Class"
           },
           {
-            "id": "1",
-            "pick": "Dexterity +2, Constitution +1",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_DEX_CON_INT_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Criminal)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_2",
+            "pick": "Dexterity +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Thieves' Tools)",
@@ -4789,9 +4889,19 @@
             "slot": "Class"
           },
           {
-            "id": "6",
-            "pick": "Wisdom +1, Charisma +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Acolyte)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CHARISMA_INCREASE_2",
+            "pick": "Charisma +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_1",
+            "pick": "Wisdom +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",
@@ -5024,9 +5134,19 @@
             "slot": "Class"
           },
           {
-            "id": "6",
-            "pick": "Dexterity +1, Constitution +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Soldier)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_2",
+            "pick": "Constitution +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_1",
+            "pick": "Dexterity +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "ID_PROFICIENCY_GAMING_SET_PROFICIENCY_DRAGONCHESS_SET",
@@ -5269,9 +5389,19 @@
             "slot": "Class"
           },
           {
-            "id": "3",
-            "pick": "Constitution +1, Intelligence +2",
+            "id": "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_CON_INT_WIS_1",
+            "pick": "Ability Score Increase +2, +1",
             "slot": "Ability Scores (Sage)"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_INTELLIGENCE_INCREASE_2",
+            "pick": "Intelligence +2",
+            "slot": "Background Ability Score +2"
+          },
+          {
+            "id": "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CONSTITUTION_INCREASE_1",
+            "pick": "Constitution +1",
+            "slot": "Background Ability Score +1"
           },
           {
             "id": "proficiency:Tool Proficiency (Calligrapher's Supplies)",

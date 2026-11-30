@@ -17,6 +17,7 @@ pub mod conditions;
 pub mod content_skills;
 pub mod custom_rules;
 pub mod diag;
+pub mod distribution_picks;
 pub mod engine;
 pub mod eval;
 pub mod gear;
