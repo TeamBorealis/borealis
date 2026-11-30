@@ -47,22 +47,21 @@ impl Hero {
         h.s = commands::set_base_scores(engine(), &h.s, array)
             .expect("scores")
             .state;
-        let snap = h.snap();
-        let slot = snap
-            .slots
-            .iter()
-            .find(|s| s.owner.id == ACOLYTE && s.list_choice.is_none() && !s.list_items.is_empty())
-            .expect("ability slot");
-        let item = slot
-            .list_items
-            .iter()
-            .find(|(_, t)| t == "Wisdom +2, Charisma +1")
-            .expect("entry")
-            .0;
-        let key = slot.key.clone();
-        h.s = commands::select(engine(), &h.s, &key, Choice::ListItem(item))
-            .expect("list select")
-            .state;
+        // Wisdom +2, Charisma +1: "+2, +1", then the two abilities (GitHub #69)
+        let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1";
+        h.pick(ACOLYTE, "Ability Scores (Acolyte)", 1, plus)
+            .pick(
+                plus,
+                "Background Ability Score +2",
+                1,
+                "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_2",
+            )
+            .pick(
+                plus,
+                "Background Ability Score +1",
+                1,
+                "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CHARISMA_INCREASE_1",
+            );
         h
     }
 

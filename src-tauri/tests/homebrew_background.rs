@@ -204,6 +204,18 @@ fn texts(snap: &CharacterSnapshot, owner: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
+fn options(snap: &CharacterSnapshot, owner: &str, name: &str) -> Vec<String> {
+    let mut ids: Vec<String> = snap
+        .slot(owner, name)
+        .unwrap_or_else(|| panic!("no slot {owner}/{name}"))
+        .options
+        .iter()
+        .map(|o| o.id.clone())
+        .collect();
+    ids.sort();
+    ids
+}
+
 #[test]
 fn a_new_2024_background_gives_a_level_1_character_its_scores_feat_skills_tool_and_package() {
     let app = App::new();
@@ -313,22 +325,40 @@ fn a_new_2024_background_gives_a_level_1_character_its_scores_feat_skills_tool_a
     s = pick(e, &s, LEVEL1, "Class", 1, "ID_2024_CLASS_FIGHTER");
     s = pick(e, &s, LEVEL1, "Background", 1, WARDEN);
     let snap = e.derive(&s);
+    // GitHub #69: "+2, +1" or "+1, +1, +1" first, then the abilities among the three
     let scores = "Ability Scores (Ember Warden)";
-    let offered = texts(&snap, WARDEN, scores);
+    let combination = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_CON_WIS";
     assert_eq!(
-        offered.len(),
-        7,
-        "six +2/+1 assignments and the +1/+1/+1 triple: {offered:?}"
+        options(&snap, WARDEN, scores),
+        [format!("{combination}_1"), format!("{combination}_2")]
     );
-    assert!(
-        offered.contains(&"Strength +2, Wisdom +1".to_string()),
-        "{offered:?}"
-    );
-    assert!(offered
-        .iter()
-        .all(|t| !t.contains("Dexterity") && !t.contains("Charisma")));
     let before: Vec<i32> = snap.abilities.iter().map(|a| a.score).collect();
-    s = pick_item(e, &s, WARDEN, scores, "Strength +2, Wisdom +1");
+    let plus = format!("{combination}_1");
+    s = pick(e, &s, WARDEN, scores, 1, &plus);
+    let increase = |ability: &str, n: u32| {
+        format!("ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_{ability}_INCREASE_{n}")
+    };
+    let mut offered = options(&e.derive(&s), &plus, "Background Ability Score +2");
+    offered.sort();
+    let mut three = ["STRENGTH", "CONSTITUTION", "WISDOM"].map(|a| increase(a, 2));
+    three.sort();
+    assert_eq!(offered, three);
+    s = pick(
+        e,
+        &s,
+        &plus,
+        "Background Ability Score +2",
+        1,
+        &increase("STRENGTH", 2),
+    );
+    s = pick(
+        e,
+        &s,
+        &plus,
+        "Background Ability Score +1",
+        1,
+        &increase("WISDOM", 1),
+    );
     let snap = e.derive(&s);
     let after: Vec<i32> = snap.abilities.iter().map(|a| a.score).collect();
     assert_eq!(after[0], (before[0] + 2).min(20));

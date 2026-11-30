@@ -3,8 +3,9 @@ import { ABILITY_NAMES } from "./content";
 
 /**
  * Tester B5 (B-130) in the mock host. By default a mock 2024 background raises its abilities through two picks (+2, +1).
- * The scenario switch `?mockAbilityOptions=1` (or the `backgroundAbilityList` option) offers them as the engine does
- * instead: one list of options named "Intelligence +2, Charisma +1" (web e2e of the option's description).
+ * The scenario switch `?mockAbilityOptions=1` (or the `backgroundAbilityList` option) offers them instead as one list of
+ * options named "Intelligence +2, Charisma +1", as the engine did until GitHub #69 made them two steps (web e2e of a list
+ * option's description).
  */
 let abilityList = false;
 
