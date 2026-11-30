@@ -348,6 +348,75 @@ fn a_book_edition_set_by_the_user_retags_its_elements_when_content_loads() {
     );
 }
 
+/// #80: an imported element that replaces a bundled edition-neutral one (the skill, tool, armor,
+/// weapon and language catalogue both editions use) stays edition-neutral, whatever edition its
+/// book has: the id has one definition, so a one-edition replacement would take the element from
+/// every character of the other edition. Other imported elements, and replacements of imported
+/// or one-edition elements, keep their own edition.
+#[test]
+fn an_import_that_replaces_a_bundled_neutral_element_stays_edition_neutral() {
+    let mut core = file(vec![
+        el("ID_PROFICIENCY_SKILL_STEALTH", "Proficiency", "Core"),
+        el("ID_LANGUAGE_COMMON", "Language", "Core"),
+    ]);
+    core.ruleset = Some(Ruleset::Any);
+    let mut legacy = file(vec![el("ID_LEGACY_FEAT", "Feat", "Core")]);
+    legacy.ruleset = Some(Ruleset::Dnd2014);
+    let mut book = file(vec![
+        el(
+            "ID_PROFICIENCY_SKILL_STEALTH",
+            "Proficiency",
+            "Shared Basics",
+        ),
+        el("ID_LANGUAGE_COMMON", "Language", "Shared Basics"),
+        el("ID_LEGACY_FEAT", "Feat", "Shared Basics"),
+        el("ID_SB_FEAT", "Feat", "Shared Basics"),
+    ]);
+    book.ruleset = Some(Ruleset::Dnd2014);
+    let mut later = file(vec![el("ID_LANGUAGE_COMMON", "Language", "Later Book")]);
+    later.ruleset = Some(Ruleset::Dnd2024);
+    let editions = std::collections::BTreeMap::from([(
+        borealis_content::source_key("Shared Basics"),
+        Ruleset::Dnd2024,
+    )]);
+    let store = ContentStoreBuilder::new()
+        .add_file("core.json", PackOrigin::Core, core)
+        .add_file("legacy.json", PackOrigin::Core, legacy)
+        .add_file("book.json", PackOrigin::Custom, book)
+        .add_file("later.json", PackOrigin::Custom, later)
+        .with_source_editions(editions)
+        .build();
+    let ed = |id: &str| {
+        let s = store.get(id).unwrap();
+        (
+            s.element.source.clone(),
+            s.element.ruleset,
+            s.user_edition_book.clone(),
+        )
+    };
+    let book_key = Some(borealis_content::source_key("Shared Basics"));
+    assert_eq!(
+        ed("ID_PROFICIENCY_SKILL_STEALTH"),
+        ("Shared Basics".into(), Some(Ruleset::Any), None)
+    );
+    assert_eq!(
+        ed("ID_LANGUAGE_COMMON"),
+        ("Later Book".into(), Some(Ruleset::Any), None)
+    );
+    assert_eq!(
+        ed("ID_LEGACY_FEAT"),
+        (
+            "Shared Basics".into(),
+            Some(Ruleset::Dnd2024),
+            book_key.clone()
+        )
+    );
+    assert_eq!(
+        ed("ID_SB_FEAT"),
+        ("Shared Basics".into(), Some(Ruleset::Dnd2024), book_key)
+    );
+}
+
 /// IM17: a book can be set to Both editions (`any`), and a book the importer tagged for Both
 /// (its `Source` element is `any`) can be set back to one edition: then every element of the
 /// book takes it, as the `any` tags came from the guess, not from edition-neutral content.

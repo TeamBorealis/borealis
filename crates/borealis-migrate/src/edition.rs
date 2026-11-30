@@ -16,7 +16,7 @@
 //! - **Both editions** (`any`: offered to 2014 and 2024 characters alike) when the name or a
 //!   sentence of the description that is not negated names both editions: `2014 and 2024`,
 //!   `2014/2024`, `5e/5.5e`, `5e & 5.5e`, `for both editions`, or "works / compatible / usable
-//!   with" a 2014 and a 2024 edition;
+//!   with" (or "compatibility between") a 2014 and a 2024 edition;
 //! - 2014 otherwise: never from a release date or a bare year such as 2025, and text that names
 //!   both editions any other way (`Collected 2014-2024`, "For 2014 rules. A version for the 2024
 //!   rules is coming.") makes no guess. Official books keep IM8: one released on or after the 2024
@@ -62,10 +62,12 @@ const BOTH_PHRASES: [&str; 5] = [
     "both editions of 5e",
 ];
 /// A sentence that says the book can be used with what it names (`Works with 5e (2014) and
-/// 5.5e (2024)`).
-const USABLE_WITH: [&str; 6] = [
+/// 5.5e (2024)`, `allowing compatibility between original 5e (2014) and updated rules (2024)`).
+const USABLE_WITH: [&str; 8] = [
     "works with",
     "compatible with",
+    "compatibility between",
+    "compatibility with",
     "usable with",
     "for use with",
     "playable with",
@@ -498,6 +500,10 @@ mod tests {
             "Compatible with both editions.",
             "<p>Works with the 2014 and 2024 rules.</p>",
             "For 5e / 5.5e tables.",
+            // #80: Aurora's shared core book of the skill, tool, armor, weapon and language
+            // catalogue
+            "<p>Elements that work like internal ones, allowing compatibility between original \
+             5e (2014) and updated rules (2024).</p>",
         ] {
             assert_eq!(
                 source_edition(&described("Homebrew", text)),
@@ -540,6 +546,7 @@ mod tests {
             "Last updated 2024.",
             "A 5e homebrew. Version 5.5.",
             "Both editions of this book sold out.",
+            "Not built for compatibility between 2014 and the 2024 rules.",
         ] {
             assert_eq!(
                 source_edition(&described("Homebrew", text)),

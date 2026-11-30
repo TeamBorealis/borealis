@@ -925,6 +925,26 @@ impl Universe {
         &self.creation_roots
     }
 
+    /// Add the derived Weapon element of every feature whose text says it counts as a weapon
+    /// ([`crate::feature_weapon`], [`crate::EngineSettings::feature_weapons`]).
+    pub(crate) fn add_feature_weapons(&mut self) {
+        let derived: Vec<(Element, EditionStatus, Vec<String>)> = self
+            .elems
+            .iter()
+            .filter_map(|u| {
+                let w = crate::feature_weapon::derive(&u.el)?;
+                (!self.by_id.contains_key(&w.id)).then(|| {
+                    let mut supports = w.supports.clone();
+                    supports.extend(implicit_supports(&w));
+                    (w, u.edition.clone(), supports)
+                })
+            })
+            .collect();
+        for (el, edition, supports) in derived {
+            self.push(UElem::build(el, 0, true, edition, supports));
+        }
+    }
+
     /// Elements that an element authored for this universe's ruleset replaces one to one
     /// (`maps_to` kind `equivalent`) are hidden from new picks. That includes an element for Both
     /// editions (IM17, `any`), as a bundled core language is replaced by its 2024 version: a 2024
@@ -1059,6 +1079,10 @@ impl Universe {
             mc.description.clone()
         };
         m.rules = class.rules.iter().chain(mc.rules.iter()).cloned().collect();
+        // a class that carries its spellcasting block on itself (5etools-format imports, the
+        // homebrew creator) casts as a multiclass too: its spell selects read
+        // `$(spellcasting:list)` from a live block of its name, and the Magic page lists that block
+        m.spellcasting.clone_from(&class.spellcasting);
         let mut parts = Vec::new();
         if !class.requirements.is_empty() {
             parts.push(format!("({})", class.requirements));

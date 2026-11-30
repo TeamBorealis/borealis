@@ -6,7 +6,9 @@
 //! the universe, so rule indices (and with them slot keys) stay stable and the whole select
 //! pipeline (slots, options, replay, snapshots) is reused. What the core rules cannot say travels
 //! as `x-*` attributes in the rule's `extra`. Ability bonuses of a chosen list entry are
-//! prebuilt stat rules ([`Effects`]).
+//! prebuilt stat rules ([`Effects`]). A 2024 background's `ability_distribution` is no list: it
+//! becomes the two-step choice of the core pack's combination elements (GitHub #69,
+//! [`two_step_combination`]).
 
 use crate::diag::{Diagnostic, Severity};
 use crate::ids::{ability_index, ABILITIES};
@@ -322,7 +324,7 @@ fn title(ability: &str) -> String {
 }
 
 /// One ability choice: (ability, amount) pairs.
-type Allocation = Vec<(String, i32)>;
+pub(crate) type Allocation = Vec<(String, i32)>;
 
 fn all_abilities() -> Vec<String> {
     ABILITIES.iter().map(|a| (*a).to_string()).collect()
@@ -380,10 +382,9 @@ fn combinations(pool: &[String], k: usize) -> Vec<Vec<String>> {
     out
 }
 
-fn distribution_choices(c: &CustomRule) -> Vec<Allocation> {
-    let pool = ability_pool(string_list(c, "pool"));
-    let patterns: Vec<Vec<i32>> = c
-        .fields
+/// The amount patterns of a distribution (`options`: `[[2, 1], [1, 1, 1]]`).
+fn distribution_patterns(c: &CustomRule) -> Vec<Vec<i32>> {
+    c.fields
         .get("options")
         .and_then(Value::as_array)
         .map(|a| {
@@ -397,7 +398,14 @@ fn distribution_choices(c: &CustomRule) -> Vec<Allocation> {
                 })
                 .collect()
         })
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+/// Every allocation of a distribution, in the order the former single list numbered its entries
+/// (1-based): each pattern in turn, the abilities arranged in pool order.
+pub(crate) fn distribution_choices(c: &CustomRule) -> Vec<Allocation> {
+    let pool = ability_pool(string_list(c, "pool"));
+    let patterns = distribution_patterns(c);
     let mut out: Vec<Allocation> = Vec::new();
     for pattern in patterns {
         for picked in arrangements(&pool, pattern.len()) {
@@ -409,6 +417,77 @@ fn distribution_choices(c: &CustomRule) -> Vec<Allocation> {
         }
     }
     out
+}
+
+/// Id prefix of the core pack's background ability score combinations (Aurora's internal ids):
+/// `<prefix>STR_DEX_CON` offers `..._1` (+2 and +1, two picks) and `..._2` (+1 to each).
+pub const COMBINATION_PREFIX: &str = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_";
+
+/// The core pack's element raising `ability` (an [`ABILITIES`] index) by `amount` (1 or 2), as
+/// the picks of a combination's "+2, +1" option offer it.
+#[must_use]
+pub fn customized_increase_id(ability: usize, amount: i32) -> String {
+    format!(
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_{}_INCREASE_{amount}",
+        ABILITIES[ability].to_uppercase()
+    )
+}
+
+/// GitHub #69: the combination element a background distribution is offered as, in two steps
+/// like an Aurora-format 2024 background ("+2, +1" or "+1, +1, +1" first, then the abilities).
+/// Only the 2024 background shape has one: three distinct abilities, exactly the patterns
+/// `[2, 1]` and `[1, 1, 1]`, the ordinary maximum. Anything else stays one list.
+#[must_use]
+pub fn two_step_combination(c: &CustomRule) -> Option<String> {
+    if c.kind != "ability_distribution" {
+        return None;
+    }
+    let cap = c
+        .fields
+        .get("cap")
+        .map_or(Some(i64::from(DEFAULT_ABILITY_CAP)), Value::as_i64);
+    if cap != Some(i64::from(DEFAULT_ABILITY_CAP)) {
+        return None;
+    }
+    let mut patterns: Vec<Vec<i32>> = distribution_patterns(c)
+        .into_iter()
+        .map(|mut p| {
+            p.sort_unstable_by(|a, b| b.cmp(a));
+            p
+        })
+        .collect();
+    patterns.sort();
+    patterns.dedup();
+    if patterns != [vec![1, 1, 1], vec![2, 1]] {
+        return None;
+    }
+    let mut pool: Vec<usize> = ability_pool(string_list(c, "pool"))
+        .iter()
+        .filter_map(|a| ability_index(a))
+        .collect();
+    if pool.len() != 3 {
+        return None;
+    }
+    pool.sort_unstable();
+    let code: Vec<String> = pool
+        .iter()
+        .map(|&i| ABILITIES[i][..3].to_uppercase())
+        .collect();
+    Some(format!("{COMBINATION_PREFIX}{}", code.join("_")))
+}
+
+/// The two-step select of a background distribution: its slot (name, level, requirements and
+/// key) stays the list's, its options are the combination's "+2, +1" and "+1, +1, +1".
+fn two_step_select(c: &CustomRule) -> Option<SelectRule> {
+    let base = two_step_combination(c)?;
+    Some(SelectRule {
+        ty: "Ability Score Improvement".into(),
+        name: str_field(c, "name").unwrap_or_else(|| "Ability Scores".into()),
+        level: level_field(c),
+        requirements: str_field(c, "requirements"),
+        supports: Some(format!("{base}_1|{base}_2")),
+        ..SelectRule::default()
+    })
 }
 
 fn increase_choices(c: &CustomRule) -> Vec<Allocation> {
@@ -554,6 +633,9 @@ pub fn normalize(el: &mut Element) -> Effects {
             "select_size" => Some(Rule::Select(size_select(c))),
             "weapon_mastery" => Some(Rule::Select(mastery_select(c))),
             "expertise" => Some(Rule::Select(expertise_select(c))),
+            "ability_distribution" if two_step_combination(c).is_some() => {
+                two_step_select(c).map(Rule::Select)
+            }
             "ability_distribution" | "ability_increase" => {
                 let (sel, items) = ability_select(
                     c,
