@@ -302,6 +302,9 @@ mod tests {
         script(tmp.path(), "codex", "echo x");
         let mut cfg = cfg_for(tmp.path());
         cfg.extra_dirs.push(tmp.path().to_path_buf());
+        // dedupe is the subject: no version probe, which can hit ETXTBSY on Linux when another test
+        // thread forks while it still holds a freshly written script open (finds_on_path_* probe)
+        cfg.skip_version_probe = true;
         assert_eq!(candidates(Backend::Claude, &cfg).len(), 1);
         assert_eq!(detect_all(&cfg).await.len(), 2);
     }

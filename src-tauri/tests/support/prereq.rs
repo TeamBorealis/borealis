@@ -67,7 +67,9 @@ impl NeedsReader<'_> {
     pub fn usable(&self, rs: Ruleset, id: &str) -> bool {
         self.store.element(id).is_some_and(|e| {
             !matches!(e.ty.as_str(), "Race" | "Species" | "Sub Race")
-                || e.ruleset.or_else(|| self.ours.get(id).copied()) == Some(rs)
+                || e.ruleset
+                    .or_else(|| self.ours.get(id).copied())
+                    .is_some_and(|r| r.compatible_with(rs))
         })
     }
 

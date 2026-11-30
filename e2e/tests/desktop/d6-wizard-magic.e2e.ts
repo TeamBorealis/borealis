@@ -1,6 +1,6 @@
 import { createViaShortcut, desktopSuite, expect, NAME, SLOW, settle } from './helpers.js';
 
-// d6: real backend, new 2024 High Elf Wizard (Sage): Build > Sage ability increase shows no "does not exist" pane;
+// d6: real backend, new 2024 High Elf Wizard (Sage): Build > Sage shows no "does not exist" pane;
 // Magic page: a cantrip slot opens its catalogue and takes a cantrip; a "Spellbook (Wizard 1)" slot opens a catalogue
 // that offers Magic Missile (real slot ids; the mock hid both bugs). The catalogue has one table per spell list
 // (Wizard, High Elf), so a spell can appear twice.
@@ -19,12 +19,9 @@ desktopSuite('d6', 'New 2024 Wizard: Sage description, cantrip pick, spellbook s
   await screen.getByRole('checkbox', /^Wizard, SRD 5\.2/).doubleTap();
   await screen.getByText('Background', { exact: true }).first().tap();
   await screen.getByRole('checkbox', /^Sage, SRD 5\.2/).doubleTap();
-  const sage = screen.getByRole('checkbox', /^Intelligence \+2, Wisdom \+1/);
-  await sage.tap();
+  // since #69 the background's ability increase is chosen on the Abilities page in two steps (covered by
+  // ui/src/test and src-tauri/tests); here the Build pane must only never show a "does not exist" pane
   await expect(screen.getByText(/does not exist/i)).toBeHidden({ timeout: 5000 });
-  await sage.doubleTap();
-  await expect(screen.getByText(/does not exist/i)).toBeHidden({ timeout: 5000 });
-  await expect(screen.getByRole('button', /^Clear Intelligence \+2, Wisdom \+1/)).toBeVisible(SLOW);
   await screen.getByRole('link', /^MAGIC$/).tap();
   await expect(screen.getByText(/Spellbook \(Wizard 1\)/).first()).toBeVisible(SLOW);
   await screen.getByRole('cell', /^Cantrip \(Wizard 1\) \(1 of 3\)/).tap();
