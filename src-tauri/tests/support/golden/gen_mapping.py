@@ -35,6 +35,16 @@ def asi_name(inc):
     parts = ['%s +%d' % (a, inc[a]) for a in ABIL if a in inc]
     return ', '.join(parts)
 
+def background_asi_steps(bg, inc):
+    """GitHub #69: "+2, +1" (then the +2 and the +1 ability) or "+1, +1, +1"."""
+    slot = 'Ability Scores (%s)' % bg
+    if sorted(inc.values()) == [1, 1, 1]:
+        return [P('Ability Score Increase +1, +1, +1', slot)]
+    steps = [P('Ability Score Increase +2, +1', slot)]
+    for n in (2, 1):
+        steps += [P('%s +%d' % (a, n), 'Background Ability Score +%d' % n) for a in ABIL if inc.get(a) == n]
+    return steps
+
 TOOL_ALIAS = {'playing cards': 'Playing card set', 'flute (musical instrument)': 'Flute'}
 NAME_ALIAS = {
     '2014': {'Lightfoot': 'Lightfoot Halfling', 'Gold (fire, 15 ft. cone, Dex save)': 'Draconic Ancestry (Gold)',
@@ -165,7 +175,7 @@ def gen(spec):
     for l in bg.get('languages', []):
         l1.append(P(l, 'Language (%s)' % bg['name']))
     if bg.get('ability_score_increases'):
-        l1.append(P(asi_name(bg['ability_score_increases']), 'Ability Scores (%s)' % bg['name']))
+        l1 += background_asi_steps(bg['name'], bg['ability_score_increases'])
     if bg.get('tool_proficiency'):
         l1.append(P(tool(bg['tool_proficiency']), 'Tool Proficiency (%s)' % bg['name'], optional=True))
     ofc = bg.get('origin_feat_choices') or {}

@@ -831,7 +831,23 @@ fn flow_5_a_2024_background_distributes_scores_and_gives_its_origin_feat() {
     let s = commands::set_base_scores(e, &s, STRONG).unwrap().state;
     let s = pick(e, &s, LEVEL1, "Background", &background);
     let before = e.derive(&s);
-    let s = pick_item(e, &s, &background, "Strength +2, Wisdom +1");
+    // "+2, +1", then the two abilities among the three (GitHub #69)
+    let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_CON_WIS_1";
+    let s = pick(e, &s, &background, "Ability Scores (Ember Warden)", plus);
+    let s = pick(
+        e,
+        &s,
+        plus,
+        "Background Ability Score +2",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+    );
+    let s = pick(
+        e,
+        &s,
+        plus,
+        "Background Ability Score +1",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_1",
+    );
     let snap = e.derive(&s);
     assert_eq!(score(&snap, "strength"), score(&before, "strength") + 2);
     assert_eq!(score(&snap, "wisdom"), score(&before, "wisdom") + 1);
