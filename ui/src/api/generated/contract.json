@@ -3783,12 +3783,6 @@
       "k": "prim"
      }
     },
-    "infusionItems": {
-     "opt": false,
-     "t": {
-      "k": "prim"
-     }
-    },
     "mobile": {
      "opt": false,
      "t": {

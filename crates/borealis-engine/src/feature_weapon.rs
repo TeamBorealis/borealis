@@ -274,32 +274,6 @@ pub fn parts_in(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The element's text makes a feature's weapon an item of its own for infusions: it splits an
-/// item into separate items, one of them a weapon.
-#[must_use]
-pub fn makes_weapon_an_item(el: &Element) -> bool {
-    el.ty != "Magic Item"
-        && parts_in(&feature_text(el))
-            .iter()
-            .any(|p| p.split_whitespace().any(|w| w == "weapon"))
-}
-
-/// Can the derived feature weapon `weapon` be the base of a magic weapon for a character holding
-/// the elements `held` (ids)? A weapon that is not derived always can; a feature's weapon only
-/// while the character has that feature and a feature that makes the weapon an item of its own
-/// ([`makes_weapon_an_item`]): before that it is part of the character's gear, not an item.
-#[must_use]
-pub fn infusable(uni: &crate::universe::Universe, held: &[&str], weapon: &Element) -> bool {
-    let Some(feature) = source_feature(weapon) else {
-        return true;
-    };
-    held.contains(&feature)
-        && held
-            .iter()
-            .filter_map(|id| uni.get(id))
-            .any(|e| makes_weapon_an_item(&e.el))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

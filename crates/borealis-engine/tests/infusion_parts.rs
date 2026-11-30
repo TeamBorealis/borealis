@@ -1,8 +1,8 @@
 //! Infusions on the parts of an item a feature splits into parts (`infusion_items`).
 //!
-//! Made-up content: a rig grants "Tinkering" (`item infusions:max` +2), "Plating Parts" (the
-//! plating "counts as separate items for your infusions: armor, boots, helmet, mantle, and the
-//! plating's special weapon", +2 more) and "Spark Cannon" (a feature that counts as a simple ranged
+//! Made-up content: a rig grants "Tinkering" (`item infusions:max` +2), "Lantern Parts" (the
+//! armor "counts as separate items for your infusions: armor, boots, circlet, mantle, and the
+//! armor's mounted weapon", +2 more) and "Frost Dart" (a feature that counts as a simple ranged
 //! weapon), and offers infusion picks: "Keen Edge" (+1 weapon), "Hardened Plating" (+1 armor)
 //! and "Striding Boots" (a worn infusion item for the feet). "Plating" is a nonmagical magic
 //! item that turns armor into the special armor.
@@ -18,7 +18,7 @@ use serde_json::json;
 use std::path::Path;
 
 const RIG: &str = "ID_T_MAGIC_ITEM_TINKER_RIG";
-const CANNON: &str = "ID_T_FEATURE_SPARK_CANNON";
+const DART: &str = "ID_T_FEATURE_FROST_DART";
 const KEEN: &str = "ID_T_FEATURE_KEEN_EDGE";
 const HARDENED: &str = "ID_T_FEATURE_HARDENED_PLATING";
 const BOOTS: &str = "ID_T_FEATURE_STRIDING_BOOTS";
@@ -43,19 +43,19 @@ fn engine() -> Engine {
          "setters": [{"name": "category", "value": "Wondrous Items"}, {"name": "slot", "value": "neck"}],
          "rules": [
             {"kind": "grant", "type": "Class Feature", "id": "ID_T_FEATURE_TINKERING"},
-            {"kind": "grant", "type": "Class Feature", "id": "ID_T_FEATURE_PLATING_PARTS"},
-            {"kind": "grant", "type": "Class Feature", "id": CANNON},
+            {"kind": "grant", "type": "Class Feature", "id": "ID_T_FEATURE_LANTERN_PARTS"},
+            {"kind": "grant", "type": "Class Feature", "id": DART},
             {"kind": "select", "type": "Class Feature", "name": "Tinker Infusion",
              "supports": "Tinker Infusion", "number": 4}]},
         {"id": "ID_T_FEATURE_TINKERING", "name": "Tinkering", "type": "Class Feature", "source": "Test",
          "rules": [{"kind": "stat", "name": "item infusions:max", "value": "2"}]},
-        {"id": "ID_T_FEATURE_PLATING_PARTS", "name": "Plating Parts", "type": "Class Feature", "source": "Test",
+        {"id": "ID_T_FEATURE_LANTERN_PARTS", "name": "Lantern Parts", "type": "Class Feature", "source": "Test",
          "sheet": {"descriptions": [{"text": "Your plating now counts as separate items for your infusions: \
-            armor, boots, helmet, mantle, and the plating's special weapon."}]},
+            armor, boots, circlet, mantle, and the armor's mounted weapon."}]},
          "rules": [{"kind": "stat", "name": "item infusions:max", "value": "2"}]},
-        {"id": CANNON, "name": "Spark Cannon", "type": "Class Feature", "source": "Test",
-         "sheet": {"descriptions": [{"text": "A node counts as a simple ranged weapon, with a normal range \
-            of 60 feet and a long range of 240 feet, and it deals 1d6 lightning damage on a hit."}]}},
+        {"id": DART, "name": "Frost Dart", "type": "Class Feature", "source": "Test",
+         "sheet": {"descriptions": [{"text": "A buckle counts as a simple ranged weapon, with a normal range \
+            of 20 feet and a long range of 80 feet, and it deals 1d4 cold damage on a hit."}]}},
         pick_feature(KEEN, "Keen Edge", "You can infuse a simple or martial weapon into a +1 weapon."),
         pick_feature(HARDENED, "Hardened Plating", "You can infuse a suit of armor into a +1 armor."),
         pick_feature(BOOTS, "Striding Boots", "A pair of boots becomes Striding Boots."),
@@ -134,11 +134,11 @@ fn pick(e: &Engine, s: &CharacterState, n: usize, id: &str) -> CharacterState {
     reconcile(e, &s, Mode::Change).unwrap_or(s)
 }
 
-fn cannon() -> String {
+fn dart() -> String {
     format!(
         "{}{}",
         feature_weapon::ID_PREFIX,
-        CANNON.strip_prefix("ID_").unwrap()
+        DART.strip_prefix("ID_").unwrap()
     )
 }
 
@@ -155,7 +155,7 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
     assert_eq!((inf.used, inf.max, inf.parts_bonus), (0, 4, 2));
     assert_eq!(
         inf.parts,
-        ["armor", "boots", "helmet", "mantle", "special weapon"]
+        ["armor", "boots", "circlet", "mantle", "mounted weapon"]
     );
 
     // an armor infusion is layered on the special armor, as its armor part
@@ -182,23 +182,23 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
     assert_eq!(line(&s, &armor).part.as_deref(), Some("armor"));
     assert!(reconcile(&e, &s, Mode::Change).is_none());
 
-    // a weapon infusion on the feature's weapon takes the special weapon part
+    // a weapon infusion on the feature's weapon takes the mounted weapon part
     let s = pick(&e, &s, 1, KEEN);
     let link = e.derive(&s).inventory.infusion_prompts[0].link.clone();
-    let mut s = commands::add_adorned_item(&e, &s, &cannon(), WEAPON_1, 1)
+    let mut s = commands::add_adorned_item(&e, &s, &dart(), WEAPON_1, 1)
         .unwrap()
         .state;
     let gun = s.inventory.items.last().unwrap().uid.clone();
     s.inventory.items.last_mut().unwrap().infusion_link = Some(link);
     let s = infusion_items::place(&e, &s, &gun);
-    assert_eq!(line(&s, &gun).part.as_deref(), Some("special weapon"));
+    assert_eq!(line(&s, &gun).part.as_deref(), Some("mounted weapon"));
     let row = e
         .derive(&s)
         .attacks
         .into_iter()
         .find(|a| a.uid == gun)
         .unwrap();
-    assert_eq!(row.name, "Spark Cannon +1");
+    assert_eq!(row.name, "Frost Dart +1");
 
     // a worn infusion item takes the part its slot fits
     let s = pick(&e, &s, 2, BOOTS);
@@ -223,8 +223,8 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
         "a weapon is not boots"
     );
     assert!(
-        infusion_items::set_part(&e, &freed, &boots, Some("helmet")).is_err(),
-        "not a helmet by its name or slot"
+        infusion_items::set_part(&e, &freed, &boots, Some("circlet")).is_err(),
+        "not a circlet by its name or slot"
     );
     assert!(
         infusion_items::set_part(&e, &freed, &boots, Some("boots")).is_ok(),
