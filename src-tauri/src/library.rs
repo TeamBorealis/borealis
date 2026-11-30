@@ -483,6 +483,7 @@ impl AppState {
             // the ids a session rewrites when the character is opened (renamed 5etools
             // elements): they are not missing
             let _ = crate::renamed_ids::migrate(&mut character.build, &hub.store);
+            let _ = borealis_engine::distribution_picks::migrate(&mut character.build, &hub.store);
             // every character: one made in the builder loses content too when a pack is
             // removed or updated (recheck lists what it names that is not installed)
             report.checked += 1;

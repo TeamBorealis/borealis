@@ -4,7 +4,7 @@ import type {
   AiHostStatus,
   LinkDevice,
   LinkSelection,
-  AppSettings, Attack, CharacterSnapshot, CharacterSummary, ExportResult, ImportReport, ItemSummary, MissingContentItem, Page, RecheckReport, RestrictionPreview, CompatibilityReport,
+  AppSettings, SettingsPatch, Attack, CharacterSnapshot, CharacterSummary, ExportResult, ImportReport, ItemSummary, MissingContentItem, Page, RecheckReport, RestrictionPreview, CompatibilityReport,
   AiSetupProviderId, ImportFileInput, OpenedFile, PickPurpose, RulesetProfile, SheetOptions, SheetPaper, SheetPreview, SheetShare, StatTrace, Unsubscribe,
 } from "../types";
 import { MockAi } from "./ai";
@@ -102,6 +102,16 @@ const PROFILES: Record<"dnd2014" | "dnd2024", RulesetProfile> = {
   dnd2024: { id: "dnd2024", label: "2024 (SRD 5.2)", srdSource: "SRD 5.2.1", terminology: { species: "Species", armorTraining: "Armor training", inspiration: "Heroic Inspiration" },
     abilityMethods: ["point_buy", "standard_array", "roll_4d6", "manual"], abilityCap: 20, pointBuyBudget: 27, weaponMastery: true, originFeats: true, backgroundAsi: true },
 };
+
+/** `preferredCopies` patch (#51): the entries merge into the stored map; a `null` value removes its entry. */
+function mergeCopies(stored: Record<string, string>, patch: Readonly<Record<string, string | null>> | undefined): Record<string, string> {
+  const next = { ...stored };
+  for (const [key, id] of Object.entries(patch ?? {})) {
+    if (id === null) delete next[key];
+    else next[key] = id;
+  }
+  return next;
+}
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const b64 = (s: string) => btoa(unescape(encodeURIComponent(s)));
@@ -657,7 +667,7 @@ export class MockApi implements Api {
   /* ---------- compendium & content ---------- */
 
   async searchCompendium({ query }: Parameters<Api["searchCompendium"]>[0]) { await this.tick(); return this.content.search(query); }
-  async getElement({ elementId }: { elementId: string }) { await this.tick(); return this.content.element(elementId); }
+  async getElement({ elementId }: { elementId: string }) { await this.tick(); return this.homebrew.overridden(elementId) ?? this.content.element(elementId); }
   async compendiumFacets() { await this.tick(); return this.content.facets(); }
   async search({ request }: Parameters<Api["search"]>[0]) { await this.tick(); return mockSearch(this.content.searchDocs(), request); }
   async searchIndexStatus() { await this.tick(); return { ...MOCK_INDEX_STATUS }; }
@@ -731,7 +741,7 @@ export class MockApi implements Api {
   /* ---------- settings ---------- */
 
   async getSettings() { await this.tick(); return this.settings; }
-  async saveSettings({ patch }: { patch: Partial<AppSettings> }) {
+  async saveSettings({ patch }: { patch: SettingsPatch }) {
     await this.tick();
     const override = patch.ai?.overridePath;
     if (override !== undefined && override !== null && override !== this.settings.ai.overridePath) {
@@ -742,7 +752,7 @@ export class MockApi implements Api {
         throw apiError("invalid_argument", "Choose folders with the folder button; they cannot be set directly.");
       }
     }
-    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn };
+    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, preferredCopies: mergeCopies(this.settings.preferredCopies, patch.preferredCopies), mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn };
     if (!this.aiCli) this.settings = { ...this.settings, ai: { ...this.settings.ai, enabled: false } };
     return this.settings;
   }
@@ -988,6 +998,12 @@ export class MockApi implements Api {
   }
   async homebrewChildUse({ draftId, childKey }: Parameters<Api["homebrewChildUse"]>[0]) { await this.tick(); return this.homebrew.childUse(draftId, childKey); }
   async homebrewOpenDraft({ packId, elementId, draftId }: Parameters<Api["homebrewOpenDraft"]>[0]) { await this.tick(); return this.homebrew.openDraft(packId, elementId, draftId); }
+  async homebrewNewOverride({ packId, elementId }: Parameters<Api["homebrewNewOverride"]>[0]) {
+    await this.tick();
+    const loaded = this.content.search({ query: "", limit: Number.MAX_SAFE_INTEGER, offset: 0 }).items.find((e) => e.id === elementId);
+    return this.homebrew.newOverride(packId, elementId, loaded ? { name: loaded.name, type: loaded.type, sourceName: loaded.sourceName, school: loaded.school ?? undefined } : undefined);
+  }
+  async homebrewRevertOverride({ packId, elementId }: Parameters<Api["homebrewRevertOverride"]>[0]) { await this.tick(); return this.homebrew.revertOverride(packId, elementId); }
   async homebrewUpdateDraft({ draftId, form }: Parameters<Api["homebrewUpdateDraft"]>[0]) { await this.tick(); return this.homebrew.updateDraft(draftId, form); }
   async homebrewCheckDraft({ draftId }: { draftId: string }) { await this.tick(); return this.homebrew.checkDraft(draftId); }
   async homebrewSaveDraft({ draftId }: { draftId: string }) { await this.tick(); return this.homebrew.saveDraft(draftId); }

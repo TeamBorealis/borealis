@@ -144,6 +144,8 @@ impl AppState {
     ) -> ApiResult<CharacterSnapshot> {
         let hub: Arc<ContentHub> = self.hub()?;
         let _ = crate::renamed_ids::migrate(&mut character.build, &hub.store);
+        // GitHub #69: a background's single list of ability score combinations is now two steps
+        let _ = borealis_engine::distribution_picks::migrate(&mut character.build, &hub.store);
         let settings = self.settings()?;
         let session = Session {
             character,
