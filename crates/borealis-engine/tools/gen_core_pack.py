@@ -309,11 +309,13 @@ for key, name, _ in AB:
                 "setters": [{"name":"allow duplicate","value":"true"}],
                 "rules": [{"kind":"stat","name":name.lower(),"value":"1","alt":"Ability Score Increase"}],
                 "description": f"+1 {name}."})
-# custom ASI (+1 / +2 per ability), Aurora's customized-origin ids
+# custom ASI (+1 / +2 per ability), Aurora's customized-origin ids; the +2 and the +1 go to different
+# abilities (GitHub #69: each excludes the other amount of its ability, as Aurora's own do)
 for key, name, _ in AB:
     for n in (1, 2):
         compat.append({"id": f"ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_{key}_INCREASE_{n}", "name": f"{name} +{n}",
                     "type": "Ability Score Improvement", "source": "Internal", "supports": [f"Custom Ability Score Increase {n}"],
+                    "requirements": f"!ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_{key}_INCREASE_{3 - n}",
                     "rules": [{"kind":"stat","name":name.lower(),"value":str(n),"alt":"Ability Score Increase"}],
                     "description": f"+{n} {name}."})
 compat.append({"id": "ID_INTERNAL_CUSTOM_ASI_OPTION_PLUS_2_PLUS_1", "name": "Ability Score Increase +2, +1", "type": "Ability Score Improvement",

@@ -361,15 +361,17 @@ fn a_cantrip_picked_through_a_real_slot_id_joins_the_wizard_spell_list() {
     assert_eq!(entry.slot_id.as_deref(), Some(slot.id.as_str()));
 }
 
+/// Magic Initiate's spellcasting ability is a list (the Sage's ability scores were one until
+/// GitHub #69 made them two steps of elements: `background_asi_two_step.rs`).
 #[test]
-fn sage_ability_scores_is_a_list_slot_whose_options_are_not_elements() {
+fn spellcasting_ability_is_a_list_slot_whose_options_are_not_elements() {
     let (_dir, app) = app();
     let snap = sage_wizard(&app);
     let slot = snap
         .slots
         .iter()
-        .find(|s| s.title == "Ability Scores (Sage)")
-        .expect("sage ability slot");
+        .find(|s| s.title == "Spellcasting Ability")
+        .expect("Magic Initiate ability slot");
     assert_eq!(slot.element_type, "list");
     let options = app
         .get_slot_options(&snap.id, &slot.id, None, None, None)
