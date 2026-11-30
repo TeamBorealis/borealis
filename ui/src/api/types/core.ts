@@ -123,8 +123,16 @@ export interface ElementDetail extends ElementSummary {
   facts: ElementFact[];
   /** What choosing this element grants, in level order (A6). */
   grants: ElementGrant[];
+  /** HC20: a homebrew pack overrides this element ("Changed by <pack>" with Revert, spec 22.6). */
+  changedBy?: ElementChangedBy;
   /** The other elements it grants, offers, creates or names, with their own text (rules first, then the description). */
   links: ElementLink[];
+}
+
+/** The homebrew pack whose override replaces an element (HC20). */
+export interface ElementChangedBy {
+  packId: string;
+  packName: string;
 }
 
 /** One linked element of a description: an element the described one grants, offers, creates, applies or names by id. */

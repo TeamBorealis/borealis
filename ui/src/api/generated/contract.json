@@ -811,6 +811,17 @@
     "name": "HomebrewDraftView"
    }
   },
+  "homebrew_new_override": {
+   "args": {
+    "elementId": false,
+    "packId": false
+   },
+   "method": "homebrewNewOverride",
+   "response": {
+    "k": "ref",
+    "name": "HomebrewDraftView"
+   }
+  },
   "homebrew_open_draft": {
    "args": {
     "draftId": true,
@@ -835,6 +846,17 @@
    "response": {
     "k": "ref",
     "name": "Page<HomebrewPickerRow>"
+   }
+  },
+  "homebrew_revert_override": {
+   "args": {
+    "elementId": false,
+    "packId": false
+   },
+   "method": "homebrewRevertOverride",
+   "response": {
+    "k": "ref",
+    "name": "HomebrewDeleteResult"
    }
   },
   "homebrew_save_draft": {
@@ -3797,6 +3819,27 @@
       "k": "prim"
      }
     },
+    "preferredCopies": {
+     "opt": false,
+     "t": {
+      "k": "record",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "restrictPlaytest": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "restrictThirdParty": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "rowHeight": {
      "opt": false,
      "t": {
@@ -5821,6 +5864,12 @@
      "t": {
       "k": "prim"
      }
+    },
+    "thirdParty": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
     }
    }
   },
@@ -6185,6 +6234,23 @@
     }
    }
   },
+  "ElementChangedBy": {
+   "k": "object",
+   "props": {
+    "packId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "packName": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "ElementDetail": {
    "k": "object",
    "props": {
@@ -6193,6 +6259,13 @@
      "t": {
       "k": "ref",
       "name": "ArmorFacts"
+     }
+    },
+    "changedBy": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "ElementChangedBy"
      }
     },
     "descriptionHtml": {
@@ -7442,6 +7515,13 @@
       "name": "HomebrewGeneratedView"
      }
     },
+    "override": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "HomebrewOverrideInfo"
+     }
+    },
     "packId": {
      "opt": false,
      "t": {
@@ -7566,6 +7646,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "override": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "HomebrewOverrideInfo"
      }
     },
     "parentId": {
@@ -8040,6 +8127,41 @@
       "t": {
        "k": "prim"
       }
+     }
+    }
+   }
+  },
+  "HomebrewOverrideInfo": {
+   "k": "object",
+   "props": {
+    "changed": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "missing": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "originalId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "sourceName": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "srd": {
+     "opt": false,
+     "t": {
+      "k": "prim"
      }
     }
    }
@@ -12824,6 +12946,12 @@
       "k": "prim"
      }
     },
+    "foldFeatureUpgrades": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "formFillable": {
      "opt": false,
      "t": {
@@ -13307,6 +13435,12 @@
       "k": "prim"
      }
     },
+    "bundled": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "canReplace": {
      "opt": false,
      "t": {
@@ -13384,6 +13518,15 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "rulesets": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
      }
     },
     "school": {

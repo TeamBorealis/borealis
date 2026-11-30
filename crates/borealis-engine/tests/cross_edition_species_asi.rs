@@ -263,23 +263,23 @@ fn with_background(s: &CharacterState, id: &str) -> CharacterState {
     pick(s, "ID_LEVEL_1", "Background", id)
 }
 
-/// Pick the Soldier's own +2/+1 (Strength +2, Dexterity +1).
+/// Pick the Soldier's own +2/+1 (Strength +2, Dexterity +1): "+2, +1", then the two abilities
+/// (GitHub #69).
 fn soldier_increase(s: &CharacterState) -> CharacterState {
-    let snap = engine().derive(s);
-    let slot = snap
-        .slots
-        .iter()
-        .find(|k| k.owner.id == SOLDIER_24 && k.name == SOLDIER_SCORES)
-        .expect("the 2024 background's increase");
-    let (item, _) = slot
-        .list_items
-        .iter()
-        .find(|(_, t)| t == "Strength +2, Dexterity +1")
-        .expect("list entry")
-        .clone();
-    commands::select(engine(), s, &slot.key, Choice::ListItem(item))
-        .expect("background increase")
-        .state
+    let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_STR_DEX_CON_1";
+    let s = pick(s, SOLDIER_24, SOLDIER_SCORES, plus);
+    let s = pick(
+        &s,
+        plus,
+        "Background Ability Score +2",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_STRENGTH_INCREASE_2",
+    );
+    pick(
+        &s,
+        plus,
+        "Background Ability Score +1",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_DEXTERITY_INCREASE_1",
+    )
 }
 
 fn species_notes(s: &CharacterState) -> Vec<String> {

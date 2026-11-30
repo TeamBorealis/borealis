@@ -7,11 +7,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sheet: {
     formFillable: false, theme: "colour", edition: "auto", styleFormatting: true, swapAbilityPositions: false, includeNonPreparedSpells: false,
     cards: { spell: false, item: false, attack: false, feature: false }, autoGenerate: true, openAfterSave: true,
-    cardsNewPage: { item: true, attack: false, feature: true }, legacySpellcastingPage: false, paper: null,
+    cardsNewPage: { item: true, attack: false, feature: true }, legacySpellcastingPage: false, foldFeatureUpgrades: false, paper: null,
   },
   ai: { enabled: false, provider: "claude", pairedHost: null, overridePath: null },
-  documentsDir: null, secondaryContentDir: null, portraitLibraryDir: null, vaultDir: null, autoContentUpdate: true, checkAppUpdates: true, linkedElements: false, rowHeight: "medium",
+  documentsDir: null, secondaryContentDir: null, portraitLibraryDir: null, vaultDir: null, autoContentUpdate: true, checkAppUpdates: true, restrictPlaytest: false, restrictThirdParty: false, linkedElements: false, rowHeight: "medium",
   skillsPanelExpanded: true, savingThrowsExpanded: false, accentColor: "default", portraitSize: 150, showImportNotice: true, mobile: false, storeBuild: false, aiAvailable: true,
   search: { semantic: false, tierOverride: "auto", indexOnBattery: false, defaultEdition: "character" },
   creatorEnabled: true,
+  preferredCopies: {},
 };
