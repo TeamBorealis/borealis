@@ -586,13 +586,14 @@ dependencies = [
 
 [[package]]
 name = "borealis"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "base64 0.22.1",
  "block2",
  "borealis-ai",
  "borealis-android-assets",
  "borealis-assist",
+ "borealis-authoring",
  "borealis-bundle",
  "borealis-character",
  "borealis-content",
@@ -645,7 +646,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-ai"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -673,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-android-assets"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "jni 0.21.1",
  "ndk-context",
@@ -681,9 +682,10 @@ dependencies = [
 
 [[package]]
 name = "borealis-assist"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-ai",
+ "borealis-authoring",
  "borealis-content",
  "borealis-engine",
  "flate2",
@@ -697,8 +699,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "borealis-authoring"
+version = "1.5.1"
+dependencies = [
+ "borealis-content",
+ "borealis-engine",
+ "borealis-import-5etools",
+ "borealis-migrate",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "borealis-bundle"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-link",
  "serde",
@@ -711,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-character"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-content",
  "borealis-engine",
@@ -725,7 +740,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-content"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "jsonschema",
  "rayon",
@@ -735,11 +750,12 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+ "unicode-normalization",
 ]
 
 [[package]]
 name = "borealis-embed"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "dispatch2",
  "llama-cpp-2",
@@ -758,10 +774,11 @@ dependencies = [
 
 [[package]]
 name = "borealis-engine"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-content",
  "borealis-migrate",
+ "rayon",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -771,7 +788,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-import-5etools"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-content",
  "borealis-engine",
@@ -785,7 +802,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-link"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "android-native-keyring-store",
  "apple-native-keyring-store",
@@ -813,7 +830,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-mcp"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-ai",
  "borealis-content",
@@ -826,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-migrate"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-content",
  "borealis-engine",
@@ -840,7 +857,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-search"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-ai",
  "borealis-content",
@@ -858,11 +875,12 @@ dependencies = [
 
 [[package]]
 name = "borealis-sheet"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-character",
  "borealis-content",
  "borealis-engine",
+ "borealis-migrate",
  "image",
  "lopdf",
  "miniz_oxide 0.9.1",
@@ -878,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-transfer"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "borealis-bundle",
  "borealis-link",
@@ -893,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "borealis-updater-check"
-version = "1.4.0"
+version = "1.5.1"
 dependencies = [
  "base64 0.22.1",
  "minisign",
@@ -1251,9 +1269,9 @@ checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
 dependencies = [
  "time",
  "version_check",
@@ -1426,7 +1444,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.6",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -2094,9 +2112,9 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -4573,6 +4591,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "proptest"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0"
+dependencies = [
+ "bitflags 2.13.2",
+ "chacha20",
+ "core_detect",
+ "num-traits",
+ "rand",
+ "rand_xorshift",
+ "regex-syntax",
+ "unarray",
+]
+
+[[package]]
 name = "pulldown-cmark"
 version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4713,6 +4747,15 @@ name = "rand_pcg"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "caa0f4137e1c0a72f4c651489402276c8e8e1cf081f3b0ba156d2cbeef09e86a"
+dependencies = [
+ "rand_core 0.10.1",
+]
+
+[[package]]
+name = "rand_xorshift"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
 dependencies = [
  "rand_core 0.10.1",
 ]
@@ -6899,6 +6942,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "unarray"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
+
+[[package]]
 name = "unicase"
 version = "2.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6969,9 +7018,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",

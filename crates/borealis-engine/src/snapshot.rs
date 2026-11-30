@@ -69,8 +69,12 @@ pub struct SkillSnapshot {
     /// Remarkable Athlete).
     #[serde(default)]
     pub half_proficiency: bool,
-    /// Passive score (all 18 are computed).
+    /// Passive score (every skill's is computed).
     pub passive: i32,
+    /// The name to show for a skill a content `Skill` element adds (its element name); the
+    /// eighteen built-in skills have none (their name is the key).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 /// Speeds.
@@ -267,6 +271,10 @@ pub struct FeatureDetail {
     pub id: String,
     /// Display name.
     pub name: String,
+    /// The sheet's alternate name (`<sheet alt>`), printed on the sheet instead of the name as
+    /// Aurora prints it: a feat's chosen option ("Wisdom") under its feat's name (GitHub #62).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet_name: Option<String>,
     /// Element type (`Class Feature`, `Racial Trait`, `Feat`, ...).
     pub ty: String,
     /// Content source name.
@@ -281,7 +289,8 @@ pub struct FeatureDetail {
     /// Sheet text for the current level, placeholders resolved from the statistics.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sheet_summary: Option<String>,
-    /// Shown in the sheet's feature list (`sheet display`, default true).
+    /// Shown in the sheet's feature list (`sheet display`, default true). A feat the content
+    /// hides is shown all the same unless a shown part of it stands in for it (GitHub #62).
     pub displayed: bool,
     /// HR3 (GitHub #24): a picked feat whose prerequisites are not met, taken under the
     /// "Ignore feat prerequisites" house rule.
@@ -661,6 +670,25 @@ pub struct RolledMaxSnapshot {
     pub max: u32,
 }
 
+/// A condition the character can switch on (Prone, a homebrew condition), and whether it is on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConditionSnapshot {
+    /// The condition's element id.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// The user switched it on: its rules apply.
+    pub on: bool,
+    /// Its description (HTML).
+    #[serde(default)]
+    pub description: String,
+    /// One line per rule ("Speed -10"); empty when it only has its text (the SRD's).
+    #[serde(default)]
+    pub effects: Vec<String>,
+    /// The source it comes from.
+    pub source: String,
+}
+
 /// A switchable state such as Rage.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ToggleSnapshot {
@@ -850,6 +878,9 @@ pub struct CharacterSnapshot {
     /// Exhaustion.
     #[serde(default)]
     pub exhaustion: ExhaustionSnapshot,
+    /// The conditions the character can switch on, by name, with the switched-on ones marked.
+    #[serde(default)]
+    pub conditions: Vec<ConditionSnapshot>,
     /// The character holds (Heroic) Inspiration.
     #[serde(default)]
     pub inspiration: bool,

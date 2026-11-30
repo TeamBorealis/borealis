@@ -13,15 +13,20 @@ pub mod cantrips;
 pub mod combat;
 pub mod commands;
 pub mod compat;
+pub mod conditions;
+pub mod content_skills;
 pub mod custom_rules;
 pub mod diag;
+pub mod distribution_picks;
 pub mod engine;
 pub mod eval;
+pub mod feature_weapon;
 pub mod gear;
 pub mod granted_casting;
 pub mod graph;
 pub mod hit_points;
 pub mod ids;
+pub mod inject;
 pub mod invariants;
 pub mod inventory;
 pub mod item_base;
@@ -67,6 +72,9 @@ mod derive;
 mod features;
 mod retrain;
 pub mod text;
+
+#[cfg(test)]
+mod engine_reuse_tests;
 
 pub use adapter::{
     Adaptation, EditionAdapter, PassThroughAdapter, StandardAdapter, FLEXIBLE_INCREASE_NAME,

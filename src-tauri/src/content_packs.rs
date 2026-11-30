@@ -76,7 +76,24 @@ fn kind_of(pack: &InstalledPack) -> (PackKind, Option<bool>) {
         "homebrew" => PackKind::Homebrew,
         _ => PackKind::Imported,
     };
-    (kind, user_import)
+    // CS1/HC8: a homebrew pack holding text copied from the user's non-SRD imports is not redistributable
+    let copied_text = kind == PackKind::Homebrew
+        && read_json(&pack.dir.join(borealis_authoring::pack::CREATOR_FILE))
+            .and_then(|v| v.get("elements").and_then(Value::as_object).cloned())
+            .is_some_and(|els| els.values().any(|e| e["nonSrdText"] == true));
+    (kind, user_import.or(copied_text.then_some(false)))
+}
+
+/// The homebrew creator edits a pack in place (spec 10.3, HC5) when it is the user's own: a homebrew pack
+/// (`pack-meta.json` kind `homebrew`, the creator's and `ai_add_homebrew_to_pack`'s) or the user's own conversion
+/// ("Import anything", `import.json` origin `user-import`). Bundled, downloaded and imported packs have an upstream
+/// that would overwrite edits: they are copy-only.
+#[must_use]
+pub(crate) fn creator_editable(pack: &InstalledPack) -> bool {
+    !pack.bundled
+        && (kind_of(pack).0 == PackKind::Homebrew
+            || read_json(&pack.dir.join(IMPORT_META_FILE))
+                .is_some_and(|v| v["origin"] == "user-import"))
 }
 
 /// Counts and sources of a pack that is not loaded (read from its files).
@@ -135,23 +152,32 @@ impl AppState {
     /// # Errors
     /// `internal` if a lock is poisoned.
     pub fn list_packs(&self) -> ApiResult<Vec<ContentPack>> {
+        self.packs_listed(None)
+    }
+
+    /// [`Self::list_packs`], of the pack `only` alone when given (what a save of that pack answers with).
+    pub(crate) fn packs_listed(&self, only: Option<&str>) -> ApiResult<Vec<ContentPack>> {
         let hub = self.hub()?;
         let prefs = self.content_prefs();
-        let mut loaded: BTreeMap<&str, (usize, BTreeSet<String>)> = BTreeMap::new();
+        let mut loaded: BTreeMap<&str, (usize, BTreeSet<&str>)> = BTreeMap::new();
         for stored in hub.store.iter() {
             let pack = stored.file.split('/').next().unwrap_or_default();
+            if only.is_some_and(|o| o != pack) {
+                continue;
+            }
             let entry = loaded.entry(pack).or_default();
             entry.0 += 1;
-            entry.1.insert(stored.element.source.clone());
+            entry.1.insert(stored.element.source.as_str());
         }
         Ok(self
             .installed_packs()
             .iter()
+            .filter(|p| only.is_none_or(|o| p.manifest.id == o))
             .map(|p| {
                 let id = &p.manifest.id;
                 let enabled = id == CORE_PACK || !prefs.disabled_packs.contains(id);
                 let (element_count, sources) = match loaded.get(id.as_str()) {
-                    Some((n, s)) if enabled => (*n, s.clone()),
+                    Some((n, s)) if enabled => (*n, s.iter().map(|s| (*s).to_string()).collect()),
                     _ => disk_stats(p),
                 };
                 let (kind, redistributable) = kind_of(p);
@@ -179,11 +205,24 @@ impl AppState {
     pub fn list_sources(&self) -> ApiResult<Vec<ContentSource>> {
         let hub = self.hub()?;
         let chosen = self.content_prefs().source_editions();
-        let names: BTreeMap<String, String> = self
-            .installed_packs()
-            .into_iter()
-            .map(|p| (p.manifest.id, p.manifest.name))
+        let installed = self.installed_packs();
+        let names: BTreeMap<String, String> = installed
+            .iter()
+            .map(|p| (p.manifest.id.clone(), p.manifest.name.clone()))
             .collect();
+        let homebrew_packs: BTreeSet<&str> = installed
+            .iter()
+            .filter(|p| kind_of(p).0 == PackKind::Homebrew)
+            .map(|p| p.manifest.id.as_str())
+            .collect();
+        // A book's `Source` element names the book but usually belongs to the `Core` (Aurora) or `Internal`
+        // (5etools import) source, so it is found by name, not among the book's own elements.
+        let mut descriptors: BTreeMap<String, &borealis_content::Element> = BTreeMap::new();
+        for e in hub.store.by_type("Source") {
+            descriptors
+                .entry(borealis_content::source_key(&e.element.name))
+                .or_insert(e.element.as_ref());
+        }
         let mut out = Vec::new();
         for source in hub.store.source_names() {
             if borealis_content::is_unrestrictable_source(source) {
@@ -195,12 +234,23 @@ impl AppState {
                 .and_then(|e| e.file.split('/').next())
                 .unwrap_or_default()
                 .to_string();
-            let description = elements
-                .iter()
-                .find(|e| e.element.ty == "Source")
-                .map(|e| plain_text(&e.element.description))
+            let descriptor = descriptors
+                .get(&borealis_content::source_key(source))
+                .copied()
+                .or_else(|| {
+                    elements
+                        .iter()
+                        .find(|e| e.element.ty == "Source")
+                        .map(|e| e.element.as_ref())
+                });
+            let description = descriptor
+                .map(|e| plain_text(&e.description))
                 .unwrap_or_default();
-            let flags = source_flags(elements.iter().map(|e| &e.element));
+            let mut flags = source_flags(descriptor);
+            // The user's homebrew pack is homebrew, whatever its Source element says.
+            if homebrew_packs.contains(pack_id.as_str()) {
+                flags.third_party = false;
+            }
             let (edition, imported) =
                 crate::book_editions::loaded_edition(elements.iter().copied());
             out.push(ContentSource {
@@ -211,6 +261,7 @@ impl AppState {
                 element_count: elements.len(),
                 description,
                 playtest: flags.playtest,
+                third_party: flags.third_party,
                 incomplete: flags.incomplete,
                 info: flags.info,
                 edition,
@@ -232,15 +283,22 @@ impl AppState {
         sink: &dyn EventSink,
         reason: &str,
     ) -> ApiResult<()> {
+        let mut timer = crate::load_timing::LoadTimer::named("content reload");
         let settings = self.settings()?;
-        let hub = ContentHub::load_with(&self.paths, &settings, prefs)?;
+        let previous = self.hub()?;
+        let hub = ContentHub::reload(&self.paths, &settings, prefs, &previous)?;
+        drop(previous);
+        timer.step("load", "");
         prefs.save(&self.paths.prefs_file())?;
         self.set_hub(hub)?;
+        timer.step("swap", "");
         // Characters imported earlier pick up newly available content without a re-import.
         if let Err(e) = self.recheck_missing_content() {
             tracing::warn!("re-checking imported characters failed: {e}");
         }
+        timer.step("characters", "");
         sink.content_reloaded(reason);
+        timer.total(reason);
         Ok(())
     }
 
@@ -326,13 +384,16 @@ impl AppState {
 #[derive(Debug, Default, PartialEq, Eq)]
 struct SourceFlags {
     playtest: bool,
+    third_party: bool,
     incomplete: bool,
     info: String,
 }
 
-/// Reads `playtest`/`beta`, `incomplete`/`wip` and `information` from the first `Source` element.
-fn source_flags<'a>(elements: impl Iterator<Item = &'a borealis_content::Element>) -> SourceFlags {
-    let Some(src) = elements.into_iter().find(|e| e.ty == "Source") else {
+/// Reads `playtest`/`beta`, `third-party`, `incomplete`/`wip` and `information` from a book's `Source` element
+/// (none: no flags). Third-party is the book's own `third-party` setter (unless it also sets `official`), as Aurora reads it; playtest material
+/// counts only as playtest, and homebrew (`homebrew`) stays its own kind, never third-party.
+fn source_flags(src: Option<&borealis_content::Element>) -> SourceFlags {
+    let Some(src) = src else {
         return SourceFlags::default();
     };
     let flag = |names: &[&str]| {
@@ -340,8 +401,13 @@ fn source_flags<'a>(elements: impl Iterator<Item = &'a borealis_content::Element
             .iter()
             .any(|n| src.setter(n).and_then(|s| s.as_bool()) == Some(true))
     };
+    let playtest = flag(&["playtest", "beta"]);
     SourceFlags {
-        playtest: flag(&["playtest", "beta"]),
+        playtest,
+        third_party: !playtest
+            && !flag(&["homebrew"])
+            && !flag(&["official"])
+            && flag(&["third-party"]),
         incomplete: flag(&["incomplete", "wip"]),
         info: src
             .setter_value("information")
@@ -375,11 +441,11 @@ mod source_flag_tests {
             ("beta", "true"),
             ("information", " Draft. "),
         ]);
-        let f = source_flags(std::iter::once(&e));
         assert_eq!(
-            f,
+            source_flags(Some(&e)),
             SourceFlags {
                 playtest: true,
+                third_party: false,
                 incomplete: true,
                 info: "Draft.".into()
             }
@@ -389,7 +455,40 @@ mod source_flag_tests {
     #[test]
     fn a_plain_source_has_no_flags() {
         let e = source(&[("incomplete", "false")]);
-        assert_eq!(source_flags(std::iter::once(&e)), SourceFlags::default());
-        assert_eq!(source_flags(std::iter::empty()), SourceFlags::default());
+        assert_eq!(source_flags(Some(&e)), SourceFlags::default());
+        assert_eq!(source_flags(None), SourceFlags::default());
+    }
+
+    #[test]
+    fn third_party_is_the_source_element_setter() {
+        let marked = source(&[("third-party", "true")]);
+        assert!(source_flags(Some(&marked)).third_party);
+        // Not setting `official` does not make a book third-party.
+        let unmarked = source(&[("author", "Someone")]);
+        assert!(!source_flags(Some(&unmarked)).third_party);
+        let declined = source(&[("third-party", "false")]);
+        assert!(!source_flags(Some(&declined)).third_party);
+    }
+
+    #[test]
+    fn homebrew_is_its_own_kind_not_third_party() {
+        let plain = source(&[("homebrew", "true")]);
+        assert!(!source_flags(Some(&plain)).third_party);
+        let marked = source(&[("homebrew", "true"), ("third-party", "true")]);
+        assert!(!source_flags(Some(&marked)).third_party);
+    }
+
+    #[test]
+    fn an_official_book_is_not_third_party() {
+        let both = source(&[("official", "true"), ("third-party", "true")]);
+        assert!(!source_flags(Some(&both)).third_party);
+    }
+
+    #[test]
+    fn playtest_material_is_not_also_third_party() {
+        // A 5etools playtest import sets `third-party` and `playtest`; it is restricted as playtest.
+        let ua = source(&[("third-party", "true"), ("playtest", "true")]);
+        let f = source_flags(Some(&ua));
+        assert!(f.playtest && !f.third_party);
     }
 }

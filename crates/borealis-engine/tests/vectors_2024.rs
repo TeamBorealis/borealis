@@ -75,6 +75,38 @@ impl Hero {
         self
     }
 
+    /// The background's two-step ability choice (GitHub #69), written as the allocation it
+    /// makes ("Strength +2, Constitution +1"): its "+2, +1" or "+1, +1, +1" option, then the
+    /// +2 and +1 picks.
+    fn background_scores(&mut self, owner: &str, name: &str, text: &str) -> &mut Self {
+        let parts: Vec<(String, u32)> = text
+            .split(", ")
+            .map(|p| {
+                let (ability, n) = p.rsplit_once(" +").expect("Ability +n");
+                (ability.to_uppercase(), n.parse().expect("amount"))
+            })
+            .collect();
+        let suffix = if parts.len() == 3 { "_2" } else { "_1" };
+        let snap = self.snap();
+        let option = snap
+            .slot(owner, name)
+            .unwrap_or_else(|| panic!("no slot {owner}/{name}"))
+            .options
+            .iter()
+            .find(|o| o.id.ends_with(suffix))
+            .expect("pattern option")
+            .id
+            .clone();
+        self.pick(owner, name, 1, &option);
+        if suffix == "_1" {
+            for (ability, n) in parts {
+                let id = format!("ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_{ability}_INCREASE_{n}");
+                self.pick(&option, &format!("Background Ability Score +{n}"), 1, &id);
+            }
+        }
+        self
+    }
+
     fn scores(&mut self, method: AbilityMethod, base: [i32; 6]) -> &mut Self {
         self.s = commands::set_ability_method(&self.s, method);
         self.s = commands::set_base_scores(engine(), &self.s, base)
@@ -143,12 +175,12 @@ fn v1_level1_human_fighter_soldier_point_buy() {
     assert_eq!(
         snap.slot(SOLDIER, "Ability Scores (Soldier)")
             .unwrap()
-            .list_items
+            .options
             .len(),
-        7,
-        "six +2/+1 assignments and the +1/+1/+1 triple"
+        2,
+        "+2/+1 or +1/+1/+1 first, then the abilities (GitHub #69)"
     );
-    h.pick_text(
+    h.background_scores(
         SOLDIER,
         "Ability Scores (Soldier)",
         "Strength +2, Constitution +1",
@@ -295,7 +327,7 @@ fn v2_level4_dwarf_cleric_takes_the_asi_feat() {
         .pick(LEVEL1, "Class", 1, CLERIC)
         .pick(LEVEL1, "Background", 1, ACOLYTE)
         .scores(AbilityMethod::StandardArray, array)
-        .pick_text(
+        .background_scores(
             ACOLYTE,
             "Ability Scores (Acolyte)",
             "Wisdom +2, Charisma +1",
@@ -354,7 +386,7 @@ fn v3_level19_epic_boon_exceeds_twenty() {
         .pick(LEVEL1, "Class", 1, FIGHTER)
         .pick(LEVEL1, "Background", 1, SOLDIER)
         .scores(AbilityMethod::StandardArray, array)
-        .pick_text(
+        .background_scores(
             SOLDIER,
             "Ability Scores (Soldier)",
             "Strength +2, Constitution +1",
@@ -679,7 +711,7 @@ fn caster(class: &str, class_name: &str, bonus: &str) -> Hero {
         .pick(LEVEL1, "Class", 1, class)
         .pick(LEVEL1, "Background", 1, ACOLYTE)
         .scores(AbilityMethod::StandardArray, array)
-        .pick_text(ACOLYTE, "Ability Scores (Acolyte)", bonus);
+        .background_scores(ACOLYTE, "Ability Scores (Acolyte)", bonus);
     h
 }
 
@@ -992,4 +1024,35 @@ fn b1_warlock3_wizard2_pact_slots_stay_separate() {
     assert_eq!((w.pact, w.slots), (Some((2, 2)), [0; 9]));
     assert_eq!(sc(&snap, "Wizard").slots[..2], [3, 0]);
     assert!(snap.multiclass_slots.is_none(), "pact magic does not pool");
+}
+
+/// H_2C0 (SRD 5.2.1 Eldritch Invocation Options, Agonizing Blast: "Repeatable. You can gain this invocation more
+/// than once."): a level 2 Warlock takes Agonizing Blast twice. The content stores `repeatable: true`.
+#[test]
+fn a_repeatable_invocation_can_be_taken_twice() {
+    const BLAST: &str = "ID_2024_OPTION_ELDRITCH_INVOCATION_AGONIZING_BLAST";
+    const OWNER: &str = "ID_2024_CLASS_FEATURE_WARLOCK_ELDRITCH_INVOCATIONS";
+    const SLOT: &str = "Eldritch Invocation (Warlock 2)";
+    let mut h = caster("ID_2024_CLASS_WARLOCK", "Warlock", "Wisdom +1, Charisma +2");
+    h.level_to(2);
+    h.pick(OWNER, SLOT, 1, BLAST);
+    let snap = h.snap();
+    let second = slot_key(&snap, OWNER, SLOT, 2).expect("second invocation slot");
+    let offered = snap
+        .slots
+        .iter()
+        .find(|s| s.key == second)
+        .expect("slot")
+        .options
+        .iter()
+        .any(|o| o.id == BLAST);
+    assert!(offered, "Agonizing Blast is offered again");
+    h.pick(OWNER, SLOT, 2, BLAST);
+    let held = h
+        .snap()
+        .slots
+        .iter()
+        .filter(|s| s.owner.id == OWNER && s.chosen.as_ref().is_some_and(|c| c.id == BLAST))
+        .count();
+    assert_eq!(held, 2);
 }

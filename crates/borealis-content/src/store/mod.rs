@@ -24,8 +24,9 @@ use std::sync::Arc;
 /// An element together with where it came from.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoredElement {
-    /// The element after `<append>` merging.
-    pub element: Element,
+    /// The element after `<append>` merging (shared with the engine's universes and with the next store built
+    /// over an unchanged element: [`ContentStoreBuilder::build_reusing`]).
+    pub element: Arc<Element>,
     /// The file it was loaded from.
     pub file: Arc<str>,
     /// Core or custom load semantics of that file.
@@ -39,6 +40,17 @@ pub struct StoredElement {
     /// ([`ContentStoreBuilder::with_source_editions`]), not from the content: that book's
     /// [`source_key`] (its own name's key when the element named it by an `alternative` name).
     pub user_edition_book: Option<String>,
+    /// HC20: the element an override replaced (homebrew-creator spec 22.3), `None` for an element that is no override.
+    pub overridden: Option<Overridden>,
+}
+
+/// The original an override replaced: the element as loaded (before appends) and the file it came from.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Overridden {
+    /// The original element as loaded, with its edition.
+    pub element: Arc<Element>,
+    /// The file that defines the original.
+    pub file: Arc<str>,
 }
 
 /// The key a book's edition preference is stored under: its name trimmed, lower-cased, with
@@ -139,10 +151,16 @@ impl ContentStore {
             .map(|&i| &self.elements[i])
     }
 
+    /// Look an element up by its own id only (not a `renamed_from` alias).
+    #[must_use]
+    pub fn get_exact(&self, id: &str) -> Option<&StoredElement> {
+        self.by_id.get(id).map(|&i| &self.elements[i])
+    }
+
     /// Look an element up by id and return just the element.
     #[must_use]
     pub fn element(&self, id: &str) -> Option<&Element> {
-        self.get(id).map(|s| &s.element)
+        self.get(id).map(|s| s.element.as_ref())
     }
 
     /// True if `id` is an element id or the id of a synthesized multiclass sibling.

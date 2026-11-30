@@ -70,25 +70,29 @@ fn hero_2024(app: &AppState, class: &str, class_name: &str, level: u32, sword: b
     );
     s = commands::set_ability_method(&s, AbilityMethod::StandardArray);
     s = commands::set_base_scores(e, &s, array).unwrap().state;
-    let snap = e.derive(&s);
-    let slot = snap
-        .slots
-        .iter()
-        .find(|x| {
-            x.owner.id == "ID_2024_BACKGROUND_ACOLYTE"
-                && x.list_choice.is_none()
-                && !x.list_items.is_empty()
-        })
-        .expect("ability slot");
-    let item = slot
-        .list_items
-        .iter()
-        .find(|(_, t)| t == "Wisdom +2, Charisma +1")
-        .expect("entry")
-        .0;
-    s = commands::select(e, &s, &slot.key.clone(), Choice::ListItem(item))
-        .unwrap()
-        .state;
+    // Wisdom +2, Charisma +1: "+2, +1", then the two abilities (GitHub #69)
+    let plus = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1";
+    s = pick(
+        e,
+        &s,
+        "ID_2024_BACKGROUND_ACOLYTE",
+        "Ability Scores (Acolyte)",
+        plus,
+    );
+    s = pick(
+        e,
+        &s,
+        plus,
+        "Background Ability Score +2",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_2",
+    );
+    s = pick(
+        e,
+        &s,
+        plus,
+        "Background Ability Score +1",
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_CHARISMA_INCREASE_1",
+    );
     s = level_to(e, s, level);
     if sword {
         s = commands::add_item(e, &s, GREATSWORD, 1).unwrap().state;

@@ -14,6 +14,7 @@ pub mod error;
 pub mod expr;
 pub mod extra;
 pub mod file;
+pub mod formula;
 pub mod idnorm;
 pub mod info;
 pub mod issue;
@@ -21,6 +22,7 @@ pub mod legacy;
 pub mod monster;
 pub mod monster_types;
 mod monster_validate;
+pub mod rich;
 pub mod rule_kinds;
 pub mod rules;
 pub mod ruleset;
@@ -29,6 +31,7 @@ pub mod setter;
 pub mod sheet;
 pub mod spellcasting;
 pub mod store;
+pub mod text;
 pub mod types;
 pub mod validate;
 pub mod version;
@@ -41,8 +44,8 @@ pub use element::{
 pub use error::ContentError;
 pub use extra::{Extra, UnknownNode};
 pub use file::{
-    ContentFile, ContentFormat, IndexEntry, IndexFile, IndexFormat, PackFile, PackFileKind,
-    PackFormat, PackManifest, PackOrigin,
+    ContentFile, ContentFormat, IndexEntry, IndexFile, IndexFormat, OverridesFile, OverridesFormat,
+    PackFile, PackFileKind, PackFormat, PackManifest, PackOrigin, OVERRIDES_FILE,
 };
 pub use info::{Author, Info, Update, UpdateFile};
 pub use issue::{count_severity, Issue, IssueCode, Severity};
@@ -56,8 +59,9 @@ pub use setter::Setter;
 pub use sheet::{Compendium, Sheet, SheetEntry};
 pub use spellcasting::{Spellcasting, SpellcastingList};
 pub use store::{
-    is_unrestrictable_source, source_key, ContentStore, ContentStoreBuilder, ParsedPack,
-    SnapshotError, SourceRestriction, StoredElement, UNRESTRICTABLE_SOURCES, UNRESTRICTABLE_TYPES,
+    is_unrestrictable_source, source_key, ContentStore, ContentStoreBuilder, Overridden,
+    ParsedPack, SnapshotError, SourceRestriction, StoredElement, UNRESTRICTABLE_SOURCES,
+    UNRESTRICTABLE_TYPES,
 };
 pub use types::{KnownType, TypeCategory};
 pub use version::Version;

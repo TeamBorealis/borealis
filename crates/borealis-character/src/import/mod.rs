@@ -5,6 +5,7 @@
 //! using the legacy CRC only to break ties. Everything that cannot be resolved is
 //! reported and, where possible, kept in the character so it can be repaired later.
 
+mod edition;
 mod equipment;
 mod recheck;
 mod sections;
@@ -159,7 +160,8 @@ pub fn import_dnd5e(engine: &Engine, xml: &str) -> Result<ImportOutcome, ImportE
     let build = root
         .child("build")
         .ok_or(ImportError::MissingSection("build"))?;
-    let ruleset = Ruleset::Dnd2014;
+    // Aurora's file names no edition: the class, subclass, species and background decide
+    let ruleset = edition::character_edition(build, engine.universe(Ruleset::Dnd2014));
     let mut ctx = Ctx {
         uni: engine.universe(ruleset),
         state: CharacterState {

@@ -156,6 +156,37 @@ const COMMANDS: &[&str] = &[
     "ai_add_homebrew_to_pack",
     "import_report_preview",
     "import_report_send",
+    "homebrew_kinds",
+    "homebrew_block_catalog",
+    "homebrew_stat_catalog",
+    "homebrew_create_pack",
+    "homebrew_update_pack",
+    "homebrew_list_elements",
+    "homebrew_new_draft",
+    "homebrew_open_draft",
+    "homebrew_new_override",
+    "homebrew_revert_override",
+    "homebrew_update_draft",
+    "homebrew_check_draft",
+    "homebrew_save_draft",
+    "homebrew_discard_draft",
+    "homebrew_list_drafts",
+    "homebrew_delete_elements",
+    "homebrew_child_use",
+    "homebrew_duplicate_element",
+    "homebrew_bulk_edit",
+    "homebrew_reference_options",
+    "homebrew_where_used",
+    "homebrew_spell_list",
+    "homebrew_set_spell_list",
+    "homebrew_keep_spell_list_checks",
+    "homebrew_kept_spell_list_checks",
+    "homebrew_undo",
+    "homebrew_trial_start",
+    "homebrew_trial_update",
+    "homebrew_trial_end",
+    "homebrew_trial_options",
+    "homebrew_export_pack",
     "preview_convert_to_2024",
     "apply_convert_to_2024",
     "spend_resource",
@@ -163,6 +194,7 @@ const COMMANDS: &[&str] = &[
     "short_rest",
     "long_rest",
     "set_toggle",
+    "set_condition",
     "set_exhaustion",
     "set_heroic_inspiration",
     "choose_weapon_masteries",
@@ -258,6 +290,13 @@ fn main() {
     let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     if target_os == "linux" && target_arch == "x86_64" {
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,{LINUX_RPATH}");
+    }
+    // Google Play requires 16 KB page support (Android 15+ devices): every LOAD segment of a native library must be
+    // aligned to 16 KB. NDK r27 links with 4 KB alignment by default (r28 switched), so ask the linker for it. This
+    // is a build-script link arg rather than a rustflag so a RUSTFLAGS from the environment cannot drop it.
+    // build/ci/check-16k-pages.py checks the built APK and bundle.
+    if target_os == "android" {
+        println!("cargo:rustc-link-arg=-Wl,-z,max-page-size=16384");
     }
     println!("cargo:rustc-check-cfg=cfg(ai_cli)");
     let mas = std::env::var_os("CARGO_FEATURE_MAS").is_some();

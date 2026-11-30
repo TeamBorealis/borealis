@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import type { ElementSummary, Ruleset, SearchIndexStatus } from "../../api/contract";
+import type { ElementDetail, ElementSummary, Ruleset, SearchIndexStatus } from "../../api/contract";
 import { Alert, Button, ComboBox, EditionSuffix, Expander, SafeHtml, SearchInput } from "../../components";
+import { CheckBox } from "../../components/controls";
 import { Flyout } from "../../components/controls/Flyout";
 import { TabControl } from "../../components/controls/TabControl";
 import { useShell } from "../../components/shell/ShellContext";
@@ -9,9 +10,13 @@ import { useApi } from "../../state/ApiContext";
 import { useCharacter } from "../../state/CharacterContext";
 import { usePlatform } from "../../state/platform";
 import { useSettings } from "../../state/SettingsContext";
+import { usePreferredCopies } from "../../state/preferredCopies";
+import { copyKey, groupKey } from "../../lib/versions";
 import { useAsync, useDebounced } from "../../state/useAsync";
 import { RULES_GROUP, SCOPES, badgeOf, footerText, groupRows, highlightParts, initialEdition, rowOfElement, rowOfHit, showSemanticHint, type ResultRow } from "./searchModel";
 import { useSemanticStatus } from "../../state/semantic";
+import { useCopyToHomebrew } from "../homebrew/CopyToHomebrew";
+import { ChangedByLine } from "../homebrew/Overrides";
 import "./compendium.css";
 
 const PAGE = 40;
@@ -19,9 +24,44 @@ const PAGE = 40;
 const DEBOUNCE_MS = 120;
 type Scope = (typeof SCOPES)[number]["id"];
 
+/** The editions an "always use this copy" choice made on the compendium entry applies to: its own, both when it has none. */
+export const copyEditions = (rulesets: readonly Ruleset[]): Ruleset[] => (rulesets.length > 0 ? [...rulesets] : ["dnd2024", "dnd2014"]);
+
+/** Most copies of one name the entry looks for (more than any library prints). */
+const COPY_LIMIT = 50;
+
+/**
+ * GitHub #51: on an entry whose name other installed copies share (same type and edition), "Always use this copy" makes
+ * it the copy the pickers and version rows show by default. Only the default changes; nothing chosen is switched.
+ */
+function CopyChoice({ e }: { e: ElementDetail }) {
+  const api = useApi();
+  const { preferred, setAlways } = usePreferredCopies();
+  const editions = copyEditions(e.rulesets);
+  const copies = useAsync(async () => {
+    const page = await api.searchCompendium({ query: { query: e.name, types: [e.type], ruleset: "any", limit: COPY_LIMIT, offset: 0 } });
+    const key = groupKey(e);
+    return page.items.filter((o) => o.id !== e.id && groupKey(o) === key && copyEditions(o.rulesets).some((r) => editions.includes(r)));
+  }, [api, e.id, e.name, e.type, editions.join()]);
+  const others = copies.data ?? [];
+  if (others.length === 0) return null;
+  const always = editions.every((ed) => preferred[copyKey(e, ed)] === e.id);
+  return (
+    <>
+      <h4>Copies</h4>
+      <p className="v4-desc-src">Also in: {[...new Set(others.map((o) => o.sourceName))].join(", ")}</p>
+      <label className="v4-copy-always">
+        <CheckBox checked={always} onChange={(ev) => void setAlways(e, editions, ev.currentTarget.checked)} />
+        <span>Always use the {e.sourceName} copy</span>
+      </label>
+    </>
+  );
+}
+
 function Detail({ id, onSource, onNavigate }: { id: string; onSource: (s: string) => void; onNavigate: () => void }) {
   const api = useApi();
   const { aiEnabled } = usePlatform();
+  const copier = useCopyToHomebrew(onNavigate);
   const d = useAsync(() => api.getElement({ elementId: id }), [api, id]);
   if (d.error) return <Alert tone="danger">{d.error}</Alert>;
   if (!d.data) return <p className="empty">Loading...</p>;
@@ -39,6 +79,15 @@ function Detail({ id, onSource, onNavigate }: { id: string; onSource: (s: string
       {!statBlock && facts}
       <h4>Source</h4>
       <a href={`#source-${e.source}`} onClick={(ev) => { ev.preventDefault(); onSource(e.source); }}>{e.sourceName}</a>
+      {e.changedBy && <ChangedByLine elementId={e.id} changedBy={e.changedBy} onReverted={d.reload} />}
+      <CopyChoice e={e} />
+      {copier.enabled && (
+        <>
+          <h4>Homebrew</h4>
+          <a href="#copy-to-homebrew" onClick={(ev) => { ev.preventDefault(); copier.open({ id: e.id, name: e.name, isClass: e.type === "class" }); }}>Copy to homebrew</a>
+          {copier.dialog}
+        </>
+      )}
       {aiEnabled && (
         <>
           <h4>Assistant</h4>

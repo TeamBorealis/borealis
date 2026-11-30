@@ -107,7 +107,9 @@ desktopSuite('d8', '5etools import: scan, notice, import report, imported class 
   await screen.getByRole('button', 'Level up Fighter').tap();
   await settle(800);
   await screen.getByRole('button', 'Level up Fighter').tap();
-  await expect(screen.getByText(/YOUR CHARACTER IS LEVEL 3/i).first()).toBeVisible(SLOW);
+  // the flyout's "YOUR CHARACTER IS LEVEL" and "3" are two texts on macOS 26 (one on macOS 27); the status line's
+  // "Your character is now level 3." is one text on both
+  await expect(screen.getByText(/YOUR CHARACTER IS (NOW )?LEVEL 3/i).first()).toBeVisible(SLOW);
   await noError();
   for (let attempt = 0; attempt < 4; attempt += 1) {
     await screen.getByText('Class', { exact: true }).first().tap();
@@ -124,7 +126,9 @@ desktopSuite('d8', '5etools import: scan, notice, import report, imported class 
     await tapInView(ctx, champion, { double: true });
   } catch { /* already selected */ }
   await expect(screen.getByRole('button', /^Clear Champion/)).toBeVisible(SLOW);
-  await expect(screen.getByText(/^Source\. Player's Handbook/).first()).toBeVisible(SLOW);
+  // the description pane's SOURCE line names the imported book once (it read "Player's Handbook (2024) (2024)"); the
+  // "Source." fact line this used to read left the pane on 2026-11-09 (8a92aa40)
+  await expect(screen.getByRole('button', /^Player's Handbook \(2024\)$/).first()).toBeVisible(SLOW);
   await noError();
 
   // Notice returns after resetting it in Settings > Data files.

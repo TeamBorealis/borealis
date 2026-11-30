@@ -101,6 +101,10 @@ export interface AppSettings {
   autoContentUpdate: boolean;
   /** "Check for new versions of Borealis" (default on): at startup ask GitHub for the latest version number, nothing else. */
   checkAppUpdates: boolean;
+  /** Sources page "Restrict playtest content" (default off): playtest books start unchecked for new characters. */
+  restrictPlaytest: boolean;
+  /** Sources page "Restrict third-party content" (default off): third-party books start unchecked for new characters. */
+  restrictThirdParty: boolean;
   rowHeight: RowHeight;
   /** Classic builder "Skills Panel Expanded" (default on). */
   skillsPanelExpanded: boolean;
@@ -112,7 +116,19 @@ export interface AppSettings {
   /** Show the "Import only content you own" notice before every content import (default on; "Don't show this again" turns it off). */
   showImportNotice: boolean;
   search: SearchSettings;
+  /** HC3: the homebrew creator (START > HOMEBREW and its entry points) is shown. Read-only: the build decides (on from
+   * 1.5.0, HC9) and a saved value is ignored (HC11 option C); no settings control (the web mock's `?creator=0` turns it off). */
+  creatorEnabled: boolean;
+  /**
+   * GitHub #51 "Always use this copy": the copy of a name the pickers and version rows show by default, element id by
+   * `<type family>:<edition>:<normalized name>` (see `copyKey`). Only the default changes: a stored pick of another copy
+   * replays as it is. In a `saveSettings` patch the map merges into the stored one, and a `null` value removes its entry.
+   */
+  preferredCopies: Record<string, string>;
 }
+/** A saveSettings patch: like the settings, but a preferredCopies value may be null, which removes that entry. */
+export type SettingsPatch = Omit<Partial<AppSettings>, "preferredCopies"> & { preferredCopies?: Record<string, string | null> };
+
 
 /** Settings > DATA FILES folders (display only; paths never go back to the backend). */
 export interface DataDirs {

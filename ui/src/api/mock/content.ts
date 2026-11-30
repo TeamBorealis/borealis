@@ -155,16 +155,30 @@ const subText: Record<string, string> = {
 };
 
 export const FEATS: MockElement[] = [
-  el("alert", "feat", "Alert", "Always ready for danger; bonus to initiative.", { rulesets: BOTH, tags: ["origin"] }),
-  el("magic-initiate", "feat", "Magic Initiate", "Learn two cantrips and one 1st-level spell from a class list.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["origin"] }),
-  el("savage-attacker", "feat", "Savage Attacker", "Reroll weapon damage once per turn.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["origin"] }),
-  el("skilled", "feat", "Skilled", "Gain proficiency in three skills or tools.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["origin"] }),
+  el("alert", "feat", "Alert", "Always ready for danger; bonus to initiative.", { rulesets: BOTH, tags: ["Origin Feat"] }),
+  el("magic-initiate", "feat", "Magic Initiate", "Learn two cantrips and one 1st-level spell from a class list.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["Origin Feat"] }),
+  el("savage-attacker", "feat", "Savage Attacker", "Reroll weapon damage once per turn.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["Origin Feat"] }),
+  el("skilled", "feat", "Skilled", "Gain proficiency in three skills or tools.", { rulesets: ["dnd2024"], source: SOURCE_2024, tags: ["Origin Feat"] }),
   el("tough", "feat", "Tough", "Hit point maximum increases by twice your level.", { tags: ["general"] }),
   el("lucky", "feat", "Lucky", "Spend luck points to reroll d20s.", { tags: ["general"] }),
   el("sentinel", "feat", "Sentinel", "Lock down enemies with opportunity attacks.", { prerequisites: "Strength or Dexterity 13", tags: ["general"] }),
   // An epic boon: offered by no level-4 select, and added through Equipment > Additional Feat it is withheld below 19 (U12).
   el("boon-of-fate", "feat", "Boon of Fate", "Roll 2d4 to change a nearby D20 Test once per rest.", { rulesets: ["dnd2024"], source: SOURCE_2024, prerequisites: "Level 19+", tags: ["epic boon"] }),
 ];
+
+/** Sample Racial Traits (SRD 5.1 names): the creator's species Traits picker offers loaded traits (Hn_IU), as the
+ * backend offers every loaded one. */
+export const RACIAL_TRAITS: MockElement[] = [
+  ["darkvision", "Darkvision", "See in dim light within 60 feet as if it were bright light."],
+  ["keen-senses", "Keen Senses", "Proficiency in the Perception skill."],
+  ["fey-ancestry", "Fey Ancestry", "Advantage on saves against being charmed; magic can't put you to sleep."],
+  ["trance", "Trance", "Four hours of meditation instead of sleep."],
+  ["dwarven-resilience", "Dwarven Resilience", "Advantage on saves against poison, and resistance to poison damage."],
+  ["stonecunning", "Stonecunning", "Expertise on History checks about stonework."],
+  ["lucky-halfling", "Lucky", "Reroll a 1 on an attack roll, ability check or saving throw."],
+  ["brave", "Brave", "Advantage on saves against being frightened."],
+  ["halfling-nimbleness", "Halfling Nimbleness", "Move through the space of any creature larger than you."],
+].map(([id, name, short]) => el(`trait-${id}`, "racial-trait", name!, short!, { description: `<p>${short}</p>` }));
 
 export const FIGHTING_STYLES = ["archery", "defense", "dueling", "great-weapon-fighting"].map((id) =>
   el(id, "fighting-style", title(id), `The ${title(id).toLowerCase()} fighting style.`),
@@ -252,7 +266,7 @@ export const ITEMS: ItemDef[] = [
   { id: "dungeoneers-pack", category: "Equipment Packs", costCp: 1200, weight: 10, pack: ["backpack", "rope", "torch", "rations"], description: "Includes a backpack, a crowbar, a hammer, 10 pitons, 10 torches, a tinderbox, 10 days of rations, and a waterskin." },
   { id: "ring-of-protection", category: "Magic Items", costCp: 0, weight: 0, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
   { id: "cloak-of-protection", category: "Magic Items", costCp: 0, weight: 1, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
-  { id: "amulet-of-vigor", category: "Magic Items", costCp: 0, weight: 1, attune: true, description: "Warm to the touch; steadies the heart." },
+  { id: "amulet-of-vigor", category: "Magic Items", costCp: 0, weight: 1, attune: true, teaches: "light", description: "Warm to the touch; steadies the heart. While you wear it, you know the Light cantrip." },
   { id: "wand-of-sparks", category: "Magic Items", costCp: 0, weight: 1, attune: true, description: "Crackling wand with 7 charges." },
   { id: "staff-of-healing", category: "Staffs", costCp: 0, weight: 4, attune: true, attuneBy: { text: "by a bard, cleric, or druid", classes: ["bard", "cleric", "druid"] }, description: "Spend its charges to restore hit points." },
   { id: "boots-of-speed", category: "Wondrous Items", costCp: 0, weight: 1, attune: true, speedToggle: 2, description: "Click the heels together to double your walking speed." },
@@ -305,7 +319,7 @@ function mk(): MockElement[] {
     }));
   }
   for (const b of BACKGROUNDS) out.push(...backgroundAbilityOptions(b));
-  out.push(...FEATS, ...FIGHTING_STYLES);
+  out.push(...FEATS, ...FIGHTING_STYLES, ...RACIAL_TRAITS);
   for (const group of Object.values(LISTS)) out.push(...group);
   out.push(...MI_ABILITIES);
   for (const s of SPELLS) {

@@ -14,6 +14,8 @@ use crate::spell_rules::{class_rules, progression};
 use crate::state::CharacterState;
 use crate::stats::StatSet;
 use crate::universe::{UElem, URule, UStat, Universe};
+use borealis_content::expr::SupportsExpr;
+use borealis_content::Ruleset;
 
 /// Caster levels contributed by a class level for a slot-source kind (the suffix of
 /// `ID_INTERNAL_GRANT_MULTICLASS_SPELLCASTING_SLOTS_<KIND>`).
@@ -190,13 +192,18 @@ fn add_prepared_extensions(
     }
 }
 
-/// A levelled spell a feature grants to a class that does not prepare is always prepared (#39).
-/// Such a spell is never learned in a known-spell slot. Aurora-format content grants subclass
-/// spells of its known casters (2024 Bard, Paladin, Warlock and others) with a plain
-/// `<grant type="Spell" spellcasting=..>`, without `prepared="true"`. Picks stay learned spells,
-/// and a class that prepares still needs the grant's own `prepared` flag.
-fn feature_given(n: &crate::graph::Node<'_>, class_prepares: bool) -> bool {
-    !class_prepares && matches!(n.origin, Origin::Granted(_)) && spell_level(n.e) > 0
+/// On a 2024 character, a levelled spell a feature grants to a class that does not prepare is
+/// always prepared (#39): the 2024 rules call subclass spells always prepared, and Aurora-format
+/// content grants those of its known casters (2024 Bard, Paladin, Warlock and others) with a
+/// plain `<grant type="Spell" spellcasting=..>`, without `prepared="true"`. Picks stay learned
+/// spells, and a class that prepares still needs the grant's own `prepared` flag. A 2014
+/// character keeps such a spell a plain known spell, as Aurora does (it marks a granted spell
+/// only for `prepared="true"`).
+fn feature_given(n: &crate::graph::Node<'_>, class_prepares: bool, ruleset: Ruleset) -> bool {
+    ruleset == Ruleset::Dnd2024
+        && !class_prepares
+        && matches!(n.origin, Origin::Granted(_))
+        && spell_level(n.e) > 0
 }
 
 /// The `grant_spell` mode of the grant that put spell node `n` on the character, if any.
@@ -319,7 +326,9 @@ pub fn spellcasting_snapshots(
                 .is_some_and(|c| same_spellcasting(c, &info.name))
         }) {
             let mode = grant_mode(graph, n);
-            let always = n.always_prepared || feature_given(n, prepare) || feature_cast(mode, n);
+            let always = n.always_prepared
+                || feature_given(n, prepare, state.ruleset)
+                || feature_cast(mode, n);
             let entry = SpellEntry {
                 id: n.e.el.id.clone(),
                 name: n.e.el.name.clone(),
@@ -400,6 +409,7 @@ pub fn spellcasting_snapshots(
             .collect();
         let candidate_entries =
             |known_ids: &[SpellEntry], lists: &[&borealis_content::SpellcastingList]| {
+                let terms = list_terms(lists);
                 let mut out = Vec::new();
                 for cand in uni.by_type("Spell").filter(|c| {
                     graph.offers_edition(c)
@@ -411,7 +421,7 @@ pub fn spellcasting_snapshots(
                     if lvl == 0 || lvl > top || known_ids.iter().any(|s| s.id == cand.el.id) {
                         continue;
                     }
-                    if on_lists(lists, cand) {
+                    if on_terms(&terms, cand) {
                         out.push(SpellEntry {
                             id: cand.el.id.clone(),
                             name: cand.el.name.clone(),
@@ -537,13 +547,39 @@ pub fn spellcasting_snapshots(
     out
 }
 
-/// Is `cand` on one of `lists` (a single spell id, or a supports expression over spells)?
-pub(crate) fn on_lists(lists: &[&borealis_content::SpellcastingList], cand: &UElem) -> bool {
-    lists.iter().any(|l| {
-        if l.is_spell_id() {
-            return l.supports.trim() == cand.el.id;
-        }
-        matches!(l.expr(), Ok(Some(e)) if supports_match(&e, cand, &NoDynamics))
+/// One spell list entry, read once for every candidate: a single spell id, a supports expression over spells, or an
+/// entry that matches nothing (unparsable or empty).
+pub(crate) enum ListTerm<'a> {
+    Id(&'a str),
+    Expr(SupportsExpr),
+    Nothing,
+}
+
+/// The entries of `lists` as [`ListTerm`]s, in order.
+pub(crate) fn list_terms<'a>(
+    lists: &[&'a borealis_content::SpellcastingList],
+) -> Vec<ListTerm<'a>> {
+    lists
+        .iter()
+        .map(|l| {
+            if l.is_spell_id() {
+                return ListTerm::Id(l.supports.trim());
+            }
+            match l.expr() {
+                Ok(Some(e)) => ListTerm::Expr(e),
+                _ => ListTerm::Nothing,
+            }
+        })
+        .collect()
+}
+
+/// Is `cand` on one of the lists (read once with [`list_terms`]: a single spell id, or a supports expression over
+/// spells)?
+pub(crate) fn on_terms(terms: &[ListTerm<'_>], cand: &UElem) -> bool {
+    terms.iter().any(|t| match t {
+        ListTerm::Id(id) => *id == cand.el.id,
+        ListTerm::Expr(e) => supports_match(e, cand, &NoDynamics),
+        ListTerm::Nothing => false,
     })
 }
 

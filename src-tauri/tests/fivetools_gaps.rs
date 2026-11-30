@@ -169,11 +169,16 @@ fn abilities(w: &World<'_>) {
     let s = w.character(Ruleset::Dnd2024, "ID_5ET_XPHB_CLASS_FIGHTER");
     let s = w.pick(&s, "ID_5ET_XPHB_BACKGROUND_ACOLYTE");
     let before = w.score(&s, "intelligence").0;
-    let s = w.pick_list(
+    // "+2, +1", then the two abilities (GitHub #69)
+    let s = w.pick(
         &s,
-        "ID_5ET_XPHB_BACKGROUND_ACOLYTE",
-        "Intelligence +2, Wisdom +1",
+        "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_INT_WIS_CHA_1",
     );
+    let s = w.pick(
+        &s,
+        "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_INTELLIGENCE_INCREASE_2",
+    );
+    let s = w.pick(&s, "ID_WOTC_TCOE_OPTION_CUSTOMIZED_ASI_WISDOM_INCREASE_1");
     assert_eq!(w.score(&s, "intelligence").0, before + 2, "acolyte +2");
     println!("five_etools_gaps: 2024 background +2/+1 applies");
 
@@ -257,7 +262,7 @@ fn subrace_speed(store: &ContentStore) {
 fn renamed_subclass(w: &World<'_>, store: &ContentStore) {
     let qualified: Vec<_> = store
         .iter()
-        .map(|s| &s.element)
+        .map(|s| s.element.as_ref())
         .filter(|e| e.ty == "Archetype" && e.id.starts_with("ID_5ET_XGE_SUBCLASS_XPHB_"))
         .collect();
     assert!(qualified.len() >= 10, "readable XPHB-class XGE subclasses");

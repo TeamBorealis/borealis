@@ -6,7 +6,8 @@ import { clickSubTab, dblClickCss, textOf, waitStatus, type Ctx } from '../suppo
 // option's scores in the description pane, B8 the granted feats on Feats as locked chosen-pick lines, B11 "Suggested for
 // <class>" under the generation method with an Apply button (never automatic). Desktop keeps Aurora's status wording (B7).
 // Seeded: Seraphine Vale, a 2024 Sage wizard (origin feat Skilled). `?mockAbilityOptions=1` makes the mock offer a 2024
-// background's ability increases as the engine does: one list of options ("Intelligence +2, Wisdom +1").
+// background's ability increases as one list of options ("Intelligence +2, Wisdom +1"), as the engine did until GitHub #69
+// made them two steps (a list option's description pane is what this covers).
 // Deterministic: no model.
 
 async function openSeraphine(ctx: Ctx, query = ''): Promise<void> {
