@@ -8,14 +8,14 @@ import type { AppSettings } from "../../api/contract";
  */
 export const FORM_FIELDS: readonly (keyof AppSettings)[] = [
   // Classic builder tabs.
-  "playerName", "abilityMethod", "rowHeight", "selectionFlow", "skillsPanelExpanded", "savingThrowsExpanded", "confirmRemoveLevel",
+  "playerName", "abilityMethod", "rowHeight", "selectionFlow", "linkedElements", "skillsPanelExpanded", "savingThrowsExpanded", "confirmRemoveLevel",
   "theme", "accentColor", "portraitSize", "autoContentUpdate", "showImportNotice", "abilityCapEnabled", "confirmEquipWeaponNotInAttacks",
   // Borealis tabs: RULES, SAVING, DISPLAY, UPDATES.
   "defaultRuleset", "pointBuyBudget", "abilityMinBase", "abilityMaxBase", "autosave", "highContrast", "density", "checkAppUpdates",
 ];
 export const SHEET_FORM_FIELDS: readonly (keyof AppSettings["sheet"])[] = [
   "formFillable", "theme", "edition", "styleFormatting", "swapAbilityPositions", "includeNonPreparedSpells", "cards", "cardsNewPage",
-  "legacySpellcastingPage", "paper", "autoGenerate", "openAfterSave",
+  "legacySpellcastingPage", "foldFeatureUpgrades", "paper", "autoGenerate", "openAfterSave",
 ];
 /** AI ASSISTANT: the switch and the provider wait for Save; the program path is set at once. */
 export const AI_FORM_FIELDS: readonly (keyof AppSettings["ai"])[] = ["enabled", "provider"];
