@@ -105,6 +105,9 @@ export interface AppSettings {
   restrictPlaytest: boolean;
   /** Sources page "Restrict third-party content" (default off): third-party books start unchecked for new characters. */
   restrictThirdParty: boolean;
+  /** Builder description pane "Linked Elements" (default off): the cards of the elements the shown one grants, offers,
+   * creates or names, below its own text. */
+  linkedElements: boolean;
   rowHeight: RowHeight;
   /** Classic builder "Skills Panel Expanded" (default on). */
   skillsPanelExpanded: boolean;

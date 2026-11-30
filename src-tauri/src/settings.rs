@@ -176,6 +176,10 @@ pub struct AppSettings {
     pub restrict_playtest: bool,
     /// Sources page "Restrict third-party content": the same for third-party books (default off).
     pub restrict_third_party: bool,
+    /// Builder description pane "Linked Elements": below an element's text, the cards of the elements it grants,
+    /// offers, creates or names (an item an option creates, a spell it grants), with their text (default off:
+    /// the reference app shows the element's own text only).
+    pub linked_elements: bool,
     /// Local search (local-search-spec.md section 9).
     pub search: SearchSettings,
     /// HC3: the homebrew creator is shown (START > HOMEBREW and its entry points). Read-only for the UI: the build's
@@ -308,6 +312,7 @@ impl Default for AppSettings {
             check_app_updates: true,
             restrict_playtest: false,
             restrict_third_party: false,
+            linked_elements: false,
             search: SearchSettings::default(),
             creator_enabled: CREATOR_ENABLED,
             preferred_copies: BTreeMap::new(),
