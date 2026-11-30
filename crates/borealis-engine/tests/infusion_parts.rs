@@ -1,8 +1,8 @@
 //! Infusions on the parts of an item a feature splits into parts (`infusion_items`).
 //!
 //! Made-up content: a rig grants "Tinkering" (`item infusions:max` +2), "Lantern Parts" (the
-//! armor "counts as separate items for your infusions: armor, boots, circlet, mantle, and the
-//! armor's mounted weapon", +2 more) and "Frost Dart" (a feature that counts as a simple ranged
+//! shell "counts as separate items for your infusions: shell armor, boots, visor, mantle, and
+//! the shell's built-in weapon", +2 more) and "Frost Dart" (a feature that counts as a simple ranged
 //! weapon), and offers infusion picks: "Keen Edge" (+1 weapon), "Hardened Plating" (+1 armor)
 //! and "Striding Boots" (a worn infusion item for the feet). "Plating" is a nonmagical magic
 //! item that turns armor into the special armor.
@@ -50,8 +50,8 @@ fn engine() -> Engine {
         {"id": "ID_T_FEATURE_TINKERING", "name": "Tinkering", "type": "Class Feature", "source": "Test",
          "rules": [{"kind": "stat", "name": "item infusions:max", "value": "2"}]},
         {"id": "ID_T_FEATURE_LANTERN_PARTS", "name": "Lantern Parts", "type": "Class Feature", "source": "Test",
-         "sheet": {"descriptions": [{"text": "Your plating now counts as separate items for your infusions: \
-            armor, boots, circlet, mantle, and the armor's mounted weapon."}]},
+         "sheet": {"descriptions": [{"text": "Your shell counts as separate items for your infusions: \
+            shell armor, boots, visor, mantle, and the shell's built-in weapon."}]},
          "rules": [{"kind": "stat", "name": "item infusions:max", "value": "2"}]},
         {"id": DART, "name": "Frost Dart", "type": "Class Feature", "source": "Test",
          "sheet": {"descriptions": [{"text": "A buckle counts as a simple ranged weapon, with a normal range \
@@ -65,6 +65,8 @@ fn engine() -> Engine {
             {"name": "keywords", "value": "tinker infusion"}]},
         {"id": "ID_T_MAGIC_ITEM_MANTLE_OF_EASE", "name": "Mantle of Ease", "type": "Magic Item", "source": "Test",
          "setters": [{"name": "category", "value": "Wondrous Items"}, {"name": "slot", "value": "shoulders"}]},
+        {"id": "ID_T_MAGIC_ITEM_VISOR_OF_CLARITY", "name": "Visor of Clarity", "type": "Magic Item", "source": "Test",
+         "setters": [{"name": "category", "value": "Wondrous Items"}, {"name": "slot", "value": "head"}]},
         {"id": BOOTS_ITEM, "name": "Striding Boots", "type": "Magic Item", "source": "Test",
          "setters": [{"name": "category", "value": "Wondrous Items"}, {"name": "slot", "value": "misc"},
             {"name": "keywords", "value": "tinker infusion"}]},
@@ -155,7 +157,7 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
     assert_eq!((inf.used, inf.max, inf.parts_bonus), (0, 4, 2));
     assert_eq!(
         inf.parts,
-        ["armor", "boots", "circlet", "mantle", "mounted weapon"]
+        ["shell armor", "boots", "visor", "mantle", "built-in weapon"]
     );
 
     // an armor infusion is layered on the special armor, as its armor part
@@ -170,7 +172,7 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
     assert_eq!(p.targets.len(), 1);
     assert_eq!(
         (p.targets[0].uid.as_str(), p.targets[0].part.as_str()),
-        (armor.as_str(), "armor")
+        (armor.as_str(), "shell armor")
     );
     let s = infusion_items::layer(&e, &s, &p.link, ARMOR_1, &armor).expect("layered");
     let snap = e.derive(&s);
@@ -179,10 +181,10 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
         ac + 1,
         "the +1 applies to the special armor"
     );
-    assert_eq!(line(&s, &armor).part.as_deref(), Some("armor"));
+    assert_eq!(line(&s, &armor).part.as_deref(), Some("shell armor"));
     assert!(reconcile(&e, &s, Mode::Change).is_none());
 
-    // a weapon infusion on the feature's weapon takes the mounted weapon part
+    // a weapon infusion on the feature's weapon takes the built-in weapon part
     let s = pick(&e, &s, 1, KEEN);
     let link = e.derive(&s).inventory.infusion_prompts[0].link.clone();
     let mut s = commands::add_adorned_item(&e, &s, &dart(), WEAPON_1, 1)
@@ -191,7 +193,7 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
     let gun = s.inventory.items.last().unwrap().uid.clone();
     s.inventory.items.last_mut().unwrap().infusion_link = Some(link);
     let s = infusion_items::place(&e, &s, &gun);
-    assert_eq!(line(&s, &gun).part.as_deref(), Some("mounted weapon"));
+    assert_eq!(line(&s, &gun).part.as_deref(), Some("built-in weapon"));
     let row = e
         .derive(&s)
         .attacks
@@ -223,8 +225,8 @@ fn parts_each_take_one_legal_infusion_and_the_extra_slots_go_on_parts() {
         "a weapon is not boots"
     );
     assert!(
-        infusion_items::set_part(&e, &freed, &boots, Some("circlet")).is_err(),
-        "not a circlet by its name or slot"
+        infusion_items::set_part(&e, &freed, &boots, Some("visor")).is_err(),
+        "not a visor by its name or slot"
     );
     assert!(
         infusion_items::set_part(&e, &freed, &boots, Some("boots")).is_ok(),

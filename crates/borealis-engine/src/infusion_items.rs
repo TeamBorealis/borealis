@@ -37,7 +37,7 @@
 //! Loading twice changes nothing more: lines are matched by link id, never by name.
 //!
 //! Parts: a live feature whose text says an item "counts as separate items" for infusions,
-//! followed by a `:` list (`armor, boots, circlet, and the armor's mounted weapon`), splits that
+//! followed by a `:` list (`shell armor, boots, visor, and the shell's built-in weapon`), splits that
 //! item into parts ([`parts`]). Each part holds one infusion, and only one that fits it
 //! ([`legal_parts`]): a part named a weapon takes a feature's derived weapon, a part named armor
 //! takes body armor (an armor infusion is layered on the special armor line,

@@ -247,8 +247,8 @@ pub fn source_feature(el: &Element) -> Option<&str> {
 }
 
 /// The parts a text splits an item into for infusions: the `:` list after "as separate items"
-/// ("that armor now counts as separate items for your infusions: armor, boots, helmet, and the
-/// armor's special weapon" gives `armor`, `boots`, `helmet`, `special weapon`).
+/// ("the shell counts as separate items for your infusions: shell armor, boots, visor, and the
+/// shell's built-in weapon" gives `shell armor`, `boots`, `visor`, `built-in weapon`).
 #[must_use]
 pub fn parts_in(text: &str) -> Vec<String> {
     let Some(i) = text.find("as separate items") else {
@@ -282,7 +282,7 @@ mod tests {
     fn reads_the_parts_list() {
         assert_eq!(
             parts_in(
-                "that shell now counts as separate items for your infusions: shell, boots,                  visor, and the shell's built-in weapon. each holds one."
+                "that shell now counts as separate items for your infusions: shell, boots, visor, and the shell's built-in weapon. each holds one."
             ),
             ["shell", "boots", "visor", "built-in weapon"]
         );
