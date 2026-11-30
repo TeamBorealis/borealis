@@ -452,7 +452,7 @@ fn plan(ins: &Installed, rs: Ruleset, scope: Scope) -> (Plan, BTreeSet<String>) 
         ..Plan::default()
     };
     let mut own_feats = BTreeSet::new();
-    for (id, ty, _) in ins.ours.iter().filter(|o| o.2 == rs) {
+    for (id, ty, _) in ins.ours.iter().filter(|o| o.2.compatible_with(rs)) {
         match ty.as_str() {
             "Class" => {
                 p.classes.insert(id.clone());
@@ -745,7 +745,8 @@ fn edition(
         .ours
         .iter()
         .filter(|o| {
-            o.2 == rs && !matches!(o.1.as_str(), "Item" | "Weapon" | "Armor" | "Magic Item")
+            o.2.compatible_with(rs)
+                && !matches!(o.1.as_str(), "Item" | "Weapon" | "Armor" | "Magic Item")
         })
         .filter(|o| !found.0.found.contains_key(&o.0) && !total.0.found.contains_key(&o.0))
         .filter(|o| {
@@ -767,7 +768,7 @@ fn edition(
     let held: Vec<Job> = ins
         .ours
         .iter()
-        .filter(|o| o.2 == rs && !items::is_item_type(&o.1) && by_item(&o.0))
+        .filter(|o| o.2.compatible_with(rs) && !items::is_item_type(&o.1) && by_item(&o.0))
         .filter_map(|o| {
             let el = ins.store.element(&o.0)?;
             (category(&selects, &o.0, &o.1, Some(el)) == "select")
@@ -801,7 +802,15 @@ pub fn stage2(
     scope: Scope,
 ) {
     let t0 = std::time::Instant::now();
-    let editions: BTreeSet<Ruleset> = ins.ours.iter().map(|o| o.2).collect();
+    // an edition-neutral element (`Any`: an override of a bundled neutral element, #80) belongs to both editions
+    let editions: BTreeSet<Ruleset> = ins
+        .ours
+        .iter()
+        .flat_map(|o| match o.2 {
+            Ruleset::Any => vec![Ruleset::Dnd2014, Ruleset::Dnd2024],
+            rs => vec![rs],
+        })
+        .collect();
     let ours_rs: HashMap<String, Ruleset> = ins.ours.iter().map(|o| (o.0.clone(), o.2)).collect();
     let owners = select_owners(&ins.store);
     let reader = prereq::NeedsReader {
