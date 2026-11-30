@@ -34,7 +34,8 @@ describe('linked elements', { tags: ['linked-elements'] }, () => {
     await expect(screen.getByRole('dialog', 'Application Settings')).toBeVisible();
     await realClick(ctx, ctx.browser.locator('#settings-display'), '#settings-display');
     await realClick(ctx, screen.getByRole('checkbox', 'Linked Elements'), '.aur-set-win input[type=checkbox]');
-    await realClick(ctx, screen.getByRole('button', 'Save'), '.aur-set-save');
+    // A character is open, so the title bar has its own Save: press the settings window's.
+    await realClick(ctx, ctx.browser.locator('.aur-set-save'), '.aur-set-save');
     await expect(screen.getByRole('dialog', 'Application Settings')).toBeHidden();
 
     await waitFor(ctx, (css: string) => /Cure Wounds/.test(document.querySelector(css)?.textContent ?? ''), LINKED, 'the Cure Wounds card');
