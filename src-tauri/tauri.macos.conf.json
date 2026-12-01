@@ -11,6 +11,7 @@
         "label": "main",
         "title": "Borealis",
         "visible": false,
+        "center": true,
         "width": 1200,
         "height": 800,
         "minWidth": 360,

@@ -240,3 +240,46 @@ fn the_updater_plugin_is_desktop_only_and_backend_only() {
     }
     assert!(capability_permissions().contains(&"allow-install-app-update".to_string()));
 }
+
+/// Desktop: the main window reopens where it was last closed. The window-state plugin is a desktop-only dependency,
+/// registered on desktop only, driven from Rust (the web view gets none of its permissions), and the main window starts
+/// centred for a first launch or a missing saved screen (`window_place`).
+#[test]
+fn the_window_state_plugin_is_desktop_only_and_backend_only() {
+    let cargo = std::fs::read_to_string(manifest_dir().join("Cargo.toml")).expect("Cargo.toml");
+    let dep_at = cargo
+        .find("tauri-plugin-window-state")
+        .expect("window-state dependency");
+    let table = cargo[..dep_at].rfind("\n[").expect("dependency table");
+    assert!(
+        cargo[table + 1..dep_at].starts_with(
+            r#"[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]"#
+        ),
+        "tauri-plugin-window-state must be a desktop-only dependency"
+    );
+    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+    let at = lib
+        .find("builder.plugin(window_place::plugin())")
+        .expect("window-state plugin registered");
+    assert!(lib[..at]
+        .trim_end()
+        .ends_with("#[cfg(desktop)]\n    let builder ="));
+    for file in ["capabilities/default.json", "capabilities/mobile.json"] {
+        let text = std::fs::read_to_string(manifest_dir().join(file)).expect(file);
+        assert!(!text.contains("window-state"), "{file} grants window-state");
+    }
+    for file in ["tauri.conf.json", "tauri.macos.conf.json"] {
+        let text = std::fs::read_to_string(manifest_dir().join(file)).expect(file);
+        let v: serde_json::Value = serde_json::from_str(&text).expect("config json");
+        let main = &v["app"]["windows"][0];
+        assert_eq!(main["label"], "main", "{file}");
+        assert_eq!(
+            main["center"], true,
+            "{file}: the main window starts centred"
+        );
+        assert_eq!(
+            main["visible"], false,
+            "{file}: startup reveals the main window"
+        );
+    }
+}

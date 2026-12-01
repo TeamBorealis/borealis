@@ -105,6 +105,9 @@ borealis-link = { workspace = true, features = ["mdns"] }
 # the macOS app, a Linux AppImage; never deb/rpm) and only once a real public key is configured (`self_update.rs`).
 # The web view gets no updater permission: the backend's commands drive it.
 tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "zip"] }
+# Desktop: reopen the main window where it was last closed (position, size, maximized). Rust-only: the web view gets
+# no window-state permission. MIT OR Apache-2.0, like the app.
+tauri-plugin-window-state = "2.5.0"
 # Obsidian vault (GitHub #15): watch the open vault for changes made by other apps, and delete notes to the OS trash.
 notify = { version = "8.2", default-features = false, features = ["macos_fsevent"] }
 trash = "5.2"

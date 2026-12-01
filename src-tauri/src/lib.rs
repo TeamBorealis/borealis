@@ -196,6 +196,8 @@ pub mod vector_service;
 pub mod vector_status;
 pub mod version_rows;
 pub mod webview_args;
+#[cfg(desktop)]
+pub mod window_place;
 pub mod zip_read;
 
 use state::{AppState, LoadStep};
@@ -366,6 +368,9 @@ pub fn run() {
     // Android (B-221): the in-app Kotlin plugin behind the Obsidian vault's document tree (see `vault_android`).
     #[cfg(target_os = "android")]
     let builder = builder.plugin(vault_android::init());
+    // Desktop: the main window reopens where it was last closed (`window_place`).
+    #[cfg(desktop)]
+    let builder = builder.plugin(window_place::plugin());
     builder
         .plugin(tauri_plugin_dialog::init())
         // Semantic search device facts: tier RAM, battery / thermal / background state (S3.1).
@@ -381,6 +386,9 @@ pub fn run() {
             // In-app updates (#25, UP2): the updater is registered only for a direct install that can replace itself.
             #[cfg(self_update)]
             self_update_plugin::register(app.handle());
+            // Before the splash opens: the hidden main window takes its saved place.
+            #[cfg(desktop)]
+            window_place::restore_main(app.handle());
             Ok(startup_boot::install(app)?)
         })
         // AI commands carry `#[cfg(ai_cli)]` on their own line: phones and the Mac App Store build have no AI
