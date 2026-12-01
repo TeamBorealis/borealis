@@ -13,6 +13,8 @@ export interface ItemRow {
   weapon?: WeaponFacts | null;
   /** B-55 W3: set only on a version written for the other edition than the character's. */
   edition?: Ruleset;
+  /** GitHub #83: the category a search over every category found the item in. */
+  listCategory?: string;
 }
 
 export type Align = "l" | "c" | "r";
@@ -65,6 +67,12 @@ export const WEAPON_COLUMNS: Column[] = [
 
 /** Packs, gear, tools, magic items: NAME, PRICE, WEIGHT, SOURCE. */
 export const DEFAULT_COLUMNS: Column[] = [price("r"), weight("l"), source("r")];
+
+/** A search over every category (GitHub #83): where each item is listed, then the plain columns. */
+export const SEARCH_COLUMNS: Column[] = [
+  { key: "category", label: "Category", align: "l", cell: (r) => r.listCategory ?? r.category },
+  ...DEFAULT_COLUMNS,
+];
 
 export function columnsFor(category: string): Column[] {
   if (/armor/i.test(category)) return ARMOR_COLUMNS;

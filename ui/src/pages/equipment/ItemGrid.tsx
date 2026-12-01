@@ -3,7 +3,7 @@ import type { ItemSummary, Ruleset } from "../../api/contract";
 import { RowDetail } from "../../components/RowDetail";
 import { editionOf, NO_FILTER, visibleRows, groupVersions, type PreferredCopies, type ShownRow } from "../../lib/versions";
 import { VersionButton } from "../builder/VersionMenu";
-import { ARMOR_COLUMNS, DEFAULT_COLUMNS, columnsFor, type ItemRow } from "./itemColumns";
+import { ARMOR_COLUMNS, DEFAULT_COLUMNS, SEARCH_COLUMNS, columnsFor, type Column, type ItemRow } from "./itemColumns";
 
 /** One add-item row (B-55 W3): one name, its shown version and the versions the filters keep. */
 export type ItemListRow = ShownRow<ItemSummary>;
@@ -32,19 +32,21 @@ interface Props {
   /** Shown instead of the rows when the list has items but the filters keep none. */
   emptyText?: ReactNode;
   label?: string;
+  /** The columns, when they do not follow the category (a search over every category). */
+  columns?: Column[];
 }
 
 /**
  * Catalogue grid; the column set follows the category like the classic builder (armor, weapons, everything else). B-55 W3:
  * one row per name showing its shown version; a narrow version column (count + arrow) on every row once a row has versions.
  */
-export function ItemGrid({ rows, category, charEd, picked, onPick, onAdd, onVersions, menuKey = null, emptyText, label = "Item catalog" }: Props) {
-  const cols = columnsFor(category);
+export function ItemGrid({ rows, category, charEd, picked, onPick, onAdd, onVersions, menuKey = null, emptyText, label = "Item catalog", columns }: Props) {
+  const cols = columns ?? columnsFor(category);
   const versionColumn = rows.some((r) => r.versions.length > 1);
   const span = cols.length + 1 + (versionColumn ? 1 : 0);
   return (
     <div className="ap-scroll eq-scroll">
-      <table className={`ap-grid eq-grid ${cols === DEFAULT_COLUMNS ? "" : "eq-ital"} ${cols === ARMOR_COLUMNS ? "eq-armor" : ""}`} aria-label={label}>
+      <table className={`ap-grid eq-grid ${cols === DEFAULT_COLUMNS || cols === SEARCH_COLUMNS ? "" : "eq-ital"} ${cols === ARMOR_COLUMNS ? "eq-armor" : ""}`} aria-label={label}>
         <thead>
           <tr>
             <th scope="col">Name</th>

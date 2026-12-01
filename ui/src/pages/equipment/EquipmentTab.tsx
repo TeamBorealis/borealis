@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Api, CharacterSnapshot, ItemCategory, ItemSummary, Page } from "../../api/contract";
+import type { CharacterSnapshot, ItemCategory, ItemSummary } from "../../api/contract";
 import { isApiError } from "../../api/contract";
 import { Alert, Button, ComboBox, useConfirm } from "../../components";
 import { editionsOf, effectiveFilter, groupVersions, sourcesOf, visibleRows, type PickerFilter, type VersionLike } from "../../lib/versions";
@@ -17,6 +17,8 @@ import { Glyph } from "./Glyph";
 import { ItemGrid, plainRows, type ItemListRow } from "./ItemGrid";
 import { InventoryPanel } from "./InventoryPanel";
 import { QtyCommand } from "./QtyBox";
+import { SEARCH_COLUMNS } from "./itemColumns";
+import { searchAllItems, searchEveryCategory } from "./itemSearch";
 import "./equipment.css";
 
 /** Shown until the character's category list has loaded (the classic builder's first category). */
@@ -27,18 +29,8 @@ const COIN_LABELS = [["Copper:", "cp"], ["Silver:", "sp"], ["Electrum:", "ep"], 
 const categoryKey = (s: CharacterSnapshot | null) =>
   s ? JSON.stringify([s.ruleset, s.spellcasting.classes.map((c) => c.className), s.sourceRestrictions]) : "";
 
-/** Rows asked for per `search_items` call (the backend's largest page). */
-export const ITEM_PAGE = 1000;
-
-/** Every row of an item search, page by page: a big category (every "Additional Spell") is never cut off. */
-export async function searchAllItems(api: Api, args: Parameters<Api["searchItems"]>[0]): Promise<Page<ItemSummary>> {
-  const items: ItemSummary[] = [];
-  for (;;) {
-    const page = await api.searchItems({ ...args, limit: ITEM_PAGE, offset: items.length });
-    items.push(...page.items);
-    if (page.items.length === 0 || items.length >= page.total) return { total: page.total, items };
-  }
-}
+/** The Source checklist's key while the filter text searches every category (GitHub #83). */
+const SEARCH_KEY = "\u0000search";
 
 /** The character's item categories in the classic builder's order (`list_item_categories`). */
 function useItemCategories(snapshot: CharacterSnapshot | null) {
@@ -79,10 +71,18 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
   // A category that is no longer listed (sources restricted, class changed) falls back to the first.
   const category = picked !== null && (!cats.data || listed.some((c) => c.name === picked)) ? picked : listed[0]?.name ?? FIRST_CATEGORY;
   const characterId = snapshot?.id;
-  const items = useAsync(() => searchAllItems(api, { category, query: q || undefined, characterId }), [api, category, q, characterId, categoryKey(snapshot)]);
+  // GitHub #83: filter text searches every listed category; clearing it brings back the chosen category's list.
+  // The typed text starts a search once it settles, and clearing it ends one at once.
+  const searching = q.trim() !== "" && filterOn && query.trim() !== "";
+  const names = listed.map((c) => c.name);
+  const items = useAsync<{ items: ItemSummary[] }>(
+    () => (searching ? searchEveryCategory(api, names, q, characterId) : searchAllItems(api, { category, characterId })),
+    [api, searching ? names.join("\n") : category, q, characterId, categoryKey(snapshot)],
+  );
   const rows = useMemo(() => groupVersions(items.data?.items ?? []), [items.data]);
   const charEd = snapshot?.ruleset ?? "dnd2024";
-  const filter: PickerFilter = { text: "", edition, sources: sourcesByCategory[category] ?? null };
+  const listKey = searching ? SEARCH_KEY : category;
+  const filter: PickerFilter = { text: "", edition, sources: sourcesByCategory[listKey] ?? null };
   // A5: the Edition filter applies only to a category holding both editions. A 2024 character's Trade Goods are all 2014
   // items; filtering them to 2024 emptied the list while the category still counted them.
   const editions = useMemo(() => editionsOf(rows), [rows]);
@@ -116,7 +116,9 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
     });
   };
   const pick = (i: ItemSummary) => { setPickedItem(i); setDescId(i.id); if (i.id !== pickedId) setBase(null); };
-  const setFilter = (f: PickerFilter) => { setEdition(f.edition); setSourcesByCategory((cur) => ({ ...cur, [category]: f.sources })); };
+  const setFilter = (f: PickerFilter) => { setEdition(f.edition); setSourcesByCategory((cur) => ({ ...cur, [listKey]: f.sources })); };
+  // Choosing a category leaves a search over every category for that category's own list.
+  const chooseCategory = (name: string) => { setCategory(name); setPickedItem(null); setQuery(""); };
   const clearFilters = () => setFilter({ text: "", edition: initialEdition, sources: null });
   const menuRow = menu ? visible.find((r) => r.key === menu.key) ?? null : null;
   // Sec. 1.2 rule 2: a menu pick becomes the row's shown version (and is selected, as a click on the row would).
@@ -143,19 +145,19 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
         <Band title="Categories" />
         <div className="eq-cats-sub">Category</div>
         <ul>
-          {listed.map((c) => <li key={c.name}><button type="button" aria-current={c.name === category} onClick={() => { setCategory(c.name); setPickedItem(null); }}>{label(c)}</button></li>)}
+          {listed.map((c) => <li key={c.name}><button type="button" aria-current={!searching && c.name === category} onClick={() => chooseCategory(c.name)}>{label(c)}</button></li>)}
         </ul>
       </nav>
       <div className="eq-items">
-        <Band title={category === "Equipment Packs" ? "Equipment Packs" : category} stats={COIN_LABELS.map(([n, k]) => [n, inv.coins[k]] as [string, number])} />
+        <Band title={searching ? "All categories" : category} stats={COIN_LABELS.map(([n, k]) => [n, inv.coins[k]] as [string, number])} />
         <div className="eq-cats-narrow" style={{ padding: "6px 0" }}>
-          <ComboBox aria-label="Category" value={category} onChange={(v) => setCategory(v)} options={listed.map((c) => ({ value: c.name, label: label(c) }))} />
+          <ComboBox aria-label="Category" value={category} onChange={chooseCategory} options={listed.map((c) => ({ value: c.name, label: label(c) }))} />
         </div>
         {cats.error && <Alert tone="danger">{cats.error}</Alert>}
         {items.error && <Alert tone="danger">{items.error}</Alert>}
-        <ItemGrid rows={visible} category={category} charEd={charEd} picked={pickedItem?.id ?? null} onPick={pick} onAdd={(i) => void add(i, addQty, false)}
+        <ItemGrid rows={visible} category={category} columns={searching ? SEARCH_COLUMNS : undefined} charEd={charEd} picked={pickedItem?.id ?? null} onPick={pick} onAdd={(i) => void add(i, addQty, false)}
           menuKey={menu?.key ?? null} onVersions={(row, anchor) => setMenu(menu?.key === row.key ? null : { key: row.key, anchor })}
-          emptyText={rows.length > 0 ? <>Nothing matches these filters. <button type="button" className="pick-fclear" onClick={clearFilters}>Clear</button></> : undefined} />
+          emptyText={rows.length > 0 ? <>Nothing matches these filters. <button type="button" className="pick-fclear" onClick={clearFilters}>Clear</button></> : searching ? "No item in any category matches." : undefined} />
         {menu && menuRow && (
           <VersionMenu anchor={menu.anchor} rowName={menuRow.name} versions={menuRow.versions} charEd={charEd} shownId={menuRow.shown.id} chosenId={null}
             onPick={(v) => pickVersion(menuRow, v)} onClose={(restore) => { setMenu(null); if (restore) menu.anchor.focus(); }} />
