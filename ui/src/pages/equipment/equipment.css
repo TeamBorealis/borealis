@@ -114,6 +114,10 @@
 .eq-load .aur-expander { margin-bottom: 0; }
 .eq-load .aur-expander-body { padding-top: 8px; }
 .eq-coins-flyout .coin-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+/* A typed coin amount (GitHub #82): the classic builder's borderless, centred number box. */
+.eq-coins-flyout .coin-input { width: 7rem; min-width: 0; height: 26px; min-height: 0; padding: 0 4px; border: 1px solid transparent; border-radius: 2px; background: transparent; color: var(--gold); font-size: var(--fs-md); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .eq-coins-flyout .coin-input:hover { border-color: #3c3c3c; } }
+.eq-coins-flyout .coin-input:focus { border-color: var(--gold); background: #1b1b1b; outline: none; }
 .eq-page { padding: 15px 20px 25px 51px; max-width: 70rem; }
 @media (max-width: 899px) { .eq-page { padding: 15px max(15px, var(--safe-l)) 25px max(15px, var(--safe-r)); } }
 .tab-panel:has(> .eq-page) { padding-top: 0; }

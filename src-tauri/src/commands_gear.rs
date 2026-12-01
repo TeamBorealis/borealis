@@ -226,6 +226,16 @@ pub fn adjust_coins(
 }
 
 #[tauri::command(async)]
+pub fn set_coins(
+    state: S<'_>,
+    character_id: String,
+    coin: String,
+    amount: i64,
+) -> ApiResult<CharacterSnapshot> {
+    state.set_coins(&character_id, &coin, amount)
+}
+
+#[tauri::command(async)]
 pub fn convert_coins(
     state: S<'_>,
     character_id: String,

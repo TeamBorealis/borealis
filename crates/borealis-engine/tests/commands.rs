@@ -244,6 +244,13 @@ fn encumbrance_and_money() {
         h.s = commands::withdraw(&h.s, Coin::Gp, 25).unwrap().state;
         assert_eq!(h.s.inventory.coins.gp, 75);
         assert!(commands::withdraw(&h.s, Coin::Pp, 100).is_err());
+        // A typed amount (GitHub #82) replaces that coin's count and leaves the others alone.
+        h.s = commands::set_coins(&h.s, Coin::Cp, 1000);
+        assert_eq!(h.s.inventory.coins.cp, 1000);
+        assert_eq!((h.s.inventory.coins.gp, h.s.inventory.coins.sp), (75, 50));
+        h.s = commands::set_coins(&h.s, Coin::Gp, 0);
+        assert_eq!(h.s.inventory.coins.gp, 0);
+        assert_eq!(h.s.inventory.coins.cp, 1000);
     });
 }
 

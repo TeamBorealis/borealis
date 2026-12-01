@@ -68,6 +68,7 @@ const COMMANDS: &[&str] = &[
     "update_item_details",
     "extract_pack",
     "adjust_coins",
+    "set_coins",
     "convert_coins",
     "set_storage_names",
     "render_sheet",

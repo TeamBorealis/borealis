@@ -97,6 +97,14 @@ impl Coins {
         next
     }
 
+    /// The same purse with exactly `n` coins of one denomination (the others unchanged).
+    #[must_use]
+    pub fn with_count(&self, coin: Coin, n: u64) -> Coins {
+        let mut next = *self;
+        *next.slot(coin) = n;
+        next
+    }
+
     /// Remove `n` coins of a denomination, breaking larger coins down as needed.
     ///
     /// A higher coin is broken one step at a time (platinum to 10 gold, gold to 2 electrum, electrum
@@ -207,5 +215,13 @@ mod tests {
     #[test]
     fn deposit_adds() {
         assert_eq!(Coins::default().deposit(Coin::Gp, 4).gp, 4);
+    }
+
+    #[test]
+    fn with_count_sets_one_denomination_only() {
+        let c = coins(3, 4, 5, 6, 7);
+        assert_eq!(c.with_count(Coin::Gp, 118), coins(3, 4, 5, 118, 7));
+        assert_eq!(c.with_count(Coin::Cp, 0), coins(0, 4, 5, 6, 7));
+        assert_eq!(c.with_count(Coin::Pp, 7), c);
     }
 }

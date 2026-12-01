@@ -580,6 +580,7 @@ export class MockApi implements Api {
   async moveItem(a: { characterId: string; inventoryId: string; direction: "up" | "down" }) { return this.mutate(a.characterId, (c) => eq.moveItem(c, a.inventoryId, a.direction)); }
   async extractPack(a: { characterId: string; inventoryId: string }) { return this.mutate(a.characterId, (c) => eq.extractPack(c, a.inventoryId)); }
   async adjustCoins(a: { characterId: string; coin: Parameters<typeof eq.adjustCoins>[1]; delta: number }) { return this.mutate(a.characterId, (c) => eq.adjustCoins(c, a.coin, a.delta)); }
+  async setCoins(a: { characterId: string; coin: Parameters<typeof eq.setCoins>[1]; amount: number }) { return this.mutate(a.characterId, (c) => eq.setCoins(c, a.coin, a.amount)); }
   async convertCoins(a: { characterId: string; to: Parameters<typeof eq.convertCoins>[1] }) { return this.mutate(a.characterId, (c) => eq.convertCoins(c, a.to)); }
   async setStorageNames(a: { characterId: string; names: [string, string] }) { return this.mutate(a.characterId, (c) => ({ ...c, storageNames: a.names })); }
   async updateItemDetails(a: Parameters<Api["updateItemDetails"]>[0]) {

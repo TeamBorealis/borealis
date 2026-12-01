@@ -451,6 +451,30 @@ fn coins_make_change_e9() {
         (7, 7, 0)
     );
 
+    // A typed amount (GitHub #82) sets that coin's count; the other coins stay.
+    let s = app.set_coins(&id, "cp", 1000).expect("typed copper");
+    assert_eq!(
+        (
+            s.inventory.coins.cp,
+            s.inventory.coins.gp,
+            s.inventory.coins.sp
+        ),
+        (1000, 7, 7)
+    );
+    let s = app.set_coins(&id, "cp", 0).expect("typed zero");
+    assert_eq!(s.inventory.coins.cp, 0);
+    for bad in [-1, 1_000_000_001] {
+        assert_eq!(
+            code(app.set_coins(&id, "gp", bad)),
+            ErrorCode::InvalidArgument
+        );
+    }
+    assert_eq!(
+        code(app.set_coins(&id, "zz", 1)),
+        ErrorCode::InvalidArgument
+    );
+    assert_eq!(app.get_snapshot(&id).expect("snap").inventory.coins.gp, 7);
+
     let bought = app
         .add_item(&id, LONGSWORD, 1, true, None)
         .expect_err("cannot afford 15 gp");

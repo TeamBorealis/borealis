@@ -237,6 +237,7 @@ They are the engine blocks with keys camelCased (types in `ui/src/api/types/play
 | `move_item` | `characterId, { inventoryId: string; direction: "up" \| "down" }` | `CharacterSnapshot` |
 | `extract_pack` | `characterId, { inventoryId: string }` | `CharacterSnapshot` |
 | `adjust_coins` | `characterId, { coin: CoinKey; delta: number }` | `CharacterSnapshot` |
+| `set_coins` | `characterId, { coin: CoinKey; amount: number }` | `CharacterSnapshot` |
 | `convert_coins` | `characterId, { to: CoinKey }` | `CharacterSnapshot` |
 | `update_item_details` | `characterId, inventoryId, patch: { displayName?, notes?, listInInventory? }` | `CharacterSnapshot` |
 | `set_storage_names` | `characterId, { names: [string, string] }` | `CharacterSnapshot` |
@@ -824,8 +825,9 @@ without the host: the host commands answer `invalid_argument` / `supported: fals
   versatile weapon in both hands (`equipped: "two-handed"`) and frees the off hand.
 - `add_item`: identical plain stacks merge; `buy` pays the catalogue price with make-change or fails with
   `requirement_failed`; `baseItemId` layers `itemId` (a magic item) on that base item. `adjust_coins` with a negative
-  `delta` withdraws with make-change; `convert_coins` re-expresses all money with `to` as the highest coin (electrum
-  only when asked for).
+  `delta` withdraws with make-change; `set_coins` sets one coin's count to a typed `amount` (0 to 1,000,000,000,
+  else `invalid_argument`) and leaves the other coins alone; `convert_coins` re-expresses all money with `to` as the
+  highest coin (electrum only when asked for).
 - `export_sheet`: PDF by default (`options.format: "html"` for HTML). Desktop shows the native save dialog, writes the
   file and returns `path`; a cancelled dialog returns neither `path` nor `dataBase64`. Mobile returns `dataBase64`.
 - `search_compendium`: name matches rank above description matches (exact, prefix, word prefix, substring), ties sort

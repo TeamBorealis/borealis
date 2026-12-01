@@ -2016,6 +2016,18 @@
     "name": "CharacterSnapshot"
    }
   },
+  "set_coins": {
+   "args": {
+    "amount": false,
+    "characterId": false,
+    "coin": false
+   },
+   "method": "setCoins",
+   "response": {
+    "k": "ref",
+    "name": "CharacterSnapshot"
+   }
+  },
   "set_concentration": {
    "args": {
     "characterId": false,

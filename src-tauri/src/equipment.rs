@@ -18,6 +18,8 @@ const DEFAULT_PAGE: usize = 100;
 const MAX_PAGE: usize = 1000;
 const MAX_QUANTITY: u32 = 9999;
 const MAX_COIN_DELTA: i64 = 1_000_000_000;
+/// Largest typed count of one coin (GitHub #82); the same bound as one adjustment.
+const MAX_COIN_COUNT: i64 = MAX_COIN_DELTA;
 const MAX_TEXT_CHARS: usize = 2000;
 
 /// Parse a contract coin key.
@@ -502,6 +504,24 @@ impl AppState {
             let out = commands::withdraw(&d.character.build, coin, n)
                 .map_err(|_| ApiError::requirement("Not enough coins."))?;
             apply(d, out);
+            Ok(())
+        })
+    }
+
+    /// Set the count of one coin to a typed amount (GitHub #82); the other coins are unchanged.
+    ///
+    /// # Errors
+    /// `invalid_argument` for an unknown coin, a negative amount or one above a billion.
+    pub fn set_coins(&self, id: &str, coin: &str, amount: i64) -> ApiResult<CharacterSnapshot> {
+        let coin = coin_of(coin)?;
+        if !(0..=MAX_COIN_COUNT).contains(&amount) {
+            return Err(ApiError::invalid(
+                "A coin amount must be a whole number from 0 to 1,000,000,000.",
+            ));
+        }
+        let n = amount.unsigned_abs();
+        self.mutate(id, |_, d| {
+            d.character.build = commands::set_coins(&d.character.build, coin, n);
             Ok(())
         })
     }

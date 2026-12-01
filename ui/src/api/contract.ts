@@ -364,6 +364,8 @@ export interface ApiMethods {
   ): Promise<CharacterSnapshot>;
   extractPack(args: Cid & { inventoryId: string }): Promise<CharacterSnapshot>;
   adjustCoins(args: Cid & { coin: CoinKey; delta: number }): Promise<CharacterSnapshot>;
+  /** Set one coin's count to a typed amount (GitHub #82): a whole number from 0 to 1,000,000,000; the other coins stay. */
+  setCoins(args: Cid & { coin: CoinKey; amount: number }): Promise<CharacterSnapshot>;
   convertCoins(args: Cid & { to: CoinKey }): Promise<CharacterSnapshot>;
   setStorageNames(args: Cid & { names: [string, string] }): Promise<CharacterSnapshot>;
 
@@ -798,6 +800,7 @@ export const COMMANDS = {
   updateItemDetails: "update_item_details",
   extractPack: "extract_pack",
   adjustCoins: "adjust_coins",
+  setCoins: "set_coins",
   convertCoins: "convert_coins",
   setStorageNames: "set_storage_names",
   explainStat: "explain_stat",

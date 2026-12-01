@@ -448,6 +448,7 @@ pub fn run() {
             commands_gear::update_item_details,
             commands_gear::extract_pack,
             commands_gear::adjust_coins,
+            commands_gear::set_coins,
             commands_gear::convert_coins,
             commands_gear::set_storage_names,
             commands_gear::render_sheet,

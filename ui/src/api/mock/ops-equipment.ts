@@ -176,6 +176,15 @@ export function adjustCoins(c: MockCharacter, coin: CoinKey, delta: number): Moc
   return { ...c, coins: paid };
 }
 
+/** Largest typed count of one coin (the host's bound). */
+const MAX_COIN_COUNT = 1_000_000_000;
+
+/** A typed amount replaces one coin's count (GitHub #82); the other coins stay. */
+export function setCoins(c: MockCharacter, coin: CoinKey, amount: number): MockCharacter {
+  if (!Number.isInteger(amount) || amount < 0 || amount > MAX_COIN_COUNT) throw apiError("invalid_argument", "A coin amount must be a whole number from 0 to 1,000,000,000.");
+  return { ...c, coins: { ...c.coins, [coin]: amount } };
+}
+
 export function convertCoins(c: MockCharacter, to: CoinKey): MockCharacter {
   const cp = totalCp(c.coins);
   if (to === "ep") {

@@ -72,6 +72,7 @@
     "allow-update-item-details",
     "allow-extract-pack",
     "allow-adjust-coins",
+    "allow-set-coins",
     "allow-convert-coins",
     "allow-set-storage-names",
     "allow-render-sheet",

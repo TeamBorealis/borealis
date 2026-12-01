@@ -502,6 +502,14 @@ pub fn deposit(state: &CharacterState, coin: Coin, n: u64) -> CharacterState {
     next
 }
 
+/// Set the count of one denomination (a typed amount); the other coins stay as they are.
+#[must_use]
+pub fn set_coins(state: &CharacterState, coin: Coin, n: u64) -> CharacterState {
+    let mut next = state.clone();
+    next.inventory.coins = state.inventory.coins.with_count(coin, n);
+    next
+}
+
 /// Remove coins with make-change.
 ///
 /// # Errors
