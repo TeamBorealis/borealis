@@ -123,7 +123,7 @@ describe("Portraits gallery: library images (#32)", () => {
     expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
       "Library portrait elf-female.png", "Library portrait human-male.jpg", "Library portrait Dwarves/shield-dwarf.png",
     ]);
-    expect(within(gallery).getByText("3 images from your portrait library.")).toBeTruthy();
+    expect(within(gallery).getByText("3 images from your portrait library folder (Settings > Content). To remove one, delete its file there.")).toBeTruthy();
     const dwarf = within(gallery).getByRole("button", { name: "Library portrait Dwarves/shield-dwarf.png" });
     await waitFor(() => expect(dwarf.querySelector("img")).not.toBeNull());
     await user.click(dwarf);
@@ -172,7 +172,7 @@ describe("Portraits gallery: library images (#32)", () => {
     expect(libraryNote(lib({ unavailable: true }))).toBeNull();
     expect(libraryNote(lib({}))).toBe("Your portrait library folder has no images.");
     expect(libraryNote(lib({ images: [one], refused: 2, truncated: true }))).toBe(
-      "1 image from your portrait library. Only the first 1 are shown. 2 images could not be used (larger than 2 MiB, or not a PNG, JPEG, GIF or WebP image).",
+      "1 image from your portrait library folder (Settings > Content). To remove one, delete its file there. Only the first 1 are shown. 2 images could not be used (larger than 2 MiB, or not a PNG, JPEG, GIF or WebP image).",
     );
   });
 });

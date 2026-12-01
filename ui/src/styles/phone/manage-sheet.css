@@ -79,6 +79,7 @@ html.phone .mg-tag { font: 600 var(--ph-t-caption)/1.3 var(--ph-font-ui); color:
 html.phone .pg-tile { border: 2px solid var(--ph-line); border-radius: var(--ph-r-md); background: var(--ph-surface); color: var(--ph-text-2); font: 500 var(--ph-t-caption)/1.3 var(--ph-font-ui); text-transform: none; }
 html.phone .pg-tile[aria-pressed="true"] { border-color: var(--ph-gold); }
 html.phone .pg-note { font: 400 var(--ph-t-foot)/1.4 var(--ph-font-ui); color: var(--ph-text-2); }
+html.phone .pg-remove { width: 36px; height: 36px; border-radius: var(--ph-r-sm); }
 /* Edition and compatibility sheet. */
 html.phone .v4-ed-sec > h2 { font: 600 var(--ph-t-title3)/1.25 var(--ph-font-ui); color: var(--ph-text); text-transform: none; }
 html.phone .v4-ed-sub, html.phone .v4-ed-check .desc, html.phone .v4-ed-list .desc { font: 400 var(--ph-t-foot)/1.4 var(--ph-font-ui); color: var(--ph-text-2); }

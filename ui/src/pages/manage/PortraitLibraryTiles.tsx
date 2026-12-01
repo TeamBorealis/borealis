@@ -58,7 +58,8 @@ export function PortraitLibraryTiles({ library, actions }: { library: PortraitLi
 export function libraryNote(library: PortraitLibrary | null): string | null {
   if (!library || library.unavailable || !library.dir) return null;
   const n = library.images.length;
-  const parts = [n === 0 ? "Your portrait library folder has no images." : `${n} image${n === 1 ? "" : "s"} from your portrait library.`];
+  // Library images are files in the folder (Settings > Content): the gallery never deletes them, so say where they live.
+  const parts = [n === 0 ? "Your portrait library folder has no images." : `${n} image${n === 1 ? "" : "s"} from your portrait library folder (Settings > Content). To remove one, delete its file there.`];
   if (library.truncated) parts.push(`Only the first ${n} are shown.`);
   if (library.refused > 0) {
     parts.push(`${library.refused} image${library.refused === 1 ? "" : "s"} could not be used (larger than 2 MiB, or not a PNG, JPEG, GIF or WebP image).`);

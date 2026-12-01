@@ -1,6 +1,6 @@
 import { CheckBox } from "../../components/controls";
 import { useRef, useState } from "react";
-import { Alert, Button, Flyout } from "../../components";
+import { Alert, Button, Flyout, Icon } from "../../components";
 import { mdiFolderImage } from "@mdi/js";
 import { fileToDataUrl } from "../../lib/files";
 import { useApi } from "../../state/ApiContext";
@@ -20,6 +20,9 @@ const load = (): string[] => {
     return [];
   }
 };
+/** The last image removed from the gallery and where it was, for Undo. */
+interface Removed { url: string; index: number }
+
 const store = (list: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* storage full or unavailable: gallery is per-session then */ } };
 
 /**
@@ -36,6 +39,7 @@ export function PortraitsFlyout({ current, onSelect, onClose }: { current: strin
   const [showAll, setShowAll] = useState(false);
   const [male, setMale] = useState(true);
   const [female, setFemale] = useState(false);
+  const [removed, setRemoved] = useState<Removed | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const select = (url: string) => { onSelect(url); onClose(); };
   const actions: TileActions = { picked, pick: setPicked, select };
@@ -47,10 +51,27 @@ export function PortraitsFlyout({ current, onSelect, onClose }: { current: strin
       setGallery(next);
       store(next);
       setPicked(url);
+      setRemoved(null);
       setError(null);
     } catch {
       setError("That image could not be read.");
     }
+  };
+  // Removing takes the image out of this device's gallery only: the character keeps a portrait it already uses, and a
+  // library image is a file in the library folder (never deleted here). Undo puts it back where it was.
+  const keep = (next: string[]) => { setGallery(next); store(next); };
+  const remove = (index: number) => {
+    const url = gallery[index];
+    if (url === undefined) return;
+    keep(gallery.filter((_, i) => i !== index));
+    setRemoved({ url, index });
+    if (picked === url) setPicked(null);
+  };
+  const undo = () => {
+    if (!removed) return;
+    keep([...gallery.slice(0, removed.index), removed.url, ...gallery.slice(removed.index)].slice(0, MAX));
+    setPicked(removed.url);
+    setRemoved(null);
   };
   const lib = library.data ?? null;
   const empty = gallery.length === 0 && !lib?.images.length;
@@ -75,14 +96,27 @@ export function PortraitsFlyout({ current, onSelect, onClose }: { current: strin
       <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden aria-label="Add a portrait image" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       <div className="pg-grid" role="group" aria-label="Portraits">
         {gallery.map((g, i) => (
-          <button key={g.slice(-24) + i} type="button" className="pg-tile" aria-pressed={g === picked} aria-label={`Portrait ${i + 1}`} onClick={() => setPicked(g)} onDoubleClick={() => select(g)}>
-            <img src={g} alt="" />
-          </button>
+          <div key={g.slice(-24) + i} className="pg-cell">
+            <button type="button" className="pg-tile" aria-pressed={g === picked} aria-label={`Portrait ${i + 1}`} onClick={() => setPicked(g)} onDoubleClick={() => select(g)}
+              onKeyDown={(e) => { if (e.key === "Delete") { e.preventDefault(); remove(i); } }}>
+              <img src={g} alt="" />
+            </button>
+            {g === picked && (
+              <button type="button" className="btn btn-ghost btn-icon pg-remove" aria-label={`Remove portrait ${i + 1} from the gallery`} title="Remove from the gallery" onClick={() => remove(i)}>
+                <Icon name="x" />
+              </button>
+            )}
+          </div>
         ))}
         <PortraitLibraryTiles library={lib} actions={actions} />
         {empty && Array.from({ length: 3 }, (_, i) => <div key={i} className="pg-tile empty" aria-hidden="true">Empty</div>)}
       </div>
-      <p className="pg-note">{gallery.length === 0 ? "Use Browse to add your own portraits. They stay on this device." : "Images you add stay on this device."}</p>
+      {removed && (
+        <p className="pg-note pg-removed" role="status">
+          Portrait removed from the gallery. <button type="button" className="pick-fclear" onClick={undo}>Undo</button>
+        </p>
+      )}
+      <p className="pg-note">{gallery.length === 0 ? "Use Browse to add your own portraits. They stay on this device." : "Images you add stay on this device. Pick one and press × to remove it from the gallery."}</p>
       {note && <p className="pg-note">{note}</p>}
       {lib?.unavailable && <Alert tone="warning" role="status">{PORTRAIT_LIBRARY_UNAVAILABLE}</Alert>}
       {error && <p className="error-text" role="alert">{error}</p>}
