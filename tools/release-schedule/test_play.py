@@ -23,9 +23,11 @@ def _unb64(part: str) -> bytes:
 class Recorder(play.Play):
     """A live (not dry-run) client whose calls are recorded and answered from `track` / `bundles`."""
 
-    def __init__(self, track: dict, bundles: list, uploaded_code: int = 1004000):
-        super().__init__("/dev/null", False, lambda _line: None)
+    def __init__(self, track: dict, bundles: list, uploaded_code: int = 1004000, production: Optional[dict] = None,
+                 dry_run: bool = False):
+        super().__init__("/dev/null", dry_run, lambda _line: None)
         self.track_data, self.bundles, self.uploaded_code = track, bundles, uploaded_code
+        self.production = production or {}
         self.calls: list[tuple[str, str, Optional[dict]]] = []
 
     def token(self) -> str:
@@ -37,6 +39,8 @@ class Recorder(play.Play):
             return {"id": "e1"}
         if method == "GET" and path.endswith("/tracks/alpha"):
             return self.track_data
+        if method == "GET" and path.endswith("/tracks/production"):
+            return self.production
         if method == "GET" and path.endswith("/bundles"):
             return {"bundles": self.bundles}
         return {}
@@ -108,6 +112,48 @@ class Release(unittest.TestCase):
         p = Recorder({}, [], uploaded_code=1003000)
         with self.assertRaises(ValueError):
             p.release_to_testers(Path("b.aab"), "1.4.0", 1004000, "notes")
+        methods = [m for m, _, _ in p.calls]
+        self.assertNotIn("PUT", methods)
+        self.assertEqual(methods[-1], "DELETE")
+
+
+ALPHA_141 = {"releases": [{"name": "1.4.1", "versionCodes": ["1004001"], "status": "completed",
+                            "releaseNotes": [{"language": "en-GB", "text": "What's new"}]}]}
+
+
+class Production(unittest.TestCase):
+    """RL21: Thursday's publish promotes the alpha release to production."""
+
+    def test_promotes_the_alpha_release_with_its_notes_and_commits(self):
+        p = Recorder(ALPHA_141, [], production={"releases": [{"versionCodes": ["1004000"], "status": "completed"}]})
+        did = p.release_to_production("1.4.1", 1004001)
+        self.assertIn("sent to production", did)
+        self.assertEqual([(m, path) for m, path, _ in p.calls],
+                         [("POST", "/edits"), ("GET", "/edits/e1/tracks/production"), ("GET", "/edits/e1/tracks/alpha"),
+                          ("PUT", "/edits/e1/tracks/production"), ("POST", "/edits/e1:commit")])
+        body = p.calls[3][2]
+        self.assertEqual(body, {"track": "production", "releases": [{
+            "name": "1.4.1", "versionCodes": ["1004001"], "status": "completed",
+            "releaseNotes": [{"language": "en-GB", "text": "What's new"}]}]})
+        self.assertNotIn("UPLOAD", [m for m, _, _ in p.calls])
+
+    def test_a_version_already_on_production_is_left_alone(self):
+        p = Recorder(ALPHA_141, [], production={"releases": [{"versionCodes": ["1004001"], "status": "completed"}]})
+        self.assertIn("already on production", p.release_to_production("1.4.1", 1004001))
+        self.assertEqual([m for m, _, _ in p.calls], ["POST", "GET", "DELETE"])
+
+    def test_a_version_not_live_on_alpha_is_not_promoted(self):
+        for alpha in ({}, {"releases": [{"versionCodes": ["1004001"], "status": "draft"}]}):
+            p = Recorder(alpha, [])
+            with self.assertRaises(RuntimeError):
+                p.release_to_production("1.4.1", 1004001)
+            methods = [m for m, _, _ in p.calls]
+            self.assertNotIn("PUT", methods)
+            self.assertEqual(methods[-1], "DELETE")
+
+    def test_dry_run_promotes_nothing(self):
+        p = Recorder(ALPHA_141, [], dry_run=True)
+        self.assertIn("would promote", p.release_to_production("1.4.1", 1004001))
         methods = [m for m, _, _ in p.calls]
         self.assertNotIn("PUT", methods)
         self.assertEqual(methods[-1], "DELETE")

@@ -1,6 +1,8 @@
 """Google Play Developer API for the release automation (decision RL8, B-236): the signed bundle (.aab) that
-release.yml builds goes to the closed testing track (alpha) and is rolled out to its testers. Never production:
-that waits for Play's 12 testers x 14 days rule and for a person.
+release.yml builds goes to the closed testing track (alpha) and is rolled out to its testers on Tuesday. At the
+Thursday 20:00 publish (RL21) the same versionCode is promoted to production, rolled out to everyone (live once Google
+approves it; managed publishing is off). Only a versionCode already live on alpha is ever promoted; nothing is
+uploaded straight to production.
 
 Credentials: PLAY_SERVICE_ACCOUNT_PATH, a file holding the service account's JSON key (the workflow writes the
 `release` environment secret PLAY_SERVICE_ACCOUNT_JSON into a private temp file). The OAuth assertion is signed
@@ -30,7 +32,8 @@ import sync  # noqa: E402
 
 PACKAGE = "app.borealis"
 TRACK = "alpha"  # closed testing; its testers are the Google Groups set in Play Console
-FORBIDDEN_TRACKS = frozenset({"production"})
+PRODUCTION = "production"
+FORBIDDEN_TRACKS = frozenset({PRODUCTION})  # for uploads: production only ever gets a promoted alpha release
 API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}"
 UPLOAD_API = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
@@ -72,12 +75,25 @@ def track_release(version: str, version_code: int, notes: str, track: str = TRAC
         "releaseNotes": [{"language": NOTES_LANGUAGE, "text": notes}]}]}
 
 
-def release_status(track: dict, version_code: int) -> Optional[str]:
-    """The status of the release on `track` that carries `version_code`, or None."""
+def production_release(version: str, version_code: int, release_notes: list) -> dict:
+    """The tracks.update body that promotes an alpha release to production, rolled out to everyone (RL21)."""
+    return {"track": PRODUCTION, "releases": [{
+        "name": version, "versionCodes": [str(version_code)], "status": "completed",
+        "releaseNotes": release_notes}]}
+
+
+def release_of(track: dict, version_code: int) -> Optional[dict]:
+    """The release on `track` that carries `version_code`, or None."""
     for rel in track.get("releases", []):
         if str(version_code) in [str(c) for c in rel.get("versionCodes", [])]:
-            return rel.get("status")
+            return rel
     return None
+
+
+def release_status(track: dict, version_code: int) -> Optional[str]:
+    """The status of the release on `track` that carries `version_code`, or None."""
+    rel = release_of(track, version_code)
+    return rel.get("status") if rel else None
 
 
 def _b64(data: bytes) -> bytes:
@@ -155,9 +171,9 @@ class Play:
 
     # --- the release ----------------------------------------------------------------------------------------
 
-    def track(self, edit: str) -> dict:
+    def track(self, edit: str, name: str = TRACK) -> dict:
         try:
-            return self.call("GET", f"/edits/{edit}/tracks/{TRACK}") or {}
+            return self.call("GET", f"/edits/{edit}/tracks/{name}") or {}
         except sync.ApiError as err:
             if err.status == 404:
                 return {}
@@ -190,6 +206,33 @@ class Play:
             committed = not self.dry_run
             return (f"would roll out versionCode {version_code} on {TRACK}" if self.dry_run
                     else f"versionCode {version_code} rolled out on {TRACK} (testers get it once Google approves)")
+        finally:
+            if not committed:
+                try:
+                    self.call("DELETE", f"/edits/{edit}")
+                except sync.ApiError as err:  # an abandoned edit expires by itself
+                    self.log(f"could not delete Play edit: {err}")
+
+    def release_to_production(self, version: str, version_code: int) -> str:
+        """Promote the versionCode live on alpha to production, rolled out to everyone, with alpha's release notes,
+        and commit (RL21). Idempotent: a versionCode already on production is left alone. Refuses a versionCode
+        that is not live on alpha (nothing is uploaded here). Returns what was done."""
+        edit = self.call("POST", "/edits", {})["id"]
+        committed = False
+        try:
+            if release_status(self.track(edit, PRODUCTION), version_code) in LIVE_STATUSES:
+                return f"versionCode {version_code} is already on {PRODUCTION}"
+            alpha = release_of(self.track(edit), version_code)
+            if not alpha or alpha.get("status") not in LIVE_STATUSES:
+                raise RuntimeError(f"versionCode {version_code} is not live on {TRACK} "
+                                   f"({alpha.get('status') if alpha else 'missing'}); nothing was promoted")
+            body = production_release(version, version_code, alpha.get("releaseNotes", []))
+            self.write("PUT", f"/edits/{edit}/tracks/{PRODUCTION}", body,
+                       f"promote {version} (versionCode {version_code}) from {TRACK} to {PRODUCTION}, everyone")
+            self.write("POST", f"/edits/{edit}:commit", None, f"commit the Play edit for {version} on {PRODUCTION}")
+            committed = not self.dry_run
+            return (f"would promote versionCode {version_code} to {PRODUCTION}" if self.dry_run
+                    else f"versionCode {version_code} sent to {PRODUCTION} (live once Google approves)")
         finally:
             if not committed:
                 try:

@@ -8,7 +8,8 @@ A scenario is JSON with any of these keys (each replaces that part of the live s
   updater_signing bool (updater signing on for the release commit; else read from its src-tauri/tauri.conf.json),
   asc {"versions": [appStoreVersion objects], "builds": [build objects]}   -> FakeAsc
   website_repo {"branch_state": "ready" | problem, "merged": bool}           -> FakeSite
-  play {"track": tracks resource of alpha, "bundles": [{"versionCode"}]}  -> FakePlay
+  play {"track": alpha tracks resource, "production": production tracks resource, "bundles": [{"versionCode"}]}
+                                                                          -> FakePlay
   play_artifact {"name", ...} | null (the release workflow's bundle artifact), play_bundle "<path>" (no download)
 """
 from __future__ import annotations
@@ -93,6 +94,8 @@ class FakePlay(play_mod.Play):
             return None
         if method == "GET" and path.endswith(f"/tracks/{play_mod.TRACK}"):
             return self.data.get("track", {})
+        if method == "GET" and path.endswith(f"/tracks/{play_mod.PRODUCTION}"):
+            return self.data.get("production", {})
         if method == "GET" and path.endswith("/bundles"):
             return {"bundles": self.data.get("bundles", [])}
         raise AssertionError(f"scenario Play: unexpected {method} {path}")

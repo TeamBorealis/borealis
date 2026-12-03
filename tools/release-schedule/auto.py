@@ -446,8 +446,8 @@ class Tick:
             log(f"{version}: already published")
             return 0
         errors, done = [], []
-        steps = (("GitHub", self.publish_github), ("App Store", self.publish_ios), ("website", self.publish_site),
-                 ("Discord", self.publish_discord))
+        steps = (("GitHub", self.publish_github), ("App Store", self.publish_ios), ("Google Play", self.publish_play),
+                 ("website", self.publish_site), ("Discord", self.publish_discord))
         for name, step in steps:
             try:
                 done.append(f"**{name}:** {step(version)}")
@@ -486,6 +486,12 @@ class Tick:
             raise RuntimeError(f"iOS {version} is {state}, not approved")
         self.asc.release(v["id"], version)
         return "released"
+
+    def publish_play(self, version: str) -> str:
+        """RL21: the build testers have had since Tuesday goes to production, rolled out to everyone."""
+        if not self.play:
+            raise RuntimeError("no Play key in this run")
+        return self.play.release_to_production(version, bump.build_number(version))
 
     def publish_site(self, version: str) -> str:
         if not self.site:

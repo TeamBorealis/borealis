@@ -163,9 +163,16 @@ class NormalWeek(unittest.TestCase):
     def test_thursday_publish(self):
         status, keys, out = run("normal-4-publish")
         self.assertEqual((status, keys), (0, ["published"]))
-        for step in ("publish v1.3.0 as the latest release", "release iOS 1.3.0", "merge it into main",
+        for step in ("publish v1.3.0 as the latest release", "release iOS 1.3.0",
+                     "promote 1.3.0 (versionCode 1003000) from alpha to production", "merge it into main",
                      "IndexNow", 'run discord-issues.yml on main with {"announce_tag": "v1.3.0"}'):
             self.assertIn(step, out)
+
+    def test_publish_without_the_play_key_is_incomplete_and_retried(self):
+        status, keys, out = run("normal-4-publish", play=None)
+        self.assertEqual((status, keys), (1, ["error/publish/2026-11-12"]))
+        self.assertIn("Google Play: no Play key in this run", out)
+        self.assertIn("publish v1.3.0 as the latest release", out)
 
     def test_published_release_is_left_alone(self):
         posted = json.loads((HERE / "scenarios" / "normal-4-publish.json").read_text())["posted"]
