@@ -1,6 +1,7 @@
 //! Allow-list HTML sanitiser for content descriptions shown in the compendium.
 //!
-//! Only formatting tags survive, without attributes (except numeric `colspan`/`rowspan` on cells);
+//! Only formatting tags survive, without attributes (except numeric `colspan`/`rowspan` on cells
+//! and Aurora's description classes, `borealis_engine::text::DESCRIPTION_CLASSES`);
 //! scripts, styles, frames and the like are removed with their content, and unknown tags are
 //! dropped while their text is kept. Stray `<`, `>` and `&` are escaped.
 
@@ -130,6 +131,7 @@ fn tag<'a>(s: &'a str, out: &mut String) -> &'a str {
         } else {
             out.push('<');
             out.push_str(&name);
+            out.push_str(&borealis_engine::text::description_class_attr(body));
             if name == "td" || name == "th" {
                 span_attrs(body, out);
             }
@@ -179,6 +181,18 @@ mod tests {
         assert_eq!(
             sanitize_html("<p class=\"x\" onclick=\"evil()\">Hi <b>there</b><br/></p>"),
             "<p>Hi <b>there</b><br></p>"
+        );
+    }
+
+    #[test]
+    fn keeps_auroras_description_classes_and_injected_headings() {
+        // GitHub #86: `span.feature` run-in names keep their class; an injected reference's div and h5 stay
+        assert_eq!(
+            sanitize_html(
+                "<div><h5>NAME</h5><p><span class=\"feature\" style=\"x\">Keen.</span>a\
+                 <span class=\"x\">b</span></p></div>"
+            ),
+            "<div><h5>NAME</h5><p><span class=\"feature\">Keen.</span>a<span>b</span></p></div>"
         );
     }
 

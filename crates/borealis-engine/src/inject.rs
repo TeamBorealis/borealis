@@ -87,7 +87,7 @@ fn reference(tag: &str) -> Option<Reference<'_>> {
 }
 
 /// The value of attribute `name` in a tag's attribute text, trimmed.
-fn attribute<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn attribute<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
     let mut rest = attrs;
     loop {
         let at = rest.find(name)?;
