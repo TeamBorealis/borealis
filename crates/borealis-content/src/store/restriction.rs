@@ -1,6 +1,7 @@
 //! Source restriction: the user unchecks sources, their elements stop being offered by
 //! `select` rules.
 
+use super::source_key;
 use std::collections::BTreeSet;
 
 /// Sources a restriction never excludes. Aurora's source list is built from `Source` elements and
@@ -30,8 +31,9 @@ pub const UNRESTRICTABLE_TYPES: [&str; 8] = [
     "Support",
 ];
 
-/// The set of unchecked source names (lower-cased: Aurora matches element sources to its source
-/// items ignoring case, `StringComparison.OrdinalIgnoreCase`).
+/// The set of unchecked source names, by [`source_key`]: Aurora matches element sources to its
+/// source items ignoring case (`StringComparison.OrdinalIgnoreCase`), and a book spelled with
+/// another apostrophe, quote or spacing is the same book (GitHub #92).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SourceRestriction {
     unchecked: BTreeSet<String>,
@@ -56,7 +58,7 @@ impl SourceRestriction {
                 .into_iter()
                 .map(Into::into)
                 .filter(|n: &String| !is_unrestrictable_source(n))
-                .map(|n| n.to_lowercase())
+                .map(|n| source_key(&n))
                 .collect(),
         }
     }
@@ -67,15 +69,15 @@ impl SourceRestriction {
         let name = name.into();
         let mut next = self.clone();
         if !is_unrestrictable_source(&name) {
-            next.unchecked.insert(name.to_lowercase());
+            next.unchecked.insert(source_key(&name));
         }
         next
     }
 
-    /// True if elements of `source` are filtered out of candidate lists (ignoring case).
+    /// True if elements of `source` are filtered out of candidate lists (by [`source_key`]).
     #[must_use]
     pub fn is_restricted(&self, source: &str) -> bool {
-        !self.unchecked.is_empty() && self.unchecked.contains(&source.to_lowercase())
+        !self.unchecked.is_empty() && self.unchecked.contains(&source_key(source))
     }
 
     /// True if an element of `source` and type `ty` is filtered out: never for the
@@ -130,7 +132,9 @@ mod tests {
         assert!(none.is_empty() && !none.is_restricted("PHB"));
         let r = SourceRestriction::excluding(["Player’s Handbook"]);
         assert!(r.is_restricted("Player’s Handbook"));
-        assert!(!r.is_restricted("Player's Handbook"));
+        // GitHub #92: the apostrophe's style does not make another book
+        assert!(r.is_restricted("Player's Handbook"));
+        assert!(!r.is_restricted("Players Handbook"));
         let r2 = r.with_excluded("XGE");
         assert!(r2.is_restricted("XGE") && !r.is_restricted("XGE"));
     }

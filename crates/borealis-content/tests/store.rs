@@ -458,3 +458,66 @@ fn a_book_set_to_both_editions_and_back_retags_its_elements() {
         assert_eq!(ruleset(id), Some(Ruleset::Any), "{id}");
     }
 }
+
+/// GitHub #92: element `source` names that differ only in apostrophe or quote style (’ ‘ ' ` and
+/// “ ” ") or in surrounding or repeated whitespace name the same book.
+#[test]
+fn source_key_folds_quote_styles_and_whitespace() {
+    let key = borealis_content::source_key;
+    let plain = key("Tester's \"Grand\" Guide");
+    for spelling in [
+        "Tester’s “Grand” Guide",
+        "Tester‘s ”Grand“ Guide",
+        "Tester`s \"Grand\" Guide",
+        "  tester's   \"GRAND\"\tguide ",
+    ] {
+        assert_eq!(key(spelling), plain, "{spelling}");
+    }
+    assert_ne!(key("Testers Guide"), plain);
+}
+
+/// GitHub #92: one element spelling its book with a typographic apostrophe joins the book the
+/// others spell with a straight one: the store lists the book once, under the spelling most of
+/// its elements use, and a restriction saved with either spelling covers every element.
+#[test]
+fn a_book_spelled_two_ways_is_one_source() {
+    let store = ContentStoreBuilder::new()
+        .add_file(
+            "book.json",
+            PackOrigin::Custom,
+            file(vec![
+                el("ID_TG_CLASS", "Class", "Tester's Guide"),
+                el("ID_TG_FEAT", "Feat", "Tester's Guide"),
+                el("ID_TG_FEATURE", "Class Feature", "Tester’s Guide"),
+                el("ID_TG_SPELL", "Spell", " Tester's  Guide"),
+                el("ID_OTHER", "Feat", "Other Book"),
+            ]),
+        )
+        .build();
+    let books: Vec<_> = store
+        .source_names()
+        .into_iter()
+        .filter(|s| s.contains("Guide"))
+        .collect();
+    assert_eq!(books, ["Tester's Guide"]);
+    let mut ids: Vec<_> = store
+        .by_source("Tester's Guide")
+        .map(|s| s.element.id.as_str())
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(
+        ids,
+        ["ID_TG_CLASS", "ID_TG_FEAT", "ID_TG_FEATURE", "ID_TG_SPELL"]
+    );
+    assert_eq!(
+        store.element("ID_TG_FEATURE").unwrap().source,
+        "Tester's Guide"
+    );
+    for saved in ["Tester's Guide", "Tester’s Guide", "tester’s  guide"] {
+        let r = SourceRestriction::excluding([saved]);
+        for spelling in ["Tester's Guide", "Tester’s Guide", " Tester's  Guide"] {
+            assert!(r.is_restricted(spelling), "{saved} / {spelling}");
+        }
+        assert!(!r.is_restricted("Other Book"));
+    }
+}

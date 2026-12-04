@@ -1,5 +1,14 @@
 import type { AppSettings, ContentSource } from "../../api/contract";
 
+/**
+ * The key a book is matched by (GitHub #92), as the backend's `borealis_content::source_key`: apostrophes and quotes
+ * folded to the straight ones, whitespace runs made one space, trimmed and lower-cased. The backend lists each book under
+ * one spelling; this matches a name saved with another spelling (a remembered default) to it.
+ */
+export function sourceKey(name: string): string {
+  return name.replace(/[\u2019\u2018`]/g, "'").replace(/[\u201C\u201D]/g, '"').trim().split(/\s+/).join(" ").toLowerCase();
+}
+
 /** The two Sources page toggles: restrict every playtest book, or every third-party book. */
 export type SourceKind = "playtest" | "thirdParty";
 

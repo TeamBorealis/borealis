@@ -673,10 +673,12 @@ pub fn options(input: &MapInput<'_>, snap: &Engine) -> CharacterOptions {
 /// Enabled sources (`None` = unrestricted).
 #[must_use]
 pub fn source_restrictions(input: &MapInput<'_>) -> Option<Vec<String>> {
-    let restricted = &input.character.build.restricted_sources;
-    if restricted.is_empty() {
+    let saved = &input.character.build.restricted_sources;
+    if saved.is_empty() {
         return None;
     }
+    // GitHub #92: matched by book key, so a book saved with another apostrophe stays off
+    let restricted = borealis_content::SourceRestriction::excluding(saved.iter().cloned());
     Some(
         input
             .hub
@@ -684,7 +686,7 @@ pub fn source_restrictions(input: &MapInput<'_>) -> Option<Vec<String>> {
             .source_names()
             .into_iter()
             .filter(|s| {
-                !restricted.iter().any(|r| r == s) && !borealis_content::is_unrestrictable_source(s)
+                !restricted.is_restricted(s) && !borealis_content::is_unrestrictable_source(s)
             })
             .map(str::to_string)
             .collect(),

@@ -6,6 +6,7 @@ pub mod load_order;
 mod merge;
 mod restriction;
 mod snapshot;
+mod source_names;
 
 pub use alias::phb24_candidate;
 pub use builder::{ContentStoreBuilder, PackInfo, ParsedPack};
@@ -14,6 +15,7 @@ pub use restriction::{
     is_unrestrictable_source, SourceRestriction, UNRESTRICTABLE_SOURCES, UNRESTRICTABLE_TYPES,
 };
 pub use snapshot::SnapshotError;
+pub use source_names::source_key;
 
 use crate::element::Element;
 use crate::file::{IndexFile, PackOrigin};
@@ -51,13 +53,6 @@ pub struct Overridden {
     pub element: Arc<Element>,
     /// The file that defines the original.
     pub file: Arc<str>,
-}
-
-/// The key a book's edition preference is stored under: its name trimmed, lower-cased, with
-/// typographic apostrophes folded (element `source` attributes spell a book both ways).
-#[must_use]
-pub fn source_key(name: &str) -> String {
-    name.trim().replace('’', "'").to_lowercase()
 }
 
 /// An index file loaded alongside the packs (metadata only).

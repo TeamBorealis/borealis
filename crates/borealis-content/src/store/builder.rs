@@ -622,7 +622,9 @@ impl ContentStoreBuilder {
                 ..s
             },
         );
-        // an element an `<append>` or an alias rewrite made anew may still equal the previous store's
+        // GitHub #92: one spelling per book, so it is listed and switched as one
+        let elements = super::source_names::unify_source_spellings(elements);
+        // an element an `<append>`, an alias or a spelling rewrite made anew may still equal the previous store's
         let elements = match previous {
             None => elements,
             Some(_) => elements

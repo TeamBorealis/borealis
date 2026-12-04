@@ -3,7 +3,7 @@ import type { Api, CharacterSnapshot, ContentSource } from "../../api/contract";
 import { useConfirm } from "../../components";
 import { useApi } from "../../state/ApiContext";
 import { useCharacter } from "../../state/CharacterContext";
-import { withToggles, type SourceToggles } from "./sourceFilters";
+import { sourceKey, withToggles, type SourceToggles } from "./sourceFilters";
 
 /**
  * Commit a per-character source restriction (null = every source): preview what would be removed, confirm, then apply.
@@ -47,11 +47,13 @@ export function saveDefaultSources(ids: string[]): void {
 /**
  * The saved default as a restriction over the sources installed now (GitHub #22): unknown ids are dropped, and it is
  * null (every source) when nothing is saved, when none of the saved sources is installed any more, or when it allows them all.
+ * A saved name matches the installed book of the same {@link sourceKey}, however its quotes are spelled (GitHub #92).
  */
 export function defaultRestriction(saved: readonly string[] | null, installed: readonly string[]): string[] | null {
   if (!saved) return null;
   const known = new Set(installed);
-  const kept = [...new Set(saved)].filter((id) => known.has(id));
+  const byKey = new Map(installed.map((id) => [sourceKey(id), id]));
+  const kept = [...new Set(saved.map((id) => byKey.get(sourceKey(id))).filter((id): id is string => id !== undefined))];
   if (saved.length > 0 && kept.length === 0) return null;
   return kept.length === known.size ? null : kept;
 }

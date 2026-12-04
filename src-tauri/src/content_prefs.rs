@@ -85,16 +85,21 @@ pub struct FiveToolsUrlRecord {
 }
 
 impl ContentPrefs {
-    /// The book editions the user set, as rulesets (unknown values are skipped).
+    /// The book editions the user set, as rulesets (unknown values are skipped), by the current
+    /// [`borealis_content::source_key`]: a key an older version stored with a curly quote or a
+    /// doubled space still finds its book (GitHub #92).
     #[must_use]
     pub fn source_editions(&self) -> BTreeMap<String, borealis_content::Ruleset> {
         self.source_editions
             .iter()
-            .filter_map(|(k, v)| match v.as_str() {
-                Some("dnd2014") => Some((k.clone(), borealis_content::Ruleset::Dnd2014)),
-                Some("dnd2024") => Some((k.clone(), borealis_content::Ruleset::Dnd2024)),
-                Some(BOTH_EDITIONS) => Some((k.clone(), borealis_content::Ruleset::Any)),
-                _ => None,
+            .filter_map(|(k, v)| {
+                let ruleset = match v.as_str() {
+                    Some("dnd2014") => borealis_content::Ruleset::Dnd2014,
+                    Some("dnd2024") => borealis_content::Ruleset::Dnd2024,
+                    Some(BOTH_EDITIONS) => borealis_content::Ruleset::Any,
+                    _ => return None,
+                };
+                Some((borealis_content::source_key(k), ruleset))
             })
             .collect()
     }
@@ -141,5 +146,25 @@ impl ContentPrefs {
         std::fs::write(&tmp, text).map_err(|e| ApiError::io("save the content settings", e))?;
         borealis_character::format::replace_file(&tmp, path)
             .map_err(|e| ApiError::io("save the content settings", e))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ContentPrefs;
+
+    #[test]
+    fn an_edition_stored_under_an_older_key_still_finds_its_book() {
+        // GitHub #92: an older version keyed books with only the typographic apostrophe folded
+        let mut prefs = ContentPrefs::default();
+        prefs.source_editions.insert(
+            "tester‘s  “grand” guide".into(),
+            serde_json::Value::String("dnd2024".into()),
+        );
+        let editions = prefs.source_editions();
+        assert_eq!(
+            editions.get(&borealis_content::source_key("Tester's \"Grand\" Guide")),
+            Some(&borealis_content::Ruleset::Dnd2024)
+        );
     }
 }

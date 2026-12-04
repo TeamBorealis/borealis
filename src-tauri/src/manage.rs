@@ -406,10 +406,15 @@ impl AppState {
 
 fn restricted_from(hub: &crate::state::ContentHub, enabled: Option<&[String]>) -> Vec<String> {
     enabled.map_or_else(Vec::new, |on| {
+        // GitHub #92: a name the page sent with another apostrophe or spacing is the same book
+        let on: std::collections::HashSet<String> =
+            on.iter().map(|e| borealis_content::source_key(e)).collect();
         hub.store
             .source_names()
             .into_iter()
-            .filter(|s| !on.iter().any(|e| e == s) && !is_unrestrictable_source(s))
+            .filter(|s| {
+                !on.contains(&borealis_content::source_key(s)) && !is_unrestrictable_source(s)
+            })
             .map(str::to_string)
             .collect()
     })
