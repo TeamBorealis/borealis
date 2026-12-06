@@ -624,7 +624,10 @@ impl ContentStoreBuilder {
         );
         // GitHub #92: one spelling per book, so it is listed and switched as one
         let elements = super::source_names::unify_source_spellings(elements);
-        // an element an `<append>`, an alias or a spelling rewrite made anew may still equal the previous store's
+        // GitHub #94: Aurora race tags that no loaded pack defines
+        let elements = super::race_tags::synthesise_race_tags(elements);
+        // an element an `<append>`, an alias, a spelling rewrite or a race tag made anew may still
+        // equal the previous store's
         let elements = match previous {
             None => elements,
             Some(_) => elements

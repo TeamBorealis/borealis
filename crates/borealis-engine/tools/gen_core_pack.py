@@ -277,6 +277,8 @@ AB = [("STRENGTH","Strength","STR"),("DEXTERITY","Dexterity","DEX"),("CONSTITUTI
 compat = []
 def grants(id_, name, desc):
     compat.append({"id": id_, "name": name, "type": "Grants", "source": "Internal", "description": desc})
+# Race tags not listed here are synthesised by the content store when content grants or requires
+# them (crates/borealis-content/src/store/race_tags.rs, GitHub #94).
 RACES = ["AARAKOCRA","AASIMAR","BUGBEAR","DRAGONBORN","DWARF","ELF","FIRBOLG","GENASI","AIR_GENASI","EARTH_GENASI",
  "FIRE_GENASI","WATER_GENASI","GNOME","GOBLIN","GOBLINOID","GOLIATH","HALF_ELF","HALF_ORC","HALFLING","HOBGOBLIN",
  "HUMAN","KENKU","KOBOLD","LIZARDFOLK","ORC","TABAXI","TIEFLING","TORTLE","TRITON","WARFORGED","YUAN_TI"]

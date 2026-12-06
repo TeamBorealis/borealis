@@ -4,6 +4,7 @@ mod alias;
 mod builder;
 pub mod load_order;
 mod merge;
+mod race_tags;
 mod restriction;
 mod snapshot;
 mod source_names;

@@ -99,6 +99,15 @@ options (`Feat Ability Score Increase`), internal skill expertise (`Skill Expert
 darkvision and the PHB 2024 tiefling spellcasting-ability markers. Our own minimal definitions: only
 the ids match Aurora's. A pack that defines the same id replaces ours.
 
+Race tags are also synthesised (GitHub #94). The list below holds the common ones, but community
+content brings races of its own. When content grants or requires an `ID_INTERNAL_GRANT_RACE_<NAME>`
+id that no loaded pack defines, the store adds a minimal definition of it when it is built: type
+`Grants`, source `Internal`, no rules, named as Aurora names its tags (`ID_INTERNAL_GRANT_RACE_STONE_KIN`
+is `Race Stone Kin`), attributed to the file `core/aurora-race-tags`. The grant then resolves without
+a missing-element warning, and requirements on the tag hold for the characters that have it. A pack
+that defines the id keeps its own definition (`crates/borealis-content/src/store/race_tags.rs`).
+Only race tags are synthesised: other undefined internal ids still report as missing.
+
 Aurora PHB 2024 ids (`ID_WOTC_PHB24_*`) are not defined here. When no loaded pack defines one, the store
 rewrites references to it to the SRD 5.2.1 equivalent (`ID_2024_*`, same suffix or a renamed SRD
 element; `crates/borealis-content/src/store/alias.rs`). PHB 2024 content outside the SRD stays
