@@ -243,7 +243,7 @@ function buildWildShape(c: MockCharacter): PlayWildShape | null {
   const fits = (f: PlayWildShape["options"][number]) => crValue(f.cr) <= crValue(limits.maxCr) && (limits.flyAllowed || !f.speed.includes("fly"));
   const learned = playOf(c).forms;
   return {
-    source: "Wild Shape", druidLevel: level, changeOn: "long_rest", ...limits, durationHours: Math.floor(level / 2), tempHp: level,
+    source: "Wild Shape", druidLevel: level, changeOn: "long_rest", ...limits, unlimitedForms: false, swimAllowed: true, durationHours: Math.floor(level / 2), tempHp: level,
     known: BEASTS.filter((f) => learned.includes(f.id) && fits(f)), options: BEASTS.filter(fits),
     invalid: learned.filter((id) => !BEASTS.some((f) => f.id === id && fits(f))),
   };

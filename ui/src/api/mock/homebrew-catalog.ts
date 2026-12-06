@@ -891,12 +891,13 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
             "label": "Forms",
             "tab": "rules",
             "control": "number",
-            "required": true,
+            "required": false,
             "min": 1.0,
             "max": 99.0,
             "bindings": [
               "known.forms"
-            ]
+            ],
+            "help": "Empty: any number (any Beast the character has seen)."
           },
           {
             "key": "max_cr",
@@ -959,6 +960,16 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
             "required": false,
             "bindings": [
               "known.fly"
+            ]
+          },
+          {
+            "key": "no_swim",
+            "label": "No swimming forms",
+            "tab": "rules",
+            "control": "check",
+            "required": false,
+            "bindings": [
+              "known.no_swim"
             ]
           }
         ]

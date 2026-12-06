@@ -453,7 +453,31 @@
             "level": 8
           }
         ]
-      }
+      },
+      "rules": [
+        {
+          "kind": "beast_forms",
+          "known": [
+            {
+              "level": 2,
+              "max_cr": "1/4",
+              "fly": false,
+              "no_swim": true
+            },
+            {
+              "level": 4,
+              "max_cr": "1/2",
+              "fly": false
+            },
+            {
+              "level": 8,
+              "max_cr": "1",
+              "fly": true
+            }
+          ],
+          "duration_hours": "druid level / 2"
+        }
+      ]
     },
     {
       "id": "ID_WOTC_PHB_CLASS_FEATURE_DRUID_DRUID_CIRCLE",

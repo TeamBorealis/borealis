@@ -11688,7 +11688,19 @@
       "k": "prim"
      }
     },
+    "swimAllowed": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tempHp": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "unlimitedForms": {
      "opt": false,
      "t": {
       "k": "prim"

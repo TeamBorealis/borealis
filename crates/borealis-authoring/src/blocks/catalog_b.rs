@@ -699,7 +699,8 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
                 "Forms known",
                 C::Rows(&[
                     f("level", "From class level", CLASS_LEVEL).req(),
-                    f("forms", "Forms", COUNT).req(),
+                    f("forms", "Forms", COUNT)
+                        .help("Empty: any number (any Beast the character has seen)."),
                     f(
                         "max_cr",
                         "Challenge rating at most",
@@ -710,6 +711,7 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
                     )
                     .req(),
                     f("fly", "Flying forms", C::Check),
+                    f("no_swim", "No swimming forms", C::Check),
                 ]),
             )
             .req(),

@@ -457,7 +457,13 @@ fn resource_max(c: &CustomRule, el: &Element, cx: &ExprCtx<'_>) -> i32 {
             cx.stats.sum(&name)
         }
         "table" => {
-            let class = class_name(el).unwrap_or("");
+            // the table's class: named by the rule (an imported Aurora Wild Shape takes the bundled
+            // rule, GitHub #98), else the element's own
+            let class = m
+                .get("class")
+                .and_then(Value::as_str)
+                .or_else(|| class_name(el))
+                .unwrap_or("");
             let level = cx
                 .graph
                 .class_levels

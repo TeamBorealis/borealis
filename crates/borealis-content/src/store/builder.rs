@@ -476,6 +476,8 @@ impl ContentStoreBuilder {
         // ids a bundled file defines for both editions (`any`), whatever replaced them since
         let mut shared_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut appends: Vec<(Arc<str>, Append)> = Vec::new();
+        // GitHub #98: bundled Wild Shape features a pack replaced, whose rules the replacement takes
+        let mut replaced_wild_shape: HashMap<String, Arc<Element>> = HashMap::new();
         let mut overrides: Vec<(Arc<str>, Option<Ruleset>, Arc<ContentFile>)> = Vec::new();
         let mut loaded_files = Vec::new();
 
@@ -515,6 +517,13 @@ impl ContentStoreBuilder {
                         }
                         PackOrigin::Custom => {
                             let previous = slots[old].take();
+                            if let Some(p) = previous.as_ref().filter(|p| {
+                                p.origin == PackOrigin::Core
+                                    && super::wild_shape::is_source(&element.id)
+                            }) {
+                                replaced_wild_shape
+                                    .insert(element.id.clone(), Arc::clone(&p.element));
+                            }
                             let note = previous.as_ref().map_or_else(String::new, |p| {
                                 if p.element.ty == element.ty {
                                     format!("replaced the definition from {}", p.file)
@@ -626,8 +635,10 @@ impl ContentStoreBuilder {
         let elements = super::source_names::unify_source_spellings(elements);
         // GitHub #94: Aurora race tags that no loaded pack defines
         let elements = super::race_tags::synthesise_race_tags(elements);
-        // an element an `<append>`, an alias, a spelling rewrite or a race tag made anew may still
-        // equal the previous store's
+        // GitHub #98: imported Aurora Wild Shape features keep the Wild Shape menu
+        let elements = super::wild_shape::keep_wild_shape(elements, &replaced_wild_shape);
+        // an element an `<append>`, an alias, a spelling rewrite, a race tag or the Wild Shape rules
+        // made anew may still equal the previous store's
         let elements = match previous {
             None => elements,
             Some(_) => elements

@@ -8,6 +8,7 @@ mod race_tags;
 mod restriction;
 mod snapshot;
 mod source_names;
+mod wild_shape;
 
 pub use alias::phb24_candidate;
 pub use builder::{ContentStoreBuilder, PackInfo, ParsedPack};

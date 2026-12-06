@@ -17,6 +17,14 @@ LANDS = {
     'Swamp': [(3, 'Acid Arrow'), (3, 'Darkness'), (5, 'Water Walk'), (5, 'Stinking Cloud'), (7, 'Freedom of Movement'), (7, 'Locate Creature'), (9, 'Insect Plague'), (9, 'Scrying')],
 }
 
+# The Wild Shape menu (GitHub #98): the Beast Shapes table. Any beast the druid has seen, so no
+# number of known forms; its uses are the sheet usage (2/Short Rest), and it gives no temporary hit points.
+WILD_SHAPE_FORMS = {'kind': 'beast_forms', 'known': [
+    {'level': 2, 'max_cr': '1/4', 'fly': False, 'no_swim': True},
+    {'level': 4, 'max_cr': '1/2', 'fly': False},
+    {'level': 8, 'max_cr': '1', 'fly': True}],
+    'duration_hours': 'druid level / 2'}
+
 def build():
     R = class_range(CLS)
     H = lambda t, size=21, sub=False: sec(R, t, size, sub)
@@ -51,7 +59,8 @@ def build():
     els.append(class_feature(CLS, 'Wild Shape', html=H('Wild Shape', 21, True), sheet_=sheet(
         action='Action', usage='2/Short Rest', text='Assume the shape of a beast of CR 1/4 or lower with no flying or swimming speed. You can stay in beast shape for {{level:druid:half}} hours.',
         entries=[{'text': 'Assume the shape of a beast of CR 1/2 or lower with no flying speed. You can stay in beast shape for {{level:druid:half}} hours.', 'level': 4},
-                 {'text': 'Assume the shape of a beast of CR 1 or lower. You can stay in beast shape for {{level:druid:half}} hours.', 'level': 8}])))
+                 {'text': 'Assume the shape of a beast of CR 1 or lower. You can stay in beast shape for {{level:druid:half}} hours.', 'level': 8}]),
+        rules=[WILD_SHAPE_FORMS]))
     els.append(class_feature(CLS, 'Druid Circle', html=H('Druid Circle'), sheet_={'display': False},
                              rules=[select('Archetype', 'Druid Circle', supports=TAG, level=2)]))
     els.append(asi_feature(CLS, ASI_LEVELS, H('Ability Score Improvement')))

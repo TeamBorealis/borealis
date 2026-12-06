@@ -63,11 +63,12 @@ export function MasteryChooser({ capacity, play, weapons }: { capacity: number; 
 export function WildShapeChooser({ ws }: { ws: PlayWildShape }) {
   const { mutate } = useCharacter();
   const known = ws.known.map((f) => f.id);
-  const full = known.length >= ws.maxForms;
+  const full = !ws.unlimitedForms && known.length >= ws.maxForms;
+  const limits = [`Up to CR ${ws.maxCr}`, ws.flyAllowed ? "flying allowed" : "no flying", ...(ws.swimAllowed ? [] : ["no swimming"])].join(", ");
   const save = (ids: string[]) => void mutate((api, id) => api.setWildShapeForms({ characterId: id, formIds: ids }));
   return (
-    <Expander title="Wild Shape" headerExtra={<Chip tone={full ? "success" : "accent"}>{known.length} of {ws.maxForms} forms</Chip>}>
-      <p className="muted small">Up to CR {ws.maxCr}{ws.flyAllowed ? ", flying allowed" : ", no flying"} · {ws.durationHours} h · {ws.tempHp} temp HP</p>
+    <Expander title="Wild Shape" headerExtra={<Chip tone={full ? "success" : "accent"}>{ws.unlimitedForms ? `${known.length} known` : `${known.length} of ${ws.maxForms} forms`}</Chip>}>
+      <p className="muted small">{limits} · {ws.durationHours} h{ws.tempHp > 0 ? ` · ${ws.tempHp} temp HP` : ""}{ws.unlimitedForms ? " · any Beast you have seen" : ""}</p>
       {ws.invalid.length > 0 && <Alert tone="warning">No longer valid: {ws.invalid.join(", ")}</Alert>}
       <ul className="list" aria-label="Wild Shape forms">
         {ws.options.map((f) => {

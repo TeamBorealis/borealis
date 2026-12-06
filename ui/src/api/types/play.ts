@@ -99,9 +99,13 @@ export interface PlayWildShape {
   druidLevel: number;
   /** When known forms may be changed (`long_rest`). */
   changeOn: string;
+  /** Forms that may be known; with `unlimitedForms`, the number of options. */
   maxForms: number;
+  /** Any number of forms may be known (the 2014 druid: any Beast it has seen). */
+  unlimitedForms: boolean;
   maxCr: string;
   flyAllowed: boolean;
+  swimAllowed: boolean;
   durationHours: number;
   tempHp: number;
   known: WildShapeForm[];

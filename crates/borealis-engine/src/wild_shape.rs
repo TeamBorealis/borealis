@@ -1,5 +1,11 @@
 //! Wild Shape (`beast_forms`, ENGINE-NEEDS): the Beast stat blocks of the installed monster pack
-//! that fit the Druid's current limits (maximum CR, flying) and the forms the character knows.
+//! that fit the Druid's current limits (maximum CR, flying, swimming) and the forms the character
+//! knows.
+//!
+//! A row of the rule's `known` table gives, from a class level, the number of forms (`forms`; none
+//! = any number: the 2014 druid may take any Beast it has seen, GitHub #98), the maximum CR,
+//! whether flying forms are allowed (`fly`, default no) and whether swimming forms are barred
+//! (`no_swim`, default no).
 
 use crate::graph::Graph;
 use crate::play_rules::eval_formula;
@@ -31,6 +37,9 @@ pub struct FormSummary {
     pub speed: String,
     /// Has a Fly speed.
     pub flying: bool,
+    /// Has a Swim speed.
+    #[serde(default)]
+    pub swimming: bool,
     /// Ability scores in the order Str, Dex, Con, Int, Wis, Cha.
     pub abilities: [u8; 6],
     /// Senses, e.g. `Darkvision 60 ft.`.
@@ -44,12 +53,18 @@ pub struct WildShapeSnapshot {
     pub source: String,
     /// Druid level used for the limits.
     pub druid_level: u32,
-    /// Known forms allowed by the class table.
+    /// Known forms allowed by the class table; with `unlimited_forms`, the number of options.
     pub max_forms: u32,
+    /// Any number of forms may be known (the 2014 druid: any Beast it has seen).
+    #[serde(default)]
+    pub unlimited_forms: bool,
     /// Highest challenge rating (`1/2`).
     pub max_cr: String,
     /// Flying forms are allowed.
     pub fly_allowed: bool,
+    /// Swimming forms are allowed.
+    #[serde(default = "yes")]
+    pub swim_allowed: bool,
     /// Duration in hours.
     pub duration_hours: i32,
     /// Temporary hit points gained on transforming.
@@ -64,11 +79,17 @@ pub struct WildShapeSnapshot {
     pub options: Vec<FormSummary>,
 }
 
+fn yes() -> bool {
+    true
+}
+
 struct Limits {
-    forms: u32,
+    /// `None`: any number.
+    forms: Option<u32>,
     cr: f64,
     cr_text: String,
     fly: bool,
+    swim: bool,
 }
 
 fn limits_at(rows: &[Value], level: u32) -> Option<Limits> {
@@ -78,10 +99,14 @@ fn limits_at(rows: &[Value], level: u32) -> Option<Limits> {
         .max_by_key(|r| r.get("level").and_then(Value::as_u64).unwrap_or(0))?;
     let cr_text = row.get("max_cr").and_then(Value::as_str)?.to_string();
     Some(Limits {
-        forms: u32::try_from(row.get("forms").and_then(Value::as_u64).unwrap_or(0)).unwrap_or(0),
+        forms: row
+            .get("forms")
+            .and_then(Value::as_u64)
+            .map(|n| u32::try_from(n).unwrap_or(u32::MAX)),
         cr: Cr::parse(&cr_text)?.as_f64(),
         cr_text,
         fly: row.get("fly").and_then(Value::as_bool).unwrap_or(false),
+        swim: !row.get("no_swim").and_then(Value::as_bool).unwrap_or(false),
     })
 }
 
@@ -146,6 +171,7 @@ fn beasts(uni: &Universe) -> Vec<(FormSummary, f64)> {
                 hp,
                 speed: speed_text(&m),
                 flying: m.speed.fly.is_some(),
+                swimming: m.speed.swim.is_some(),
                 abilities: [
                     m.abilities.str,
                     m.abilities.dex,
@@ -183,7 +209,7 @@ pub fn wild_shape(
     };
     let mut options: Vec<FormSummary> = beasts(uni)
         .into_iter()
-        .filter(|(f, cr)| *cr <= lim.cr && (lim.fly || !f.flying))
+        .filter(|(f, cr)| *cr <= lim.cr && (lim.fly || !f.flying) && (lim.swim || !f.swimming))
         .map(|(f, _)| f)
         .collect();
     options.sort_by(|a, b| a.name.cmp(&b.name));
@@ -193,9 +219,13 @@ pub fn wild_shape(
     Some(WildShapeSnapshot {
         source: l.el.name.clone(),
         druid_level: level,
-        max_forms: lim.forms,
+        max_forms: lim
+            .forms
+            .unwrap_or_else(|| u32::try_from(options.len()).unwrap_or(u32::MAX)),
+        unlimited_forms: lim.forms.is_none(),
         max_cr: lim.cr_text.clone(),
         fly_allowed: lim.fly,
+        swim_allowed: lim.swim,
         duration_hours: eval("duration_hours"),
         temp_hp: eval("temp_hp"),
         change_on: l.str("change_on").unwrap_or("").to_string(),
