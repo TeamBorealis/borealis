@@ -120,6 +120,19 @@ describe("WB-10 block list (spec 6, 13.6)", () => {
     act(() => { window.dispatchEvent(new Event("hb-add-block")); });
     expect(await screen.findByRole("dialog", { name: "Add a rule" })).toBeTruthy();
   });
+
+  it("searching \"wild shape\" or \"beast\" finds the Wild Shape forms block (#98)", async () => {
+    const user = userEvent.setup();
+    await list([]);
+    await user.click(screen.getByRole("button", { name: "Add rule" }));
+    const menu = await screen.findByRole("dialog", { name: "Add a rule" });
+    for (const query of ["wild shape", "beast"]) {
+      const search = within(menu).getByRole("searchbox", { name: "Search rules" });
+      await user.clear(search);
+      await user.type(search, query);
+      expect(within(menu).getByRole("button", { name: "Wild Shape (beast forms)" })).toBeTruthy();
+    }
+  });
 });
 
 describe("WB-10 generic block dialog (spec 6.1-6.4)", () => {

@@ -855,7 +855,7 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
   },
   {
     "kind": "beast_forms",
-    "label": "Shape-change forms",
+    "label": "Wild Shape (beast forms)",
     "group": "checks",
     "groupLabel": "Checks & movement",
     "common": false,

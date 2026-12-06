@@ -691,7 +691,7 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
     ),
     gated(
         "beast_forms",
-        "Shape-change forms",
+        "Wild Shape (beast forms)",
         G::Checks,
         &[
             f(
