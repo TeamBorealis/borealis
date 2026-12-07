@@ -30,7 +30,8 @@ use borealis_engine::{CharacterSnapshot, CharacterState, Choice, Engine, SlotKey
 use borealis_lib::content_dto::{ContentProgress, PackKind};
 use borealis_lib::content_packs::EventSink;
 use borealis_lib::content_preview::{ImportFileInput, PreviewImportRequest};
-use borealis_lib::dto::Ruleset;
+use borealis_lib::dto::{AbilityMethodDto, NewCharacterRequest, OptionsPatch, Ruleset};
+use borealis_lib::dto_ext::EquipRequest;
 use borealis_lib::homebrew_dto::{
     HomebrewDraftView, HomebrewPackRequest, HomebrewTrialSetup, HomebrewTrialView,
 };
@@ -47,6 +48,7 @@ const ALERT: &str = "ID_2024_FEAT_ALERT";
 const FIREBALL: &str = "ID_2024_SPELL_FIREBALL";
 const LONGSWORD: &str = "ID_2024_WEAPON_LONGSWORD";
 const CLUB: &str = "ID_2024_WEAPON_CLUB";
+const QUARTERSTAFF: &str = "ID_2024_WEAPON_QUARTERSTAFF";
 const MARTIAL_MELEE: &str = "ID_INTERNAL_WEAPON_CATEGORY_MARTIAL_MELEE";
 /// The highest character level.
 const MAX_LEVEL: u32 = 20;
@@ -1003,6 +1005,69 @@ fn flow_6_a_plus_1_weapon_on_a_base_item_expression_hits_one_better() {
         "+1 damage: {}",
         magic.damage
     );
+}
+
+/// GitHub #101: a +1 magic weapon made from one weapon, the Quarterstaff ("Made from a weapon").
+fn ember_staff(app: &App) -> String {
+    let staff = json!({"value": {"shape": "model", "model": {"specific": true,
+        "root": {"node": "row", "row": {"row": "element", "id": QUARTERSTAFF}}}}});
+    let v = app.new_draft(&app.pack, "magicItem");
+    let v = app.edit(&v, |f| {
+        set_all(
+            f,
+            "e",
+            json!({"name": "Ember Staff", "magicType": "Weapon", "rarity": "Uncommon",
+                "appliesToWeapon": staff, "enhancement": 1, "description": doc("It smoulders.")}),
+        );
+    });
+    app.save(&v)[0].clone()
+}
+
+#[test]
+fn flow_6_a_magic_weapon_made_from_a_quarterstaff_is_held_like_one() {
+    let app = App::new();
+    let staff = ember_staff(&app);
+    let request = NewCharacterRequest {
+        name: "Ember".into(),
+        ruleset: Ruleset::Dnd2024,
+        starting_level: 1,
+        gender: String::new(),
+        ability_method: AbilityMethodDto::Manual,
+        options: OptionsPatch::default(),
+        portrait: None,
+        group: None,
+    };
+    let id = app
+        .state
+        .create_character(Ruleset::Dnd2024, &request)
+        .unwrap()
+        .id;
+    let s = app.state.add_item(&id, &staff, 1, false, None).unwrap();
+    let line = s.inventory.items.last().unwrap();
+    assert_eq!(line.name, "Ember Staff");
+    assert!(line.is_weapon, "the inventory offers the hand buttons");
+    let weapon = line
+        .weapon
+        .as_ref()
+        .expect("the quarterstaff's weapon facts");
+    assert_eq!(
+        (weapon.damage.as_str(), weapon.damage_type.as_str()),
+        ("1d6", "bludgeoning")
+    );
+    assert!(
+        weapon.properties.contains("Versatile (1d8)"),
+        "{}",
+        weapon.properties
+    );
+    let uid = line.id.clone();
+    let s = app
+        .state
+        .equip_item(&id, &uid, EquipRequest::Versatile)
+        .expect("held in both hands");
+    let line = s.inventory.items.iter().find(|i| i.id == uid).unwrap();
+    assert_eq!(line.equipped.as_deref(), Some("two-handed"));
+    let s = app.state.add_to_attacks(&id, &uid).expect("add to attacks");
+    assert!(s.attacks.iter().any(|a| a.id == uid));
 }
 
 #[test]

@@ -74,6 +74,26 @@ describe("the inventory context menu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("a magic weapon's item details offer the hand buttons and Add to attacks with Attune (GitHub #101)", async () => {
+    // Arrange: the host lists a magic weapon made from one base weapon as a weapon (isWeapon)
+    const api = new MockApi({ rng: () => 0.5 });
+    const id = await seededId(api, "Brannoc");
+    await api.addItem({ characterId: id, itemId: "flame-tongue", quantity: 1, buy: false });
+    renderApp("/equipment", { api, openCharacterId: id });
+    const inv = await screen.findByRole("region", { name: "Inventory" });
+    const name = await within(inv).findByRole("button", { name: "Select Flame Tongue" });
+    const user = userEvent.setup();
+
+    // Act
+    await user.dblClick(name);
+    const dialog = await screen.findByRole("dialog");
+
+    // Assert
+    for (const label of ["Equip", "Primary hand", "Off hand", "Two-handed", "Attune", "Add to attacks"]) {
+      expect(within(dialog).getByRole("button", { name: label })).toBeTruthy();
+    }
+  });
+
   it("the item details (the phone's action sheet) offer Add to attacks too", async () => {
     const { api, id, name } = await withDagger();
     const user = userEvent.setup();

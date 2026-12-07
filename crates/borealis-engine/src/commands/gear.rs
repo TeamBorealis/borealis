@@ -181,8 +181,7 @@ pub fn remove_item(engine: &Engine, state: &CharacterState, uid: &str) -> CmdRes
 /// Is inventory line `i` a weapon (what Aurora's "Add to Attacks & Spellcasting" asks)?
 fn is_weapon(engine: &Engine, state: &CharacterState, i: usize) -> bool {
     let uni = engine.universe(state.ruleset);
-    crate::item_base::resolve(uni, &state.inventory.items[i])
-        .is_some_and(|(e, _)| item_facts(e).weapon)
+    crate::item_base::used_as(uni, &state.inventory.items[i]).is_some_and(|e| item_facts(e).weapon)
 }
 
 /// Keep (`listed`) or stop keeping a weapon's line in the attacks table while it is not held

@@ -244,10 +244,12 @@ impl AppState {
     ) -> ApiResult<CharacterSnapshot> {
         self.mutate(id, |ctx, d| {
             let i = line_index(&d.character.build, uid)?;
-            let el = ctx
-                .hub
-                .store
-                .element(&d.character.build.inventory.items[i].item);
+            // GitHub #101: a magic weapon or armor naming one base is held or worn as that base
+            let el = borealis_engine::item_base::used_as(
+                ctx.hub.engine.universe(d.character.build.ruleset),
+                &d.character.build.inventory.items[i],
+            )
+            .map(|b| b.el.as_ref());
             if request == EquipRequest::Versatile
                 && !el.is_some_and(|e| {
                     e.setter_value("versatile")

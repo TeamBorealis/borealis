@@ -16,6 +16,7 @@ use base64::Engine as _;
 use borealis_character::{Character, Portrait};
 use borealis_content::Ruleset;
 use borealis_engine::ids as engine_ids;
+use borealis_engine::item_base;
 use borealis_engine::snapshot::{CharacterSnapshot as Engine, SlotSnapshot, SpellcastingSnapshot};
 use borealis_engine::state::EquipSlot;
 use serde::{Deserialize, Serialize};
@@ -407,6 +408,7 @@ fn weapon_info(
 pub fn inventory(input: &MapInput<'_>, snap: &Engine) -> InventoryState {
     let state = &input.character.build;
     let store = &input.hub.store;
+    let uni = input.hub.engine.universe(state.ruleset);
     let names = &state.inventory.storages;
     // B3: an added pick's line is listed in its builder section, not in the inventory
     let added = |uid: &str| {
@@ -424,9 +426,15 @@ pub fn inventory(input: &MapInput<'_>, snap: &Engine) -> InventoryState {
         .map(|i| {
             let el = store.element(&i.item.id);
             let line = state.inventory.items.iter().find(|x| x.uid == i.uid);
-            let is_weapon = i.item.ty == "Weapon";
+            // GitHub #101: a magic weapon naming one base is used as that base (hands, damage)
+            let base = line
+                .and_then(|l| item_base::used_as(uni, l))
+                .filter(|b| b.el.id != i.item.id)
+                .map(|b| store.element(&b.el.id).unwrap_or_else(|| b.el.as_ref()))
+                .or(el);
+            let is_weapon = base.is_some_and(|b| b.ty == "Weapon");
             let both_hands = line.is_some_and(|l| l.versatile)
-                || el
+                || base
                     .and_then(|e| e.setter_value("slot"))
                     .is_some_and(|s| s.trim().eq_ignore_ascii_case("twohand"));
             let contents: Vec<String> = el
@@ -472,8 +480,8 @@ pub fn inventory(input: &MapInput<'_>, snap: &Engine) -> InventoryState {
                 pack_contents: contents,
                 is_weapon,
                 equippable: i.equippable,
-                weapon: is_weapon.then(|| weapon_info(store, el, snap)),
-                armor: el.and_then(crate::gear_facts::armor_facts),
+                weapon: is_weapon.then(|| weapon_info(store, base, snap)),
+                armor: base.and_then(crate::gear_facts::armor_facts),
                 rolled_charges: rolled_charges(snap, &i.uid),
                 override_requirements: i.override_requirements,
                 withheld_grants: i.withheld_grants.iter().map(|g| g.name.clone()).collect(),

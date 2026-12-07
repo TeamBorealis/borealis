@@ -153,6 +153,14 @@ pub fn resolve<'u>(
     Some((item, uni.get(adorner)))
 }
 
+/// The element an inventory line is used as ([`resolve`]'s base): the base of an adorned line,
+/// the implied base of a magic weapon or armor naming one, else the line's own item. Its weapon,
+/// armor and hand facts are the line's.
+#[must_use]
+pub fn used_as<'u>(uni: &'u Universe, it: &InventoryItem) -> Option<&'u UElem> {
+    resolve(uni, it).map(|(base, _)| base)
+}
+
 /// A weapon or armor element that is magic on its own: a rarity other than mundane, or an
 /// enhancement bonus. A magic item is made only from a nonmagical base, so such an element is
 /// never a base ([`can_adorn`]).

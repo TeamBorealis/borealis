@@ -4,8 +4,8 @@
 
 use borealis_content::{ContentFile, ContentStoreBuilder, PackOrigin, Ruleset};
 use borealis_engine::commands::{self, slot_key};
-use borealis_engine::item_base::{can_adorn, needs_base};
-use borealis_engine::state::{CharacterState, Choice};
+use borealis_engine::item_base::{can_adorn, needs_base, used_as};
+use borealis_engine::state::{CharacterState, Choice, EquipSlot};
 use borealis_engine::Engine;
 use serde_json::json;
 use std::path::Path;
@@ -16,6 +16,8 @@ const LONGSWORD: &str = "ID_WOTC_PHB_WEAPON_LONGSWORD";
 const ARMOR_1: &str = "ID_WOTC_DMG_MAGIC_ITEM_ARMOR_1";
 const WEAPON_1: &str = "ID_WOTC_DMG_MAGIC_ITEM_WEAPON_1";
 const ADAMANTINE: &str = "ID_WOTC_DMG_MAGIC_ITEM_ADAMANTINE_ARMOR";
+/// A magic weapon naming a group of bases (any sword), not one.
+const FLAME_TONGUE: &str = "ID_WOTC_DMG_MAGIC_ITEM_FLAME_TONGUE";
 const KEEN_BLADE: &str = "ID_T_MAGIC_ITEM_KEEN_LONGSWORD";
 const SHINY_BLADE: &str = "ID_T_WEAPON_SHINY_BLADE";
 const HONED_BLADE: &str = "ID_T_WEAPON_HONED_BLADE";
@@ -154,5 +156,55 @@ fn a_magic_item_is_never_a_base_for_another() {
     assert!(
         !can_adorn(get(WEAPON_1), get(HONED_BLADE)),
         "so is one with an enhancement bonus"
+    );
+}
+
+#[test]
+fn an_inventory_line_is_used_as_its_implied_base_its_adorned_base_or_itself() {
+    let e = engine();
+    let uni = e.universe(Ruleset::Dnd2014);
+    let used = |s: &CharacterState| {
+        let line = s.inventory.items.last().expect("a line");
+        used_as(uni, line).map(|b| b.el.id.clone())
+    };
+    let carry = |id: &str| commands::add_item(&e, &fighter(&e), id, 1).unwrap().state;
+    assert_eq!(
+        used(&carry(KEEN_BLADE)).as_deref(),
+        Some(LONGSWORD),
+        "a magic weapon naming one base is used as that base"
+    );
+    assert_eq!(
+        used(&carry(FLAME_TONGUE)).as_deref(),
+        Some(FLAME_TONGUE),
+        "one naming a group has no single base"
+    );
+    assert_eq!(
+        used(&adorned(&e, LONGSWORD, WEAPON_1)).as_deref(),
+        Some(LONGSWORD),
+        "an adorned line is used as its own base"
+    );
+    assert_eq!(used(&carry(CHAIN_MAIL)).as_deref(), Some(CHAIN_MAIL));
+}
+
+#[test]
+fn a_magic_weapon_naming_one_base_is_held_and_listed_in_the_attacks() {
+    let e = engine();
+    let s = commands::add_item(&e, &fighter(&e), KEEN_BLADE, 1)
+        .unwrap()
+        .state;
+    let uid = s.inventory.items.last().unwrap().uid.clone();
+    let held = commands::equip(&e, &s, &uid, Some(EquipSlot::PrimaryHand)).expect("held");
+    assert_eq!(
+        held.state.inventory.items.last().unwrap().equipped,
+        Some(EquipSlot::PrimaryHand)
+    );
+    commands::list_attack(&e, &s, &uid, true).expect("a weapon can be listed");
+    let flame = commands::add_item(&e, &fighter(&e), FLAME_TONGUE, 1)
+        .unwrap()
+        .state;
+    let uid = flame.inventory.items.last().unwrap().uid.clone();
+    assert!(
+        commands::list_attack(&e, &flame, &uid, true).is_err(),
+        "without a base it is not a weapon yet"
     );
 }
