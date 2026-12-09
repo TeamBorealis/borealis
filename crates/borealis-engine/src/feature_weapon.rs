@@ -32,7 +32,7 @@ fn is_feature_type(ty: &str) -> bool {
 }
 
 /// Plain lower-case text: tags removed, typographic apostrophes and whitespace normalised.
-fn plain(html: &str) -> String {
+pub(crate) fn plain(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut in_tag = false;
     for c in html.chars() {
@@ -246,9 +246,53 @@ pub fn source_feature(el: &Element) -> Option<&str> {
     el.setter_value(FEATURE_SETTER)
 }
 
+/// The parts a text splits an item into for infusions: the `:` list after "as separate items"
+/// ("the shell counts as separate items for your infusions: shell armor, boots, visor, and the
+/// shell's built-in weapon" gives `shell armor`, `boots`, `visor`, `built-in weapon`).
+#[must_use]
+pub fn parts_in(text: &str) -> Vec<String> {
+    let Some(i) = text.find("as separate items") else {
+        return Vec::new();
+    };
+    let rest = &text[i..];
+    // the list opens in the same sentence: a ":" of a later one is not it
+    let sentence = rest.find(['.', '!', '?']).unwrap_or(rest.len());
+    let Some(colon) = rest[..sentence].find(':') else {
+        return Vec::new();
+    };
+    let list = &rest[colon + 1..];
+    let list = &list[..list.find('.').unwrap_or(list.len())];
+    list.split(',')
+        .flat_map(|p| p.split(" and "))
+        .map(|p| {
+            let p = p.trim().trim_start_matches("and ").trim();
+            let p = p.strip_prefix("the ").unwrap_or(p);
+            let p = p.split_once("'s ").map_or(p, |(_, tail)| tail);
+            p.trim().to_string()
+        })
+        .filter(|p| !p.is_empty() && p.len() <= 40)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_parts_list() {
+        assert_eq!(
+            parts_in(
+                "that shell now counts as separate items for your infusions: shell, boots, visor, and the shell's built-in weapon. each holds one."
+            ),
+            ["shell", "boots", "visor", "built-in weapon"]
+        );
+        assert!(parts_in("it counts as separate items.").is_empty());
+        // a ":" of a later sentence is not the list
+        assert!(
+            parts_in("it counts as separate items for your infusions. note: boots, helmet.")
+                .is_empty()
+        );
+    }
 
     fn feature(text: &str) -> Element {
         Element {
