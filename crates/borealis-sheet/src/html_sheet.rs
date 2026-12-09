@@ -36,6 +36,9 @@ mod split_tests;
 #[cfg(test)]
 #[path = "html_sheet_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "html_sheet_text_tests.rs"]
+mod text_tests;
 
 use parts::{art as art_use, esc};
 

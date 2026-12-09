@@ -4,11 +4,17 @@ use super::HtmlOptions;
 use crate::model_types::{AbilityData, SkillData};
 use std::fmt::Write;
 
-/// Escape text for HTML content and attribute values.
+/// Escape text for HTML content and attribute values. A carriage return (`&#13;` in imported
+/// text) is white space between words, as in the PDF's wrap (#103): a CR LF pair is one line
+/// break and a lone CR a space. Left in, the HTML parser turns every CR into a line feed, which
+/// the multi-line fields (`white-space: pre-line`) show as a line break the PDF does not have.
 pub(super) fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
+            '\r' if chars.peek() == Some(&'\n') => {}
+            '\r' => out.push(' '),
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
