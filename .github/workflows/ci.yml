@@ -87,6 +87,11 @@ jobs:
         if: runner.os == 'Linux'
         run: npm run lint
         working-directory: ui
+      # #104: the sheet preview layout test renders the framed sheet in Playwright's WebKit (iPhone profiles).
+      - name: Playwright WebKit for the UI tests (Linux only)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps webkit
+        working-directory: ui
       - name: UI tests (platform independent, Linux only)
         if: runner.os == 'Linux'
         run: npm test

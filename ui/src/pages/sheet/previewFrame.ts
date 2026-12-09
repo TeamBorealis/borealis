@@ -18,17 +18,27 @@ const STEP_PX = 10;
  * overlapped its HP, hit dice and death saves boxes and cut Size and Speed). The iframe is sandboxed without scripts, so
  * the scale comes from width steps: at each step the page is as wide as the frame minus the scrollbar, never wider.
  */
-export function previewZoom(frameWidth: number, paper: PreviewPaper): number {
+export function previewScale(frameWidth: number, paper: PreviewPaper): number {
   return Math.max(0.05, (frameWidth - SCROLLBAR_PX) / PAGE_PX[paper]);
 }
 
 /** Rounded down, so the drawn page never passes the frame. */
-const zoomText = (frameWidth: number, paper: PreviewPaper): string => (Math.floor(previewZoom(frameWidth, paper) * 10000) / 10000).toString();
+const scaleText = (frameWidth: number, paper: PreviewPaper): string => (Math.floor(previewScale(frameWidth, paper) * 10000) / 10000).toString();
 
+/**
+ * #104: the desk is laid out at its printed size and drawn smaller with `transform: scale()`, never with CSS `zoom`.
+ * WebKit before iOS 27 (Safari 18 measured) keeps text that is 9 px or more from shrinking below 9 px under `zoom`
+ * (its minimum logical font size), so on iPhones the zoomed-down sheet drew its body text twice too large: it overlapped
+ * and squashed into lines and boxes that did shrink. A transform scales the laid-out page like a picture, as the PDF is
+ * drawn, in every engine and at every width. The desk is out of flow, so the frame scrolls only over its scaled size,
+ * and centred like the zoomed desk was.
+ */
 function scaleCss(paper: PreviewPaper): string {
-  const rules = [`body.sheet .desk{zoom:${zoomText(STEP_FROM_PX, paper)};padding:12px 0}`];
+  const rules = [
+    `body.sheet .desk{position:absolute;top:0;left:50%;width:${PAGE_PX[paper]}px;margin-left:${-PAGE_PX[paper] / 2}px;padding:12px 0;zoom:1;transform-origin:50% 0;transform:scale(${scaleText(STEP_FROM_PX, paper)})}`,
+  ];
   for (let w = STEP_FROM_PX + STEP_PX; w <= STEP_TO_PX; w += STEP_PX) {
-    rules.push(`@media(min-width:${w}px){body.sheet .desk{zoom:${zoomText(w, paper)}}}`);
+    rules.push(`@media(min-width:${w}px){body.sheet .desk{transform:scale(${scaleText(w, paper)})}}`);
   }
   return rules.join("\n");
 }
