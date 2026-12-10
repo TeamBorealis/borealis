@@ -1,0 +1,142 @@
+/**
+ * The layout being edited: loading, the undo history, saved state, the compose preview (§13) and the swap seam (§11.2).
+ * The preview is asked for whenever the layout changes, which happens only on a drop, a resize end or an inspector change,
+ * never on pointer moves (§11.1: relayout on drop).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ComposedPreview, LayoutCatalogue, SheetLayout, SheetPaper, SwapOutcome, UnplacedBlockInfo,
+} from "../../../api/contract";
+import { useApi } from "../../../state/ApiContext";
+import { errorMessage } from "../../../state/useAsync";
+import { canRedo, canUndo, record, redo, setView, startHistory, undo, type History } from "./history";
+import { layoutKey } from "./layoutOps";
+
+/** Wait this long after the last art-slider step before asking for a new preview. */
+const ART_SETTLE_MS = 150;
+
+export interface DocLook {
+  design: string;
+  artAmount: number;
+  paper: SheetPaper;
+  ink: boolean;
+}
+
+export interface LayoutDoc {
+  catalogue: LayoutCatalogue | null;
+  /** The list id of the loaded layout (`builtin:borealis` stays the pair id). */
+  sourceId: string | null;
+  history: History | null;
+  layout: SheetLayout | null;
+  dirty: boolean;
+  preview: ComposedPreview | null;
+  unplaced: UnplacedBlockInfo[];
+  error: string | null;
+  load(id: string): Promise<boolean>;
+  /** Open a layout already in hand (after Save as or Import). */
+  adopt(sourceId: string, layout: SheetLayout, unplaced?: UnplacedBlockInfo[]): void;
+  commit(layout: SheetLayout, view?: { page?: number; selected?: string | null }): void;
+  view(v: { page?: number; selected?: string | null }): void;
+  undo(): boolean;
+  redo(): boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  markSaved(sourceId: string, layout: SheetLayout): void;
+  setUnplaced(u: UnplacedBlockInfo[]): void;
+  swap(page: number, a: string, b: string): Promise<SwapOutcome | null>;
+}
+
+export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
+  const api = useApi();
+  const [catalogue, setCatalogue] = useState<LayoutCatalogue | null>(null);
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
+  const [savedKey, setSavedKey] = useState("");
+  const [preview, setPreview] = useState<ComposedPreview | null>(null);
+  const [unplaced, setUnplaced] = useState<UnplacedBlockInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const ask = useRef(0);
+  const layout = history?.present.layout ?? null;
+
+  useEffect(() => {
+    let live = true;
+    api.layoutCatalogue().then((c) => { if (live) setCatalogue(c); }, (e) => { if (live) setError(errorMessage(e)); });
+    return () => { live = false; };
+  }, [api]);
+
+  const adopt = useCallback((id: string, l: SheetLayout, u: UnplacedBlockInfo[] = []) => {
+    setSourceId(id);
+    setHistory(startHistory({ layout: l, page: 0, selected: null }));
+    setSavedKey(layoutKey(l));
+    setUnplaced(u);
+    setError(null);
+  }, []);
+
+  const load = useCallback(async (id: string): Promise<boolean> => {
+    try {
+      adopt(id, await api.readLayout({ layoutId: id, characterId }));
+      return true;
+    } catch (e) {
+      setError(errorMessage(e));
+      return false;
+    }
+  }, [adopt, api, characterId]);
+
+  // Relayout: the layout or the look changed. Art steps wait for the slider to settle.
+  const { design, artAmount, paper, ink } = look;
+  const artTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastArt = useRef(artAmount);
+  useEffect(() => {
+    if (!layout) return;
+    const token = ++ask.current;
+    const run = () => {
+      api.composePreview({ characterId, layout, look: { design, artAmount }, paper, ink })
+        .then((p) => { if (token === ask.current) setPreview(p); }, (e) => { if (token === ask.current) setError(errorMessage(e)); });
+    };
+    if (artTimer.current) clearTimeout(artTimer.current);
+    if (lastArt.current !== artAmount) {
+      lastArt.current = artAmount;
+      artTimer.current = setTimeout(run, ART_SETTLE_MS);
+    } else run();
+    return () => { if (artTimer.current) clearTimeout(artTimer.current); };
+  }, [api, characterId, layout, design, artAmount, paper, ink]);
+
+  const commit = useCallback((l: SheetLayout, v: { page?: number; selected?: string | null } = {}) => {
+    setHistory((h) => (h ? record(h, { ...h.present, ...v, layout: l }) : h));
+  }, []);
+  const view = useCallback((v: { page?: number; selected?: string | null }) => setHistory((h) => (h ? setView(h, v) : h)), []);
+  const latest = useRef<History | null>(null);
+  latest.current = history;
+  const step = useCallback((can: (h: History) => boolean, go: (h: History) => History) => {
+    const h = latest.current;
+    if (!h || !can(h)) return false;
+    const next = go(h);
+    latest.current = next;
+    setHistory(next);
+    return true;
+  }, []);
+  const doUndo = useCallback(() => step(canUndo, undo), [step]);
+  const doRedo = useCallback(() => step(canRedo, redo), [step]);
+  const markSaved = useCallback((id: string, l: SheetLayout) => {
+    setSourceId(id);
+    setSavedKey(layoutKey(l));
+    setHistory((h) => (h ? { ...h, present: { ...h.present, layout: l } } : h));
+  }, []);
+  const swap = useCallback(async (page: number, a: string, b: string) => {
+    if (!layout) return null;
+    try {
+      return await api.adaptSwap({ layout, page, a, b });
+    } catch (e) {
+      setError(errorMessage(e));
+      return null;
+    }
+  }, [api, layout]);
+
+  return {
+    catalogue, sourceId, history, layout, preview, unplaced, error,
+    dirty: !!layout && layoutKey(layout) !== savedKey,
+    load, adopt, commit, view, undo: doUndo, redo: doRedo,
+    canUndo: !!history && canUndo(history), canRedo: !!history && canRedo(history),
+    markSaved, setUnplaced, swap,
+  };
+}
