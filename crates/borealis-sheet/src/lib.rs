@@ -11,6 +11,7 @@ mod base64;
 mod bidi;
 mod card_model;
 mod companion;
+pub mod design;
 mod feature_fold;
 mod fonts;
 mod html_sheet;
