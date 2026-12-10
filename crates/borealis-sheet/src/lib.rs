@@ -39,6 +39,7 @@ mod pdf_meta;
 mod pdf_tags;
 mod portrait_resize;
 mod shaping;
+pub mod sheet_layout;
 mod sheet_render;
 mod spell_facts;
 mod table_text;

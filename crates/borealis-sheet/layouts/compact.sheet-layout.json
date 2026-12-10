@@ -1,0 +1,176 @@
+{
+  "format": "borealis.sheet-layout",
+  "version": 1,
+  "id": "builtin:compact",
+  "name": "Compact (one page)",
+  "description": "Everything on page 1. Text shrinks to fit; anything left over continues on an extra page.",
+  "author": "Borealis",
+  "createdWith": "1.6.0",
+  "edition": "any",
+  "grid": {
+    "columns": 12,
+    "rows": 58
+  },
+  "text": {
+    "base": 7.4,
+    "min": 5.8
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "role": "core",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p1-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p1-abilities",
+          "kind": "abilities",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 5,
+          "arrangement": "row"
+        },
+        {
+          "id": "p1-skills",
+          "kind": "skills",
+          "x": 0,
+          "y": 8,
+          "w": 6,
+          "h": 11,
+          "arrangement": "two-columns",
+          "options": {
+            "sort": "name"
+          }
+        },
+        {
+          "id": "p1-vitals",
+          "kind": "vitals",
+          "x": 6,
+          "y": 8,
+          "w": 6,
+          "h": 6,
+          "arrangement": "row"
+        },
+        {
+          "id": "p1-stats",
+          "kind": "stats",
+          "x": 6,
+          "y": 14,
+          "w": 6,
+          "h": 5,
+          "arrangement": "row"
+        },
+        {
+          "id": "p1-attacks",
+          "kind": "attacks",
+          "x": 0,
+          "y": 19,
+          "w": 6,
+          "h": 8,
+          "arrangement": "full"
+        },
+        {
+          "id": "p1-slots",
+          "kind": "slots",
+          "x": 6,
+          "y": 19,
+          "w": 6,
+          "h": 5,
+          "arrangement": "row",
+          "title": null
+        },
+        {
+          "id": "p1-spells",
+          "kind": "spells",
+          "x": 6,
+          "y": 24,
+          "w": 6,
+          "h": 18,
+          "arrangement": "by-level",
+          "options": {
+            "columns": 2
+          }
+        },
+        {
+          "id": "p1-features",
+          "kind": "features",
+          "x": 0,
+          "y": 27,
+          "w": 6,
+          "h": 17,
+          "arrangement": "summary",
+          "frame": "line",
+          "fit": {
+            "shrink": true
+          }
+        },
+        {
+          "id": "p1-proficiencies",
+          "kind": "proficiencies",
+          "x": 6,
+          "y": 42,
+          "w": 6,
+          "h": 5
+        },
+        {
+          "id": "p1-uses",
+          "kind": "uses",
+          "x": 0,
+          "y": 44,
+          "w": 6,
+          "h": 7
+        },
+        {
+          "id": "p1-senses",
+          "kind": "senses",
+          "x": 6,
+          "y": 47,
+          "w": 6,
+          "h": 5
+        },
+        {
+          "id": "p1-equipment",
+          "kind": "equipment",
+          "x": 6,
+          "y": 52,
+          "w": 6,
+          "h": 6,
+          "arrangement": "list",
+          "options": {
+            "columns": 2
+          }
+        },
+        {
+          "id": "p1-coins",
+          "kind": "coins",
+          "x": 0,
+          "y": 51,
+          "w": 6,
+          "h": 4,
+          "arrangement": "row",
+          "frame": "open"
+        },
+        {
+          "id": "p1-notes",
+          "kind": "notes",
+          "x": 0,
+          "y": 55,
+          "w": 6,
+          "h": 3
+        }
+      ]
+    }
+  ],
+  "continuation": {
+    "columns": 2
+  }
+}

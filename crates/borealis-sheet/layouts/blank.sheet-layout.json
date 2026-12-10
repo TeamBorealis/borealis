@@ -1,0 +1,39 @@
+{
+  "format": "borealis.sheet-layout",
+  "version": 1,
+  "id": "builtin:blank",
+  "name": "Blank",
+  "description": "Header only. Build your own sheet from blocks.",
+  "author": "Borealis",
+  "createdWith": "1.6.0",
+  "edition": "any",
+  "grid": {
+    "columns": 12,
+    "rows": 58
+  },
+  "text": {
+    "base": 7.4,
+    "min": 6.0
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "role": "core",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p1-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 5,
+          "arrangement": "full"
+        }
+      ]
+    }
+  ],
+  "continuation": {
+    "columns": 2
+  }
+}

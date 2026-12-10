@@ -1,0 +1,343 @@
+{
+  "format": "borealis.sheet-layout",
+  "version": 1,
+  "id": "builtin:borealis-2014",
+  "name": "Borealis",
+  "description": "Today's sheet: character, details, spells, inventory, story.",
+  "author": "Borealis",
+  "createdWith": "1.6.0",
+  "edition": "2014",
+  "grid": {
+    "columns": 12,
+    "rows": 58
+  },
+  "text": {
+    "base": 7.4,
+    "min": 6.0
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "role": "core",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p1-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 5,
+          "arrangement": "full"
+        },
+        {
+          "id": "p1-abilities",
+          "kind": "abilities",
+          "x": 0,
+          "y": 5,
+          "w": 4,
+          "h": 24,
+          "arrangement": "column"
+        },
+        {
+          "id": "p1-skills",
+          "kind": "skills",
+          "x": 0,
+          "y": 29,
+          "w": 4,
+          "h": 29,
+          "arrangement": "one-column",
+          "options": {
+            "sort": "name"
+          }
+        },
+        {
+          "id": "p1-vitals",
+          "kind": "vitals",
+          "x": 4,
+          "y": 5,
+          "w": 8,
+          "h": 6,
+          "arrangement": "row"
+        },
+        {
+          "id": "p1-stats",
+          "kind": "stats",
+          "x": 4,
+          "y": 11,
+          "w": 8,
+          "h": 4,
+          "arrangement": "row"
+        },
+        {
+          "id": "p1-attacks",
+          "kind": "attacks",
+          "x": 4,
+          "y": 15,
+          "w": 8,
+          "h": 7,
+          "arrangement": "full"
+        },
+        {
+          "id": "p1-senses",
+          "kind": "senses",
+          "x": 4,
+          "y": 22,
+          "w": 8,
+          "h": 4
+        },
+        {
+          "id": "p1-proficiencies",
+          "kind": "proficiencies",
+          "x": 4,
+          "y": 26,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "id": "p1-conditions",
+          "kind": "conditions",
+          "x": 4,
+          "y": 31,
+          "w": 8,
+          "h": 5,
+          "arrangement": "grid"
+        },
+        {
+          "id": "p1-uses",
+          "kind": "uses",
+          "x": 4,
+          "y": 36,
+          "w": 8,
+          "h": 5
+        },
+        {
+          "id": "p1-features",
+          "kind": "features",
+          "x": 4,
+          "y": 41,
+          "w": 8,
+          "h": 5,
+          "arrangement": "names"
+        },
+        {
+          "id": "p1-personality",
+          "kind": "personality",
+          "x": 4,
+          "y": 46,
+          "w": 4,
+          "h": 12,
+          "arrangement": "column"
+        },
+        {
+          "id": "p1-equipment",
+          "kind": "equipment",
+          "x": 8,
+          "y": 46,
+          "w": 4,
+          "h": 12,
+          "arrangement": "list"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "role": "features",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p2-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p2-features",
+          "kind": "features",
+          "x": 0,
+          "y": 3,
+          "w": 8,
+          "h": 55,
+          "arrangement": "full"
+        },
+        {
+          "id": "p2-appearance",
+          "kind": "appearance",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 10
+        },
+        {
+          "id": "p2-story",
+          "kind": "story",
+          "x": 8,
+          "y": 13,
+          "w": 4,
+          "h": 25,
+          "arrangement": "text",
+          "options": {
+            "source": "backstory"
+          }
+        },
+        {
+          "id": "p2-story-2",
+          "kind": "story",
+          "x": 8,
+          "y": 38,
+          "w": 4,
+          "h": 10,
+          "arrangement": "text",
+          "title": "Allies & organisations",
+          "options": {
+            "source": "allies"
+          }
+        },
+        {
+          "id": "p2-notes",
+          "kind": "notes",
+          "x": 8,
+          "y": 48,
+          "w": 4,
+          "h": 10
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "role": "spells",
+      "print": "has-content",
+      "blocks": [
+        {
+          "id": "p3-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p3-slots",
+          "kind": "slots",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 6,
+          "arrangement": "row"
+        },
+        {
+          "id": "p3-spells",
+          "kind": "spells",
+          "x": 0,
+          "y": 9,
+          "w": 12,
+          "h": 49,
+          "arrangement": "full"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "role": "inventory",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p4-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p4-equipment",
+          "kind": "equipment",
+          "x": 0,
+          "y": 3,
+          "w": 8,
+          "h": 55,
+          "arrangement": "table"
+        },
+        {
+          "id": "p4-coins",
+          "kind": "coins",
+          "x": 8,
+          "y": 3,
+          "w": 4,
+          "h": 6,
+          "arrangement": "row"
+        },
+        {
+          "id": "p4-attunement",
+          "kind": "attunement",
+          "x": 8,
+          "y": 9,
+          "w": 4,
+          "h": 4,
+          "arrangement": "column"
+        },
+        {
+          "id": "p4-story",
+          "kind": "story",
+          "x": 8,
+          "y": 13,
+          "w": 4,
+          "h": 20,
+          "arrangement": "text",
+          "title": "Treasure",
+          "options": {
+            "source": "treasure"
+          }
+        },
+        {
+          "id": "p4-notes",
+          "kind": "notes",
+          "x": 8,
+          "y": 33,
+          "w": 4,
+          "h": 25
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "role": "story",
+      "print": "has-content",
+      "blocks": [
+        {
+          "id": "p5-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p5-portrait",
+          "kind": "portrait",
+          "x": 0,
+          "y": 3,
+          "w": 4,
+          "h": 16
+        },
+        {
+          "id": "p5-companion",
+          "kind": "companion",
+          "x": 4,
+          "y": 3,
+          "w": 8,
+          "h": 16
+        }
+      ]
+    }
+  ],
+  "continuation": {
+    "columns": 2
+  }
+}

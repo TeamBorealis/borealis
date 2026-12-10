@@ -1,0 +1,322 @@
+{
+  "format": "borealis.sheet-layout",
+  "version": 1,
+  "id": "builtin:classic",
+  "name": "Classic",
+  "description": "The familiar dense arrangement in plain black-and-white frames: character, details, spells.",
+  "author": "Borealis",
+  "createdWith": "1.6.0",
+  "style": "classic",
+  "edition": "any",
+  "grid": {
+    "columns": 12,
+    "rows": 58
+  },
+  "text": {
+    "base": 7.4,
+    "min": 6.0
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "role": "core",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p1-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 5,
+          "arrangement": "classic",
+          "frame": "open"
+        },
+        {
+          "id": "p1-abilities",
+          "kind": "abilities",
+          "x": 0,
+          "y": 5,
+          "w": 2,
+          "h": 39,
+          "arrangement": "classic",
+          "frame": "open"
+        },
+        {
+          "id": "p1-stats",
+          "kind": "stats",
+          "x": 2,
+          "y": 5,
+          "w": 3,
+          "h": 4,
+          "arrangement": "classic",
+          "frame": "open"
+        },
+        {
+          "id": "p1-saves",
+          "kind": "saves",
+          "x": 2,
+          "y": 9,
+          "w": 3,
+          "h": 8,
+          "arrangement": "classic",
+          "frame": "classic"
+        },
+        {
+          "id": "p1-skills",
+          "kind": "skills",
+          "x": 2,
+          "y": 17,
+          "w": 3,
+          "h": 22,
+          "arrangement": "classic",
+          "frame": "classic",
+          "options": {
+            "sort": "name"
+          }
+        },
+        {
+          "id": "p1-passives",
+          "kind": "passives",
+          "x": 2,
+          "y": 39,
+          "w": 3,
+          "h": 5,
+          "arrangement": "classic",
+          "frame": "open",
+          "title": null
+        },
+        {
+          "id": "p1-proficiencies",
+          "kind": "proficiencies",
+          "x": 0,
+          "y": 44,
+          "w": 5,
+          "h": 14,
+          "arrangement": "list",
+          "frame": "classic",
+          "title": "Other proficiencies & languages"
+        },
+        {
+          "id": "p1-vitals",
+          "kind": "vitals",
+          "x": 5,
+          "y": 5,
+          "w": 3,
+          "h": 18,
+          "arrangement": "classic",
+          "frame": "open"
+        },
+        {
+          "id": "p1-senses",
+          "kind": "senses",
+          "x": 5,
+          "y": 23,
+          "w": 3,
+          "h": 5,
+          "arrangement": "list",
+          "frame": "classic",
+          "title": "Senses & defenses"
+        },
+        {
+          "id": "p1-attacks",
+          "kind": "attacks",
+          "x": 5,
+          "y": 28,
+          "w": 3,
+          "h": 12,
+          "arrangement": "classic",
+          "frame": "classic",
+          "title": "Attacks & spellcasting"
+        },
+        {
+          "id": "p1-equipment",
+          "kind": "equipment",
+          "x": 5,
+          "y": 40,
+          "w": 3,
+          "h": 18,
+          "arrangement": "classic",
+          "frame": "classic"
+        },
+        {
+          "id": "p1-personality",
+          "kind": "personality",
+          "x": 8,
+          "y": 5,
+          "w": 4,
+          "h": 16,
+          "arrangement": "classic",
+          "frame": "open",
+          "title": null
+        },
+        {
+          "id": "p1-features",
+          "kind": "features",
+          "x": 8,
+          "y": 21,
+          "w": 4,
+          "h": 37,
+          "arrangement": "full",
+          "frame": "classic",
+          "title": "Features & traits"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "role": "story",
+      "print": "always",
+      "blocks": [
+        {
+          "id": "p2-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim",
+          "frame": "open"
+        },
+        {
+          "id": "p2-portrait",
+          "kind": "portrait",
+          "x": 0,
+          "y": 3,
+          "w": 4,
+          "h": 14,
+          "arrangement": "framed",
+          "frame": "classic",
+          "title": "Character appearance"
+        },
+        {
+          "id": "p2-appearance",
+          "kind": "appearance",
+          "x": 4,
+          "y": 3,
+          "w": 8,
+          "h": 5,
+          "arrangement": "fields",
+          "frame": "classic",
+          "title": null
+        },
+        {
+          "id": "p2-story",
+          "kind": "story",
+          "x": 4,
+          "y": 8,
+          "w": 8,
+          "h": 9,
+          "arrangement": "text",
+          "frame": "classic",
+          "title": "Allies & organizations",
+          "options": {
+            "source": "allies"
+          }
+        },
+        {
+          "id": "p2-story-2",
+          "kind": "story",
+          "x": 0,
+          "y": 17,
+          "w": 4,
+          "h": 23,
+          "arrangement": "text",
+          "frame": "classic",
+          "title": "Character backstory",
+          "options": {
+            "source": "backstory"
+          }
+        },
+        {
+          "id": "p2-features",
+          "kind": "features",
+          "x": 4,
+          "y": 17,
+          "w": 8,
+          "h": 23,
+          "arrangement": "full",
+          "frame": "classic",
+          "title": "Additional features & traits"
+        },
+        {
+          "id": "p2-uses",
+          "kind": "uses",
+          "x": 0,
+          "y": 40,
+          "w": 4,
+          "h": 8,
+          "arrangement": "table",
+          "frame": "classic",
+          "title": "Limited uses"
+        },
+        {
+          "id": "p2-story-3",
+          "kind": "story",
+          "x": 4,
+          "y": 40,
+          "w": 8,
+          "h": 8,
+          "arrangement": "text",
+          "frame": "classic",
+          "title": "Treasure",
+          "options": {
+            "source": "treasure"
+          }
+        },
+        {
+          "id": "p2-notes",
+          "kind": "notes",
+          "x": 0,
+          "y": 48,
+          "w": 12,
+          "h": 10,
+          "arrangement": "lines",
+          "frame": "classic"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "role": "spells",
+      "print": "has-content",
+      "blocks": [
+        {
+          "id": "p3-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim",
+          "frame": "open"
+        },
+        {
+          "id": "p3-slots",
+          "kind": "slots",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 4,
+          "arrangement": "classic",
+          "frame": "open",
+          "title": null
+        },
+        {
+          "id": "p3-spells",
+          "kind": "spells",
+          "x": 0,
+          "y": 7,
+          "w": 12,
+          "h": 51,
+          "arrangement": "classic",
+          "frame": "classic",
+          "title": "Spells"
+        }
+      ]
+    }
+  ],
+  "continuation": {
+    "columns": 2
+  }
+}
