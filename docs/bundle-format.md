@@ -10,6 +10,7 @@ the user's own devices (SY2); this is not a sharing format. No network, no UI in
 manifest.json                 required; the table of contents and integrity record
 characters/<key>.json         one native character file each (key = file stem, e.g. c_<uuid>)
 packs/<pack>/<rel path>       a user content pack folder from <data>/library/<pack>/
+layouts/<id>.sheet-layout.json  a user sheet layout from <data>/sheet-layouts/ (#87)
 settings.portable.json        optional; the portable subset of settings.json
 campaigns/                    RESERVED (EM3 not built). Readers refuse a bundle that uses it.
 ```
@@ -43,7 +44,8 @@ listed in the manifest and every listed file must exist (no stray or missing ent
 }
 ```
 
-* Items are sorted by (kind, key). `kind` is `character` or `pack`.
+* Items are sorted by (kind, key). `kind` is `character`, `pack` or `layout` (#87: a user sheet layout,
+  one file, sent only by apps with sheet layouts switched on; an app without them refuses the bundle).
 * **Item digest** (`sha256`): for a single-file item, the file's SHA-256; otherwise SHA-256 over
   `"<path>\0<file sha256>\n"` for each file in path order. A device computes the same digest from its own
   files (`scan_characters`, `scan_packs`), so equal content means equal digest.

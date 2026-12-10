@@ -67,6 +67,7 @@ fn request<'a>(f: &'a Fixture, packs: PackSelection) -> BuildRequest<'a> {
         meta: meta(),
         characters: CharacterSelection::All,
         packs,
+        layouts_dir: None,
         bundled_index: PackIndex::new(),
         limits: Limits::default(),
     }

@@ -60,6 +60,7 @@ fn a_registry_inside_a_pack_is_left_out_of_the_bundle() {
         meta: meta(),
         characters: CharacterSelection::All,
         packs: PackSelection::All,
+        layouts_dir: None,
         bundled_index: PackIndex::new(),
         limits: Limits::default(),
     };

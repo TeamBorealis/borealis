@@ -74,6 +74,10 @@ pub fn is_excluded(rel_path: &str) -> bool {
         .is_some_and(|(_, ext)| EXCLUDED_EXTENSIONS.contains(&ext))
 }
 
+/// Keys of the portable `sheet` object that stay on the device (#87: the default layout and the
+/// Classic switch's return layout never travel; the layouts themselves do).
+pub const DEVICE_SHEET_KEYS: &[&str] = &["layout", "classicReturn"];
+
 /// Keep only the portable subset of a full `settings.json` value. Non-objects yield an empty object.
 #[must_use]
 pub fn portable_settings(full: &Value) -> Value {
@@ -81,7 +85,15 @@ pub fn portable_settings(full: &Value) -> Value {
     if let Some(obj) = full.as_object() {
         for key in PORTABLE_SETTINGS_KEYS {
             if let Some(v) = obj.get(*key) {
-                out.insert((*key).to_owned(), v.clone());
+                let mut v = v.clone();
+                if *key == "sheet" {
+                    if let Some(sheet) = v.as_object_mut() {
+                        for k in DEVICE_SHEET_KEYS {
+                            sheet.remove(*k);
+                        }
+                    }
+                }
+                out.insert((*key).to_owned(), v);
             }
         }
     }

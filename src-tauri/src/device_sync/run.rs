@@ -439,6 +439,7 @@ pub(crate) fn preview_dto(p: &Preview) -> LinkPreview {
                 kind: match i.kind {
                     borealis_bundle::ItemKind::Character => "character".into(),
                     borealis_bundle::ItemKind::Pack => "pack".into(),
+                    borealis_bundle::ItemKind::Layout => "layout".into(),
                 },
                 key: i.key.clone(),
                 label: i.label.clone(),

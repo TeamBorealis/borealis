@@ -2,7 +2,9 @@
 
 use crate::error::{BundleError, Result};
 use crate::exclude::portable_settings;
-use crate::inventory::{list_characters, list_packs, mtime_ms, read_pack_dir, PackIndex};
+use crate::inventory::{
+    list_characters, list_layouts, list_packs, mtime_ms, read_pack_dir, PackIndex,
+};
 use crate::limits::Limits;
 use crate::manifest::{ItemKind, Manifest};
 use crate::writer::{BundleMeta, BundleWriter};
@@ -47,6 +49,8 @@ pub struct BuildRequest<'a> {
     pub characters: CharacterSelection,
     /// Packs to send.
     pub packs: PackSelection,
+    /// #87 user sheet layouts to send (every layout file in it); `None` = no layouts.
+    pub layouts_dir: Option<&'a Path>,
     /// Index of bundled packs (so `required_packs` can name them); user packs are indexed here.
     pub bundled_index: PackIndex,
     /// Caps.
@@ -137,6 +141,13 @@ pub fn build_bundle<W: Write + Seek>(
             })
             .collect::<Result<Vec<_>>>()?;
         writer.add_pack(&key, &files, pack.edited_at_ms)?;
+    }
+
+    if let Some(dir) = req.layouts_dir {
+        for l in list_layouts(dir)? {
+            let bytes = fs::read(&l.path).map_err(|e| BundleError::io_at(&l.path, e))?;
+            writer.add_layout(&l.key, &bytes, mtime_ms(&l.path))?;
+        }
     }
 
     if let Some(settings) = req.settings_file {

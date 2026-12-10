@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use borealis_bundle::{
-    apply_plan, build_bundle, is_plain_key, plan_receive, scan_characters, scan_packs, sweep_trash,
-    trash_dir, ApplyReport, ApplyTargets, BuildRequest, Bundle, BundleMeta, CharacterSelection,
-    Limits, Manifest, PackIndex, PackSelection, Plan,
+    apply_plan, build_bundle, is_plain_key, plan_receive, scan_characters, scan_layouts,
+    scan_packs, sweep_trash, trash_dir, ApplyReport, ApplyTargets, BuildRequest, Bundle,
+    BundleMeta, CharacterSelection, ItemKind, Limits, Manifest, PackIndex, PackSelection, Plan,
 };
 use borealis_transfer::ReceiveHost;
 
@@ -65,6 +65,7 @@ pub fn build_outgoing(
         .map_err(|e| ApiError::io("prepare the transfer", e))?;
     let characters_dir = state.characters_dir();
     let library_dir = state.paths.library();
+    let layouts_dir = crate::sheet_layout_store::layouts_dir(&state.paths.data);
     let req = BuildRequest {
         characters_dir: &characters_dir,
         library_dir: &library_dir,
@@ -80,6 +81,9 @@ pub fn build_outgoing(
             LinkPackChoice::All => PackSelection::All,
             LinkPackChoice::None => PackSelection::None,
         },
+        // #87 (S9): every user sheet layout travels, but only while the hidden switch is on: an app
+        // from before #87 refuses a bundle with layouts in it (an unknown item kind).
+        layouts_dir: crate::sheet_features::sheet_layouts().then_some(layouts_dir.as_path()),
         bundled_index: PackIndex::new(),
         limits: Limits::default(),
     };
@@ -88,7 +92,7 @@ pub fn build_outgoing(
         .map_err(|e| ApiError::io("prepare the transfer", e))?;
     let (_, manifest, _) = build_bundle(out, &req)
         .map_err(|e| ApiError::invalid(format!("Cannot prepare the transfer: {e}")))?;
-    let labels = selection
+    let mut labels: BTreeMap<String, String> = selection
         .character_ids
         .iter()
         .filter_map(|id| {
@@ -96,6 +100,14 @@ pub fn build_outgoing(
             Some((id.clone(), label))
         })
         .collect();
+    if manifest.items.iter().any(|i| i.kind == ItemKind::Layout) {
+        labels.extend(
+            crate::sheet_layout_store::list(&layouts_dir)
+                .into_iter()
+                .map(|l| (l.layout.id, l.layout.name)),
+        );
+        labels.retain(|k, _| manifest.items.iter().any(|i| &i.key == k));
+    }
     Ok(OutgoingBundle {
         file,
         manifest,
@@ -119,6 +131,7 @@ impl AppReceiver {
             library_dir: state.paths.library(),
             trash_dir: trash_dir(&state.paths.data),
             staging_dir: sync.join("staging"),
+            layouts_dir: crate::sheet_layout_store::layouts_dir(&state.paths.data),
         }
     }
 }
@@ -129,6 +142,7 @@ impl ReceiveHost for AppReceiver {
         let t = Self::targets(state);
         let mut local = scan_characters(&t.characters_dir).map_err(|e| e.to_string())?;
         local.extend(scan_packs(&t.library_dir, &Limits::default()).map_err(|e| e.to_string())?);
+        local.extend(scan_layouts(&t.layouts_dir).map_err(|e| e.to_string())?);
         let installed: BTreeSet<String> = state
             .hub()
             .map(|h| h.store.packs().iter().map(|p| p.id.clone()).collect())

@@ -4,7 +4,7 @@
 use crate::error::{BundleError, Result};
 use crate::exclude::{is_excluded, is_safe_rel_path, is_safe_segment};
 use crate::limits::Limits;
-use crate::manifest::{item_digest, sha256_hex, FileEntry, ItemKind, PackRef};
+use crate::manifest::{item_digest, sha256_hex, FileEntry, ItemKind, PackRef, LAYOUT_SUFFIX};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -93,6 +93,57 @@ pub fn scan_characters(dir: &Path) -> Result<Vec<LocalItem>> {
                 key: c.key,
                 sha256: sha256_hex(&bytes),
                 edited_at_ms: mtime_ms(&c.path),
+            })
+        })
+        .collect()
+}
+
+/// A user sheet layout file (#87): `<key>.sheet-layout.json` directly inside `dir` with a plain key.
+#[derive(Debug, Clone)]
+pub struct LayoutFile {
+    /// The layout id (file name without the suffix).
+    pub key: String,
+    /// Full path.
+    pub path: PathBuf,
+}
+
+/// The layout files in `dir`. A missing directory is empty.
+///
+/// # Errors
+/// I/O failure listing an existing directory.
+pub fn list_layouts(dir: &Path) -> Result<Vec<LayoutFile>> {
+    if !dir.is_dir() {
+        return Ok(Vec::new());
+    }
+    Ok(read_dir_sorted(dir)?
+        .into_iter()
+        .filter(|p| is_real_file(p))
+        .filter_map(|p| {
+            let key = p
+                .file_name()?
+                .to_str()?
+                .strip_suffix(LAYOUT_SUFFIX)?
+                .to_owned();
+            (crate::apply::is_plain_key(&key) && !is_excluded(&key))
+                .then_some(LayoutFile { key, path: p })
+        })
+        .collect())
+}
+
+/// Digests of every layout file in `dir`.
+///
+/// # Errors
+/// I/O failure.
+pub fn scan_layouts(dir: &Path) -> Result<Vec<LocalItem>> {
+    list_layouts(dir)?
+        .into_iter()
+        .map(|l| {
+            let bytes = fs::read(&l.path).map_err(|e| BundleError::io_at(&l.path, e))?;
+            Ok(LocalItem {
+                kind: ItemKind::Layout,
+                key: l.key,
+                sha256: sha256_hex(&bytes),
+                edited_at_ms: mtime_ms(&l.path),
             })
         })
         .collect()

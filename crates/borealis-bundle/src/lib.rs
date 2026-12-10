@@ -32,13 +32,13 @@ pub use exclude::{
     portable_settings, PORTABLE_SETTINGS_KEYS,
 };
 pub use inventory::{
-    list_characters, list_packs, mtime_ms, read_pack_dir, scan_characters, scan_packs,
-    CharacterFile, LocalItem, PackFiles, PackIndex,
+    list_characters, list_layouts, list_packs, mtime_ms, read_pack_dir, scan_characters,
+    scan_layouts, scan_packs, CharacterFile, LayoutFile, LocalItem, PackFiles, PackIndex,
 };
 pub use limits::Limits;
 pub use manifest::{
-    item_digest, sha256_hex, FileEntry, Item, ItemKind, Manifest, PackRef, FORMAT, MANIFEST_PATH,
-    SETTINGS_PATH,
+    item_digest, sha256_hex, FileEntry, Item, ItemKind, Manifest, PackRef, FORMAT, LAYOUT_SUFFIX,
+    MANIFEST_PATH, SETTINGS_PATH,
 };
 pub use plan::{decide, plan_receive, Action, Plan, PlanEntry};
 pub use reader::{Bundle, ItemData};

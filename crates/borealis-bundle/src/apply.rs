@@ -37,6 +37,8 @@ pub struct ApplyTargets {
     pub trash_dir: PathBuf,
     /// Scratch for staged packs, on the same filesystem as `library_dir` (`<data>/sync/staging`).
     pub staging_dir: PathBuf,
+    /// #87 user sheet layouts (`<data>/sheet-layouts`).
+    pub layouts_dir: PathBuf,
 }
 
 /// The app's validation of incoming items.
@@ -52,6 +54,16 @@ pub trait ItemValidator {
     /// # Errors
     /// As [`ItemValidator::character`].
     fn pack(&self, key: &str, dir: &Path) -> std::result::Result<(), String>;
+
+    /// Validate a sheet layout file (#87); return the bytes to write. By default layouts are refused
+    /// (an app that has no sheet layouts takes none).
+    ///
+    /// # Errors
+    /// As [`ItemValidator::character`].
+    fn layout(&self, key: &str, bytes: &[u8]) -> std::result::Result<Vec<u8>, String> {
+        let _ = (key, bytes);
+        Err("this app does not take sheet layouts".into())
+    }
 }
 
 /// What a receive did.
@@ -84,12 +96,14 @@ fn rejected(kind: ItemKind, key: &str, why: impl std::fmt::Display) -> BundleErr
     let what = match kind {
         ItemKind::Character => "character",
         ItemKind::Pack => "pack",
+        ItemKind::Layout => "sheet layout",
     };
     BundleError::Rejected(format!("{what} `{key}`: {why}"))
 }
 
 enum Staged {
     Character { key: String, bytes: Vec<u8> },
+    Layout { key: String, bytes: Vec<u8> },
     Pack { key: String, dir: PathBuf },
 }
 
@@ -155,6 +169,18 @@ fn stage<R: Read + Seek>(
                 .character(key, bytes)
                 .map_err(|why| rejected(kind, key, why))?;
             Ok(Staged::Character {
+                key: key.to_string(),
+                bytes,
+            })
+        }
+        ItemKind::Layout => {
+            let [(_, bytes)] = data.files.as_slice() else {
+                return Err(rejected(kind, key, "a sheet layout is exactly one file"));
+            };
+            let bytes = validator
+                .layout(key, bytes)
+                .map_err(|why| rejected(kind, key, why))?;
+            Ok(Staged::Layout {
                 key: key.to_string(),
                 bytes,
             })
@@ -251,24 +277,47 @@ fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     }
 }
 
+/// Write one file into `dir` atomically (temp file in the folder, then rename), stamped with the
+/// incoming edit time; the local copy, if any, goes to the trash first.
+fn commit_file(
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+    t: &ApplyTargets,
+    edited_ms: u64,
+) -> Result<()> {
+    fs::create_dir_all(dir).map_err(|e| BundleError::io_at(dir, e))?;
+    let target = dir.join(name);
+    // Temp file in the target folder: the final rename is atomic on every platform.
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".sync-")
+        .suffix(".tmp")
+        .tempfile_in(dir)?;
+    std::io::Write::write_all(&mut tmp, bytes)?;
+    tmp.as_file().sync_all()?;
+    stamp(tmp.path(), edited_ms)?;
+    to_trash(&target, &t.trash_dir, name)?;
+    tmp.persist(&target)
+        .map_err(|e| BundleError::io_at(&target, e.error))?;
+    Ok(())
+}
+
 fn commit(item: Staged, t: &ApplyTargets, edited_ms: u64) -> Result<(ItemKind, String)> {
     match item {
         Staged::Character { key, bytes } => {
-            fs::create_dir_all(&t.characters_dir)
-                .map_err(|e| BundleError::io_at(&t.characters_dir, e))?;
-            let target = t.characters_dir.join(format!("{key}.json"));
-            // Temp file in the target folder: the final rename is atomic on every platform.
-            let mut tmp = tempfile::Builder::new()
-                .prefix(".sync-")
-                .suffix(".tmp")
-                .tempfile_in(&t.characters_dir)?;
-            std::io::Write::write_all(&mut tmp, &bytes)?;
-            tmp.as_file().sync_all()?;
-            stamp(tmp.path(), edited_ms)?;
-            to_trash(&target, &t.trash_dir, &format!("{key}.json"))?;
-            tmp.persist(&target)
-                .map_err(|e| BundleError::io_at(&target, e.error))?;
+            commit_file(
+                &t.characters_dir,
+                &format!("{key}.json"),
+                &bytes,
+                t,
+                edited_ms,
+            )?;
             Ok((ItemKind::Character, key))
+        }
+        Staged::Layout { key, bytes } => {
+            let name = format!("{key}{}", crate::manifest::LAYOUT_SUFFIX);
+            commit_file(&t.layouts_dir, &name, &bytes, t, edited_ms)?;
+            Ok((ItemKind::Layout, key))
         }
         Staged::Pack { key, dir } => {
             stamp_tree(&dir, edited_ms)?;

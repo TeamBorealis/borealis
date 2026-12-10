@@ -36,7 +36,13 @@ pub enum ItemKind {
     Character,
     /// A user content pack folder `packs/<key>/...`.
     Pack,
+    /// A user sheet layout `layouts/<key>.sheet-layout.json` (#87). Bundles from apps without sheet
+    /// layouts never contain one; an app from before #87 refuses a bundle that does.
+    Layout,
 }
+
+/// File name suffix of a sheet layout item's one file.
+pub const LAYOUT_SUFFIX: &str = ".sheet-layout.json";
 
 /// One file inside the zip.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

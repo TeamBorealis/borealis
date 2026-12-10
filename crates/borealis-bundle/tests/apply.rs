@@ -43,6 +43,7 @@ fn targets(root: &Path) -> ApplyTargets {
         library_dir: root.join("library"),
         trash_dir: root.join("sync/trash"),
         staging_dir: root.join("sync/staging"),
+        layouts_dir: root.join("sheet-layouts"),
     }
 }
 

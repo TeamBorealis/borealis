@@ -6,7 +6,7 @@ use crate::exclude::{is_excluded, is_portable_only, is_safe_rel_path, is_safe_se
 use crate::limits::{Limits, RATIO_FLOOR_BYTES};
 use crate::manifest::{
     item_digest, sha256_hex, FileEntry, Item, ItemKind, Manifest, FORMAT, FORMAT_PREFIX,
-    MANIFEST_PATH, SETTINGS_PATH,
+    LAYOUT_SUFFIX, MANIFEST_PATH, SETTINGS_PATH,
 };
 use serde_json::Value;
 use std::collections::{BTreeSet, HashSet};
@@ -97,7 +97,7 @@ impl<R: Read + Seek> Bundle<R> {
         let mut files = Vec::with_capacity(item.files.len());
         for entry in &item.files {
             let bytes = self.read_file(entry)?;
-            if kind == ItemKind::Character
+            if matches!(kind, ItemKind::Character | ItemKind::Layout)
                 && !matches!(parse_json(&entry.path, &bytes)?, Value::Object(_))
             {
                 return Err(BundleError::Inconsistent(format!(
@@ -332,8 +332,10 @@ fn validate_item(item: &Item, limits: &Limits) -> Result<()> {
     let prefix = match item.kind {
         ItemKind::Character => "characters/".to_owned(),
         ItemKind::Pack => format!("packs/{}/", item.key),
+        ItemKind::Layout => "layouts/".to_owned(),
     };
-    if item.files.is_empty() || (item.kind == ItemKind::Character && item.files.len() != 1) {
+    let single = matches!(item.kind, ItemKind::Character | ItemKind::Layout);
+    if item.files.is_empty() || (single && item.files.len() != 1) {
         return Err(BundleError::Inconsistent(format!(
             "item `{}` has a bad file list",
             item.key
@@ -347,6 +349,7 @@ fn validate_item(item: &Item, limits: &Limits) -> Result<()> {
         let ok = match item.kind {
             ItemKind::Character => rel == format!("{}.json", item.key),
             ItemKind::Pack => is_safe_rel_path(rel, limits.max_depth),
+            ItemKind::Layout => rel == format!("{}{LAYOUT_SUFFIX}", item.key),
         };
         if !ok {
             return Err(BundleError::UnsafePath(f.path.clone()));

@@ -1,6 +1,6 @@
 //! What a received item must pass before it is written (B3): characters through the real
 //! character parser (migrations, `drop_unsafe_portrait`), packs through the content loader the app
-//! itself uses, and ids that match the item key.
+//! itself uses, sheet layouts through the layout file checks (#87), and ids that match the item key.
 
 use borealis_bundle::ItemValidator;
 use borealis_character::Character;
@@ -54,6 +54,25 @@ impl ItemValidator for AppValidator {
         }
         Ok(())
     }
+
+    fn layout(&self, key: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        layout(key, bytes)
+    }
+}
+
+/// #87: a received sheet layout must pass the import checks; it is written sanitised, with the
+/// item key as its id (the file name is the id on every device).
+fn layout(key: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
+    if !crate::sheet_layout_store::is_user_id(key) {
+        return Err("not a layout id".into());
+    }
+    let import = borealis_sheet::sheet_layout::parse_layout(bytes)
+        .map_err(|e| format!("not a usable sheet layout: {e}"))?;
+    let layout = borealis_sheet::sheet_layout::Layout {
+        id: key.to_string(),
+        ..import.layout
+    };
+    serde_json::to_vec_pretty(&layout).map_err(|e| e.to_string())
 }
 
 /// Error texts from the loader carry the staging path; keep only the part inside the pack.
@@ -113,6 +132,26 @@ mod tests {
         let out = AppValidator.character(ID, text.as_bytes()).unwrap();
         let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
         assert!(v.get("portrait").is_none_or(serde_json::Value::is_null));
+    }
+
+    #[test]
+    fn a_layout_must_pass_the_layout_checks_and_takes_its_key_as_id() {
+        let built_in = borealis_sheet::sheet_layout::builtin_layouts()
+            .into_iter()
+            .next()
+            .unwrap();
+        let bytes = serde_json::to_vec(&built_in).unwrap();
+        let out = AppValidator.layout("lay-1", &bytes).unwrap();
+        let back = borealis_sheet::sheet_layout::parse_layout(&out).unwrap();
+        assert_eq!(back.layout.id, "lay-1");
+        assert_eq!(back.layout.name, built_in.name);
+        assert!(AppValidator.layout("lay-1", b"{}").is_err());
+        assert!(AppValidator.layout("lay-1", b"not json").is_err());
+        let newer = serde_json::json!({"format":"borealis.sheet-layout","version":99,"id":"x","name":"x","pages":[]});
+        let err = AppValidator
+            .layout("lay-1", &serde_json::to_vec(&newer).unwrap())
+            .unwrap_err();
+        assert!(err.contains("newer Borealis"), "{err}");
     }
 
     #[test]

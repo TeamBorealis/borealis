@@ -5,8 +5,8 @@ use crate::error::{BundleError, Result};
 use crate::exclude::{is_excluded, is_portable_only, is_safe_rel_path, is_safe_segment};
 use crate::limits::Limits;
 use crate::manifest::{
-    item_digest, sha256_hex, FileEntry, Item, ItemKind, Manifest, PackRef, FORMAT, MANIFEST_PATH,
-    SETTINGS_PATH,
+    item_digest, sha256_hex, FileEntry, Item, ItemKind, Manifest, PackRef, FORMAT, LAYOUT_SUFFIX,
+    MANIFEST_PATH, SETTINGS_PATH,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -199,6 +199,26 @@ impl<W: Write + Seek> BundleWriter<W> {
             entries.push(self.put(&format!("packs/{key}/{rel}"), bytes)?);
         }
         self.push_item(ItemKind::Pack, key, entries, edited_at_ms, Vec::new())
+    }
+
+    /// Add a user sheet layout (#87): `bytes` is its `.sheet-layout.json` file, a JSON object.
+    ///
+    /// # Errors
+    /// Unsafe key, non-JSON content, duplicate, or a cap.
+    pub fn add_layout(&mut self, key: &str, bytes: &[u8], edited_at_ms: u64) -> Result<()> {
+        self.claim(ItemKind::Layout, key)?;
+        let path = format!("layouts/{key}{LAYOUT_SUFFIX}");
+        match serde_json::from_slice::<Value>(bytes) {
+            Ok(Value::Object(_)) => {}
+            Ok(_) => {
+                return Err(BundleError::NotABundle(format!(
+                    "`{path}` is not an object"
+                )))
+            }
+            Err(source) => return Err(BundleError::Json { path, source }),
+        }
+        let file = self.put(&path, bytes)?;
+        self.push_item(ItemKind::Layout, key, vec![file], edited_at_ms, Vec::new())
     }
 
     /// Add `settings.portable.json`. The value must already be the portable subset (use

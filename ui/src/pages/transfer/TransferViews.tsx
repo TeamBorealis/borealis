@@ -125,11 +125,13 @@ export function TypeView({ code, onCode, host, onHost, needsHost, notice, error,
   );
 }
 
+const PREVIEW_ICON: Record<LinkPreviewItem["kind"], "users" | "box" | "file"> = { character: "users", pack: "box", layout: "file" };
+
 function PreviewRow({ item }: { item: LinkPreviewItem }) {
   return (
     <li className={`xfer-prev-row ${item.action}`}>
-      <Icon name={item.kind === "character" ? "users" : "box"} />
-      <span className="xfer-prev-name">{item.label}{item.missingPacks.length > 0 && <span className="xfer-prev-miss">Needs content not on this device: {item.missingPacks.join(", ")}</span>}</span>
+      <Icon name={PREVIEW_ICON[item.kind]} />
+      <span className="xfer-prev-name">{item.kind === "layout" ? `Sheet layout: ${item.label}` : item.label}{item.missingPacks.length > 0 && <span className="xfer-prev-miss">Needs content not on this device: {item.missingPacks.join(", ")}</span>}</span>
       <span className="xfer-prev-size">{formatBytes(item.size)}</span>
       <span className="xfer-prev-act">{ACTION_LABEL[item.action]}</span>
     </li>

@@ -118,6 +118,7 @@ impl Device {
             library_dir: r.join("library"),
             trash_dir: r.join("sync/trash"),
             staging_dir: r.join("sync/staging"),
+            layouts_dir: r.join("sheet-layouts"),
         }
     }
 
