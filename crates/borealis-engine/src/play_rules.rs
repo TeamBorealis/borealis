@@ -769,7 +769,16 @@ pub(crate) fn plain_text(html: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Number of Weapon Mastery slots a rewritten select offers at a class level.
+/// A count written as a plain number (`2`) or numeric text (`"2"`).
+fn plain_count(spec: &Value) -> Option<u32> {
+    spec.as_u64()
+        .or_else(|| spec.as_str().and_then(|t| t.trim().parse().ok()))
+        .and_then(|v| u32::try_from(v).ok())
+}
+
+/// Number of Weapon Mastery slots a rewritten select offers at a class level: `count` is an
+/// object (`{"type": "fixed", "value": 2}` or a class-table column) or, as homebrew writes it, a
+/// plain number (GitHub #107).
 #[must_use]
 pub fn mastery_slot_count(
     graph: &Graph<'_>,
@@ -783,6 +792,9 @@ pub fn mastery_slot_count(
         .get(crate::custom_rules::X_COUNT)
         .and_then(|t| serde_json::from_str(t).ok())
         .unwrap_or(Value::Null);
+    if let Some(n) = plain_count(&spec) {
+        return n;
+    }
     match spec.get("type").and_then(Value::as_str) {
         Some("fixed") => spec
             .get("value")

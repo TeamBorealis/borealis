@@ -488,10 +488,10 @@ fn custom(b: &BlockSpec, m: &Map<String, Value>, cx: &dyn SentenceContext) -> St
             "Expertise in {}",
             plural(&f.or("count", "1"), "skill", "skills")
         ),
+        // a fixed count, or (GitHub #107) a plain number as homebrew writes it
         "weapon_mastery" => match m
             .get("count")
-            .and_then(|c| c.get("value"))
-            .and_then(Value::as_i64)
+            .and_then(|c| c.get("value").unwrap_or(c).as_i64())
         {
             Some(n) => format!(
                 "Weapon mastery: {} ",

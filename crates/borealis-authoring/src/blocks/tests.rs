@@ -228,6 +228,12 @@ fn custom_sentences_use_names_labels_and_words() {
             custom("spellbook", json!({"initial_spells": 6, "per_level": 2})),
             "Spellbook (spells at first: 6; spells added per level: 2)",
         ),
+        (
+            custom("weapon_mastery", json!({"count": {"type": "fixed", "value": 2}})),
+            "Weapon mastery: 2 weapons",
+        ),
+        // GitHub #107: homebrew writes the count as a plain number
+        (custom("weapon_mastery", json!({"count": 2})), "Weapon mastery: 2 weapons"),
         (custom("grant_feat", json!({"feat": "ID_ALERT"})), "Gives the feat Alert"),
         (custom("grant_feat", json!({"feat": "ID_GONE"})), "Gives the feat a missing element"),
         (
