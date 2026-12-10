@@ -80,12 +80,25 @@ impl<'e> Run<'e> {
         self.pages.len() as u32 + 1
     }
 
-    /// A blank page canvas with the page art.
-    pub fn canvas(&self) -> Canvas {
+    /// A blank page canvas with the page art: the design's under layers, a veil behind each of
+    /// `veils` (the blocks' boxes), then its over layers; today's frame and corners without a
+    /// design.
+    pub fn canvas(&self, veils: &[RectPt]) -> Canvas {
         let o = &self.env.o.lopts;
         let g = Grid::new(o.paper);
         let mut c = Canvas::new(Palette::new(o.ink), false, g.w);
-        c.artifact(|c| chrome::frame_and_corners(c, &g, o));
+        let Some(look) = &self.env.o.art else {
+            c.artifact(|c| chrome::frame_and_corners(c, &g, o));
+            return c;
+        };
+        let art = crate::design::page_art(o.paper, &look.design, look.amount, o.ink);
+        c.ops.extend(art.under.iter().cloned());
+        for r in veils {
+            if let Some(op) = art.veil(r.x, r.y, r.w, r.h) {
+                c.artifact(|c| c.push(op));
+            }
+        }
+        c.ops.extend(art.over);
         c
     }
 
@@ -267,9 +280,15 @@ fn report_for(page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
 fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
     let page_no = run.page_no();
     run.found.designed.insert(p, page_no);
-    let mut c = run.canvas();
-    let mut sections: Vec<Section> = Vec::new();
     let page = &plan.pages[p];
+    let veils: Vec<RectPt> = page
+        .blocks
+        .iter()
+        .filter(|b| b.kind.is_some())
+        .map(|b| b.rect)
+        .collect();
+    let mut c = run.canvas(&veils);
+    let mut sections: Vec<Section> = Vec::new();
     for (b, spec) in page.blocks.iter().enumerate() {
         let mut report = report_for(page_no, &page.id, spec);
         let skip = spec.when_empty == WhenEmpty::Blank && !content::has_content(run.env, spec);

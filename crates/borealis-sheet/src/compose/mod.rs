@@ -38,6 +38,15 @@ pub(crate) struct ComposeOptions {
     pub lopts: LayoutOptions,
     pub pages: PageSelection,
     pub include_unprepared: bool,
+    /// The design art to draw; `None` draws today's chrome (frame, corners, header ribbon).
+    pub art: Option<ArtLook>,
+}
+
+/// A resolved design and its art amount.
+#[derive(Debug, Clone)]
+pub(crate) struct ArtLook {
+    pub design: crate::design::ResolvedDesign,
+    pub amount: u8,
 }
 
 /// Everything the composer reads.

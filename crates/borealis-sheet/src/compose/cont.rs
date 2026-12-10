@@ -175,7 +175,13 @@ fn finish(run: &mut Run, page: ContPage, p: usize) {
 }
 
 fn new_page(run: &mut Run, header: RectPt, full: bool, top: f32, ncols: usize) -> ContPage {
-    let mut c = run.canvas();
+    let area = run.env.geo.cell_rect(
+        0,
+        0,
+        crate::sheet_layout::GRID_COLUMNS,
+        crate::sheet_layout::GRID_ROWS,
+    );
+    let mut c = run.canvas(&[area]);
     c.open_group("Sect");
     let unit = if full {
         Unit::HeaderFull

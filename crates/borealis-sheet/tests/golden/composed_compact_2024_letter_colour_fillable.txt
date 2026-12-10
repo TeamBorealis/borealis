@@ -1,0 +1,95 @@
+pages: 2
+page 1
+  roles: Artifact=114 H1=1 H2=8 Lbl=32 P=105 TH=6
+  text-ops: 380
+  colours (9): 0.122 0.153 0.169 RG; 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 RG; 0.306 0.345 0.365 rg; 0.702 0.502 0.000 RG; 0.702 0.502 0.000 rg; 0.812 0.788 0.737 RG; 1.000 1.000 1.000 rg
+  fields (63):
+    ac.note
+    ac.shield
+    char.size
+    death.failure.1
+    death.failure.2
+    death.failure.3
+    death.success.1
+    death.success.2
+    death.success.3
+    defenses
+    hd.d6.spent.1
+    hd.d6.spent.2
+    hd.d6.spent.3
+    hd.d6.spent.4
+    hd.d6.spent.5
+    hp.current
+    hp.temp
+    insp.heroic
+    save.cha.prof
+    save.con.prof
+    save.dex.prof
+    save.int.prof
+    save.str.prof
+    save.wis.prof
+    senses
+    skill.acrobatics.exp
+    skill.acrobatics.prof
+    skill.animal_handling.exp
+    skill.animal_handling.prof
+    skill.arcana.exp
+    skill.arcana.prof
+    skill.athletics.exp
+    skill.athletics.prof
+    skill.deception.exp
+    skill.deception.prof
+    skill.history.exp
+    skill.history.prof
+    skill.insight.exp
+    skill.insight.prof
+    skill.intimidation.exp
+    skill.intimidation.prof
+    skill.investigation.exp
+    skill.investigation.prof
+    skill.medicine.exp
+    skill.medicine.prof
+    skill.nature.exp
+    skill.nature.prof
+    skill.perception.exp
+    skill.perception.prof
+    skill.performance.exp
+    skill.performance.prof
+    skill.persuasion.exp
+    skill.persuasion.prof
+    skill.religion.exp
+    skill.religion.prof
+    skill.sleight_of_hand.exp
+    skill.sleight_of_hand.prof
+    skill.stealth.exp
+    skill.stealth.prof
+    skill.survival.exp
+    skill.survival.prof
+    use.1.box.1
+    use.2.box.1
+page 2
+  roles: Artifact=57 H1=1 H2=11 Lbl=20 P=53
+  text-ops: 200
+  colours (7): 0.122 0.153 0.169 RG; 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 rg; 0.702 0.502 0.000 rg; 0.812 0.788 0.737 RG; 0.812 0.788 0.737 rg
+  fields (20):
+    armor.heavy
+    armor.light
+    armor.medium
+    armor.shields
+    prof.armor
+    spell.1.slot.1.used.1
+    spell.1.slot.1.used.2
+    spell.1.slot.1.used.3
+    spell.1.slot.1.used.4
+    spell.1.slot.2.used.1
+    spell.1.slot.2.used.2
+    spell.1.slot.2.used.3
+    spell.1.slot.3.used.1
+    spell.1.slot.3.used.2
+    spell.2.ability
+    spell.2.attack
+    spell.2.dc
+    spell.2.mod
+    spell.2.prepared
+    story.additional_features@2
+document fields: 83

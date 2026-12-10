@@ -31,6 +31,7 @@ pub(super) fn compose_opts(o: &SheetOptions) -> ComposeOptions {
         lopts: layout_options(o),
         pages: o.pages,
         include_unprepared: o.include_non_prepared_spells,
+        art: None,
     }
 }
 

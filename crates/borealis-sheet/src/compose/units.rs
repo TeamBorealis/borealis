@@ -216,7 +216,10 @@ fn header_full(dx: &mut Dx, (x, y, w): (f32, f32, f32)) -> f32 {
     let c = &mut *dx.cx.c;
     let (ox, oy) = RIBBON_OUTSET;
     let oy = oy - (40.0 - HEADER_TOP);
-    c.artifact(|c| chrome::ribbon(c, ink, (x - ox, y - oy, w + 2.0 * ox)));
+    // A design draws its own band with the page art.
+    if dx.env.o.art.is_none() {
+        c.artifact(|c| chrome::ribbon(c, ink, (x - ox, y - oy, w + 2.0 * ox)));
+    }
     let g = Grid {
         w: w + 2.0 * MARGIN_X,
         h: page_h,

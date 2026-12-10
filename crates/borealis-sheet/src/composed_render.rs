@@ -2,7 +2,10 @@
 //! layout, and the report of what became of each block. Additive to the fixed-page renderer
 //! ([`crate::render_pdf_with`]), which stays as it is.
 
-use crate::compose::{self, place_pictures, BlockReport, ComposeOptions, Composed, PageKind};
+use crate::compose::{
+    self, place_pictures, ArtLook, BlockReport, ComposeOptions, Composed, PageKind,
+};
+use crate::design::{resolve_design, DesignChoice, DEFAULT_ART_AMOUNT, MAX_ART_AMOUNT};
 use crate::image::decode_portrait;
 use crate::layout::{self, Grid};
 use crate::sheet_layout::Layout;
@@ -11,17 +14,21 @@ use crate::{card_model, SheetContent, SheetError, SheetOptions};
 use borealis_character::Character;
 use borealis_engine::CharacterSnapshot;
 
-/// How a character's sheet looks (spec §9). Until the design track lands only the art amount
-/// is carried; the composer draws today's chrome (the general design at the default amount).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How a character's sheet looks (spec §9): its design and how much art it prints.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SheetLook {
-    /// Art amount, 0-100 (app default 45).
+    /// The design (`details.sheetDesign`).
+    pub design: DesignChoice,
+    /// Art amount, 0-100 (app default [`DEFAULT_ART_AMOUNT`]).
     pub art_amount: u8,
 }
 
 impl Default for SheetLook {
     fn default() -> Self {
-        SheetLook { art_amount: 45 }
+        SheetLook {
+            design: DesignChoice::General,
+            art_amount: DEFAULT_ART_AMOUNT,
+        }
     }
 }
 
@@ -37,11 +44,20 @@ pub struct ComposedReport {
     pub page_count: usize,
 }
 
-fn options_for(options: &SheetOptions) -> ComposeOptions {
+fn options_for(
+    options: &SheetOptions,
+    snapshot: &CharacterSnapshot,
+    look: &SheetLook,
+) -> ComposeOptions {
+    let design = resolve_design(&look.design, &snapshot.classes).design;
     ComposeOptions {
         lopts: layout_options(options),
         pages: options.pages,
         include_unprepared: options.include_non_prepared_spells,
+        art: Some(ArtLook {
+            design,
+            amount: look.art_amount.min(MAX_ART_AMOUNT),
+        }),
     }
 }
 
@@ -52,6 +68,7 @@ fn build(
     options: &SheetOptions,
     content: &SheetContent,
     layout: &Layout,
+    look: &SheetLook,
 ) -> Result<
     (
         Composed,
@@ -61,7 +78,7 @@ fn build(
     SheetError,
 > {
     let data = data_with_companion(character, snapshot, options, content);
-    let o = options_for(options);
+    let o = options_for(options, snapshot, look);
     let mut composed = compose::compose(&data, layout, &o);
     let decode = |p| portrait_bytes(p).and_then(|(m, b)| decode_portrait(m, b));
     let images = place_pictures(
@@ -93,8 +110,7 @@ pub fn render_pdf_composed(
     layout: &Layout,
     look: &SheetLook,
 ) -> Result<Vec<u8>, SheetError> {
-    let _ = look;
-    let (composed, images, data) = build(character, snapshot, options, content, layout)?;
+    let (composed, images, data) = build(character, snapshot, options, content, layout, look)?;
     Ok(layout::write(
         composed.pages,
         images,
@@ -115,8 +131,7 @@ pub fn compose_report(
     layout: &Layout,
     look: &SheetLook,
 ) -> Result<ComposedReport, SheetError> {
-    let _ = look;
-    let (composed, _, _) = build(character, snapshot, options, content, layout)?;
+    let (composed, _, _) = build(character, snapshot, options, content, layout, look)?;
     Ok(ComposedReport {
         page_count: composed.pages.len(),
         blocks: composed.blocks,

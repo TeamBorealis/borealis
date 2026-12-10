@@ -1,0 +1,11 @@
+pages: 1
+page 1
+  roles: Artifact=7 Lbl=4 P=14
+  text-ops: 35
+  colours (3): 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 rg
+  fields (4):
+    char.alignment
+    char.lineage
+    char.player
+    char.subclass
+document fields: 4
