@@ -118,6 +118,11 @@ jobs:
         shell: bash
         run: for d in target/debug/build/llama-cpp-sys-2-*/out/bin; do if [ -d "$d" ]; then cygpath -w "$(cd "$d" && pwd)" >> "$GITHUB_PATH"; fi; done
       - run: cargo test --workspace --no-fail-fast
+      # #87 (sheet layout editor, §20): relayout of a 4-page layout within 150 ms, timed in a release build
+      # (the test is #[ignore]d in debug runs).
+      - name: Sheet relayout timing (release, Linux only)
+        if: runner.os == 'Linux'
+        run: cargo test -p borealis-sheet --release --test perf_compose -- --ignored --nocapture
       # llama.cpp's core libraries use only the SSE2 baseline on x86_64 (no AVX code that crashes older CPUs, S3.3),
       # and each CPU backend module stays within its x86 level (B-49).
       - name: llama.cpp x86 levels (Linux only)
