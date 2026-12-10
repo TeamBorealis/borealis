@@ -247,13 +247,16 @@ fn a_feat_waits_for_the_first_feat_slot_with_the_srd_picks_around_it() {
     assert!(app.state.homebrew_trial_end(t).is_ok());
 }
 
+/// An Origin feat goes in the first choice that offers it: the 2024 Fighter's level 4 feat choice, which takes a
+/// General or an Origin feat (the Ability Score Improvement text, GitHub #97). The test Human has no Origin feat
+/// choice of its own and the Soldier's feat is fixed, so nothing offers it before level 4.
 #[test]
-fn an_origin_feat_is_taken_at_level_1_and_its_numbers_are_marked() {
+fn an_origin_feat_is_taken_in_the_first_feat_choice_and_its_numbers_are_marked() {
     let app = App::new();
     let pack = app.pack(Ruleset::Dnd2024);
     let draft = app.copy(&pack, "ID_2024_FEAT_ALERT");
     let view = app.start(&draft, HomebrewTrialSetup::default());
-    assert_eq!(level(&view), 1, "{:?}", messages(&view));
+    assert_eq!(level(&view), 4, "{:?}", messages(&view));
     assert!(feature_names(&view.snapshot)
         .iter()
         .any(|n| n == "Alert (copy)"));
@@ -267,12 +270,13 @@ fn an_origin_feat_is_taken_at_level_1_and_its_numbers_are_marked() {
         .changed
         .iter()
         .any(|c| c == "play.features:Alert (copy)"));
-    // nothing offers it at level 1 (the 2024 Human has no origin feat choice here): it is a test grant
-    assert!(!view
+    let slot = view
         .snapshot
         .slots
         .iter()
-        .any(|s| s.chosen.as_ref().is_some_and(|c| c.name == "Alert (copy)")));
+        .find(|s| s.chosen.as_ref().is_some_and(|c| c.name == "Alert (copy)"))
+        .expect("the level 4 feat choice holds the draft");
+    assert_eq!(slot.title, "Ability Score Improvement (Fighter 4)");
 }
 
 #[test]

@@ -645,13 +645,13 @@ fn slots_are_placed_on_the_right_tabs_and_a_sole_candidate_is_left_to_the_user()
     assert!(reason.contains("Strength 13"), "{reason}");
 }
 
-/// engine-optional-sole-option SO-2/SO-3/SO-4: a slot's `default` is chosen when the slot first
-/// appears (the 2024 Fighter's level 4 feat defaults to Ability Score Improvement). While it is
-/// the only qualifying feat (all scores 8) the slot is locked and cannot be cleared; once
-/// Strength 15 lets other feats qualify it unlocks and keeps its choice; a cleared default is
-/// not re-applied by later commands.
+/// engine-optional-sole-option SO-2/SO-4: a slot's `default` is chosen when the slot first
+/// appears (the 2024 Fighter's level 4 feat defaults to Ability Score Improvement), and a cleared
+/// default is not re-applied by later commands. With every score 8 the slot still offers more
+/// than the ASI feat (the Origin feats qualify, GitHub #97), so it stays open; locking a chosen
+/// default that is the sole option (SO-3) is covered by the engine's synthetic tests.
 #[test]
-fn a_default_is_chosen_when_its_slot_appears_and_locks_while_it_is_the_sole_option() {
+fn a_default_is_chosen_when_its_slot_appears_and_a_cleared_one_stays_cleared() {
     const FEAT_SLOT: &str = "Ability Score Improvement (Fighter 4)";
     const ASI: &str = "ID_2024_FEAT_ABILITY_SCORE_IMPROVEMENT";
     let (_dir, app) = app();
@@ -675,28 +675,20 @@ fn a_default_is_chosen_when_its_slot_appears_and_locks_while_it_is_the_sole_opti
     let feat = s.slots.iter().find(|x| x.title == FEAT_SLOT).expect("feat");
     assert_eq!(feat.chosen.as_ref().map(|c| c.id.as_str()), Some(ASI));
     let feat_id = feat.id.clone();
-    let offered = |app: &AppState| {
-        app.get_slot_options(&id, &feat_id, None, Some(200), None)
-            .expect("options")
-            .items
-            .into_iter()
-            .filter(|o| o.base.disabled_reason.is_none())
-            .count()
-    };
-    assert_eq!(offered(&app), 1, "only ASI qualifies with 8s");
+    let offered: Vec<String> = app
+        .get_slot_options(&id, &feat_id, None, Some(200), None)
+        .expect("options")
+        .items
+        .into_iter()
+        .filter(|o| o.base.disabled_reason.is_none())
+        .map(|o| o.base.summary.id)
+        .collect();
+    assert!(offered.iter().any(|o| o == ASI), "{offered:?}");
     assert!(
-        feat.locked,
-        "a chosen default that is the sole option is locked"
+        offered.iter().any(|o| o == "ID_2024_FEAT_ALERT"),
+        "an Origin feat qualifies with 8s: {offered:?}"
     );
-    assert_eq!(
-        code(app.clear_selection(&id, &feat_id)),
-        ErrorCode::InvalidArgument
-    );
-    let s = app.set_base_score(&id, "str", 15).expect("str 15");
-    assert!(offered(&app) > 1);
-    let feat = s.slots.iter().find(|x| x.id == feat_id).expect("feat");
-    assert!(!feat.locked, "a grown list unlocks the slot");
-    assert_eq!(feat.chosen.as_ref().map(|c| c.id.as_str()), Some(ASI));
+    assert!(!feat.locked, "more than one option: the choice stays open");
     app.clear_selection(&id, &feat_id).expect("clear");
     let s = app.level_up(&id, "main").expect("level 5");
     let feat = s.slots.iter().find(|x| x.id == feat_id).expect("feat");

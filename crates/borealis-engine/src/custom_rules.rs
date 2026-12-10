@@ -140,6 +140,25 @@ fn marked(kind: &str) -> borealis_content::extra::Extra {
     e
 }
 
+/// The supports of a feat slot of `category`. The 2024 Ability Score Improvement and Epic Boon
+/// features give "the ... feat or another feat of your choice for which you qualify" (GitHub
+/// #97): a General slot also offers Origin feats, which have no prerequisite, and an Epic Boon
+/// slot General and Origin feats. Each feat's own prerequisites still apply. Fighting Style feats
+/// need the Fighting Style feature, which their content does not test, so they keep their own
+/// slots.
+fn feat_supports(category: &str) -> String {
+    let also: &[&str] = match category {
+        "General" => &["Origin"],
+        "Epic Boon" => &["General", "Origin"],
+        _ => &[],
+    };
+    std::iter::once(category)
+        .chain(also.iter().copied())
+        .map(|c| format!("{c} Feat"))
+        .collect::<Vec<_>>()
+        .join("||")
+}
+
 fn feat_slot(c: &CustomRule) -> SelectRule {
     let category = str_field(c, "category").unwrap_or_else(|| "General".into());
     let mut extra = marked("feat");
@@ -157,7 +176,7 @@ fn feat_slot(c: &CustomRule) -> SelectRule {
         name: str_field(c, "name").unwrap_or_else(|| format!("{category} Feat")),
         level: level_field(c),
         requirements: str_field(c, "requirements"),
-        supports: Some(format!("{category} Feat")),
+        supports: Some(feat_supports(&category)),
         default_id: str_field(c, "default"),
         extra,
         ..SelectRule::default()
@@ -798,12 +817,30 @@ mod tests {
     fn select_feat_defaults_and_distinct_only_when_true() {
         let bare = feat_slot(&custom(json!({"kind": "select_feat"})));
         assert_eq!(bare.name, "General Feat");
-        assert_eq!(bare.supports.as_deref(), Some("General Feat"));
+        assert_eq!(bare.supports.as_deref(), Some("General Feat||Origin Feat"));
         assert_eq!((bare.level, bare.requirements.as_deref()), (None, None));
         assert_eq!(attr(&bare.extra, X_DISTINCT), None);
         assert_eq!(attr(&bare.extra, X_ALTERNATIVES), None);
         let off = feat_slot(&custom(json!({"kind": "select_feat", "distinct": false})));
         assert_eq!(attr(&off.extra, X_DISTINCT), None);
+    }
+
+    #[test]
+    fn general_and_epic_boon_slots_also_offer_the_feats_one_qualifies_for() {
+        let supports = |category: &str| {
+            feat_slot(&custom(
+                json!({"kind": "select_feat", "category": category}),
+            ))
+            .supports
+            .unwrap_or_default()
+        };
+        assert_eq!(supports("General"), "General Feat||Origin Feat");
+        assert_eq!(
+            supports("Epic Boon"),
+            "Epic Boon Feat||General Feat||Origin Feat"
+        );
+        assert_eq!(supports("Origin"), "Origin Feat");
+        assert_eq!(supports("Fighting Style"), "Fighting Style Feat");
     }
 
     #[test]

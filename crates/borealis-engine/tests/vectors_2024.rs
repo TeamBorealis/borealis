@@ -424,13 +424,17 @@ fn v3_level19_epic_boon_exceeds_twenty() {
         )
         .expect("Epic Boon slot at 19");
     let offered: Vec<&str> = boon_slot.options.iter().map(|o| o.id.as_str()).collect();
+    let boons = offered
+        .iter()
+        .filter(|id| id.contains("FEAT_BOON_OF"))
+        .count();
     assert_eq!(
-        offered.len(),
-        6,
+        boons, 6,
         "seven boons minus Boon of Spell Recall (no Spellcasting): {offered:?}"
     );
     assert!(!offered.contains(&"ID_2024_FEAT_BOON_OF_SPELL_RECALL"));
-    assert!(!offered.contains(&ASI_FEAT));
+    // "an Epic Boon feat or another feat of your choice for which you qualify" (GitHub #97)
+    assert!(offered.contains(&ASI_FEAT));
     h.pick(
         "ID_2024_CLASS_FEATURE_FIGHTER_EPIC_BOON",
         "Epic Boon (Fighter)",
@@ -651,7 +655,8 @@ fn asi_levels_match_the_emitted_feat_slots() {
                     continue;
                 }
                 let level = u64::from(s.level.unwrap_or(1));
-                match s.supports.as_deref() {
+                // the first tag is the slot's category (GitHub #97 adds the others it offers)
+                match s.supports.as_deref().and_then(|x| x.split("||").next()) {
                     Some("General Feat") => general.push(level),
                     Some("Epic Boon Feat") => boon.push(level),
                     _ => {}

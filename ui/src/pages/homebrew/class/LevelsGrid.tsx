@@ -220,7 +220,7 @@ function GeneratedFeatures({ editing }: { editing: ChildEditing }) {
         <div className="mg-f hb-field hb-wide" data-field="asiLevels">
           <label>Ability score improvements at levels</label>
           <NumbersControl label="Ability score improvements at levels" value={asiLevels} min={1} max={20} onChange={(v) => setAsi((v ?? []) as number[])} />
-          <p className="hb-field-help">{newer ? "A choice of a General feat (the Ability Score Improvement feat suggested) at each level." : "An ability score improvement or a feat at each level."}</p>
+          <p className="hb-field-help">{newer ? "A choice of a General or Origin feat (the Ability Score Improvement feat suggested) at each level." : "An ability score improvement or a feat at each level."}</p>
         </div>
         <div className="mg-f hb-field" data-field="subclassLevel">
           <label htmlFor="hb-subclass-level">Subclass choice at level</label>
