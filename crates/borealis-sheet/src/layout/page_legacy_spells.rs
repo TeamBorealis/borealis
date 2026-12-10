@@ -130,20 +130,42 @@ fn page(
     let mut c = Canvas::new(Palette::new(opts.ink), opts.compact, g.w - MARGIN_X);
     chrome::furniture(&mut c, g, opts);
     chrome::header(&mut c, g, data);
-    let w = g.content_w();
-    let y = c.heading(
-        MARGIN_X,
-        g.body_top,
-        w,
-        "Spellcasting (basic)",
-        Some(&caster.class),
-    ) + HEADING_GAP;
-    strip(&mut c, MARGIN_X, y, w, caster);
-    let y = columns_top(g, c.k);
-    let p = plan(caster, include_unprepared, columns_avail(g, opts.compact));
+    let area = (MARGIN_X, g.body_top, g.content_w(), g.body_bottom);
+    caster_block(&mut c, area, (n, caster), include_unprepared);
+    PdfPage {
+        ops: c.ops,
+        struct_parents: None,
+    }
+}
+
+/// Room the basic layout of `caster` needs to print every spell: heading, strip, note and the
+/// columns at the smallest row height.
+pub(crate) fn caster_fits(
+    c: &Canvas,
+    caster: &CasterData,
+    include_unprepared: bool,
+    h: f32,
+) -> bool {
+    let cols = h - (HEADING_H * c.k + HEADING_GAP + STRIP_H * c.k + STRIP_GAP) - NOTE_H;
+    cols > 0.0 && plan(caster, include_unprepared, cols).dropped == 0
+}
+
+/// One caster's basic spellcasting: the "Spellcasting (basic)" heading, the casting strip and
+/// three columns of fixed rows filling `(x, top, w)` down to `bottom` (the basic page's body;
+/// a sheet layout's "Basic fixed rows" block).
+pub(crate) fn caster_block(
+    c: &mut Canvas,
+    (x, top, w, bottom): (f32, f32, f32, f32),
+    (n, caster): (usize, &CasterData),
+    include_unprepared: bool,
+) {
+    let y = c.heading(x, top, w, "Spellcasting (basic)", Some(&caster.class)) + HEADING_GAP;
+    strip(c, x, y, w, caster);
+    let y = top + HEADING_H * c.k + HEADING_GAP + STRIP_H * c.k + STRIP_GAP;
+    let p = plan(caster, include_unprepared, bottom - NOTE_H - y);
     let colw = (w - 2.0 * COL_GAP) / 3.0;
     for (ci, levels) in p.columns.iter().enumerate() {
-        let x = MARGIN_X + ci as f32 * (colw + COL_GAP);
+        let cx = x + ci as f32 * (colw + COL_GAP);
         let mut cy = y;
         for (li, &seg) in levels.iter().enumerate() {
             if li > 0 {
@@ -152,11 +174,11 @@ fn page(
             let level = seg.level;
             let slots =
                 (level > 0 && !caster.slots_pooled && !seg.cont).then(|| caster.level_slots(level));
-            level_header(&mut c, (x, cy, colw), seg, slots);
+            level_header(c, (cx, cy, colw), seg, slots);
             cy += LEVEL_H;
             for i in seg.first..seg.first + seg.count {
                 let row = p.by[level].get(i).copied();
-                spell_row(&mut c, (x, cy, colw, p.row_h), (n, level, i + 1), row);
+                spell_row(c, (cx, cy, colw, p.row_h), (n, level, i + 1), row);
                 cy += p.row_h;
             }
         }
@@ -164,11 +186,7 @@ fn page(
     let note = dropped_note(p.dropped);
     if !note.is_empty() {
         let t = Txt::new(6.6, Style::SansItalic, c.pal.ink).align(Align::End);
-        c.put(g.w - MARGIN_X, g.body_bottom - 2.0, &t, &note);
-    }
-    PdfPage {
-        ops: c.ops,
-        struct_parents: None,
+        c.put(x + w, bottom - 2.0, &t, &note);
     }
 }
 

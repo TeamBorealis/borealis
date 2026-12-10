@@ -35,6 +35,13 @@ const RIBBON_OUTSET: (f32, f32) = (18.0, 16.0);
 /// Image index placeholders, replaced by real images once a page is finished.
 pub(crate) const PORTRAIT_SLOT: usize = usize::MAX;
 pub(crate) const COMPANION_SLOT: usize = usize::MAX - 1;
+/// Tallest basic spell block: a page body.
+const BASIC_MAX_H: f32 = 700.0;
+/// A column this tall is a page's (a continuation page, a full-page block): the basic rows are
+/// drawn there even when some spells do not fit, as on the basic page.
+const BASIC_PAGE_H: f32 = 450.0;
+/// Space under the companion's portrait frame (today's companion page).
+const COMPANION_PORTRAIT_GAP: f32 = 6.0;
 /// Row height of composed skill, save and passive lists.
 const LIST_ROW: f32 = 11.0;
 /// Height of a mini ability card (row and grid arrangements).
@@ -77,6 +84,11 @@ pub(crate) enum Unit {
     /// One line of feature names and how many names it holds.
     NameLine(String, usize),
     Portrait(bool),
+    /// A custom title over a kind that draws its own headings, or none (spec §7: every block can
+    /// be renamed).
+    Title(String),
+    /// The companion's portrait frame at the head of its stat block (today's companion page).
+    CompanionPortrait,
     /// The appearance fields beside the portrait frame (the picture goes in the frame).
     Appearance(AppKind),
     CompanionScores,
@@ -98,6 +110,9 @@ pub(crate) enum Unit {
         level: u32,
     },
     SpellEmpty(usize),
+    /// One caster (0-based) in the basic fixed rows (the basic spell page's layout): it takes
+    /// the rest of its column.
+    SpellBasic(usize),
     /// A caster's cast strip, slot tracker and pact slots (the slots block).
     Slots(usize),
     /// A short list of spell names of one level (the by-level arrangement).
@@ -123,6 +138,7 @@ impl Unit {
                 | Unit::SpellContHead(_)
                 | Unit::SpellLevel { .. }
                 | Unit::NamesHead(_)
+                | Unit::Title(_)
         )
     }
 
@@ -148,6 +164,7 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         }
         Unit::Attunement => return features_gear::attunement(&mut dx.cx, (x, y, w)) - y,
         Unit::Appearance(kind) => return appearance(dx, *kind, (x, y, w)),
+        Unit::SpellBasic(i) => return spell_basic(dx, *i, (x, y, w), avail),
         Unit::Coins => {
             let below = features_gear::coins(&mut dx.cx, (x, y, w));
             return features_gear::carry(&mut dx.cx, (x, below, w)) - y;
@@ -202,10 +219,60 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
             c.put(x, y + 6.0, &t.within(w), text);
             c.s(9.4)
         }
-        Unit::Portrait(companion) => portrait(c, (x, y, w), avail, *companion),
+        Unit::Portrait(companion) => {
+            let h = avail.min(PORTRAIT_H.max(w * 1.3)).max(20.0);
+            portrait(c, (x, y, w, h), *companion)
+        }
+        Unit::Title(t) => c.heading(x, y, w, t, None) - y,
+        Unit::CompanionPortrait => {
+            let h = avail.clamp(20.0, PORTRAIT_H);
+            portrait(c, (x, y, w.min(PORTRAIT_W), h), true) + COMPANION_PORTRAIT_GAP
+        }
         Unit::CompanionScores => companion_scores(c, d, (x, y, w), look),
         _ => 0.0,
     }
+}
+
+/// One caster's basic fixed rows, filling the rest of the column (at most a page body). Rows
+/// that cannot hold every spell there are drawn at the height that does, so the caster moves on
+/// to the next block or the continuation page; in a column of a page's height they are drawn
+/// anyway and say how many spells are not shown, as on the basic page.
+fn spell_basic(dx: &mut Dx, i: usize, (x, y, w): (f32, f32, f32), avail: f32) -> f32 {
+    use crate::layout::page_legacy_spells::{caster_block, caster_fits};
+    let env = dx.env;
+    let Some(caster) = env.d.spellcasting.casters.get(i) else {
+        return 0.0;
+    };
+    let include = env.o.include_unprepared;
+    let c = &mut *dx.cx.c;
+    let room = avail.min(BASIC_MAX_H);
+    let h = if caster_fits(c, caster, include, room) || room >= BASIC_PAGE_H {
+        room
+    } else {
+        // The smallest height that holds every spell (the fit is monotone in the height).
+        let (mut lo, mut hi) = (room, BASIC_MAX_H);
+        if !caster_fits(c, caster, include, hi) {
+            lo = hi;
+        }
+        while hi - lo > 1.0 {
+            let mid = (lo + hi) / 2.0;
+            if caster_fits(c, caster, include, mid) {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        hi
+    };
+    caster_block(c, (x, y, w, y + h), (i + 1, caster), include);
+    h
+}
+
+/// The ribbon (header band) box of a full header drawn at `(x, y, w)`: today's ribbon outset.
+pub(crate) fn ribbon_box((x, y, w): (f32, f32, f32)) -> (f32, f32, f32) {
+    let (ox, oy) = RIBBON_OUTSET;
+    let oy = oy - (40.0 - HEADER_TOP);
+    (x - ox, y - oy, w + 2.0 * ox)
 }
 
 /// Today's full header (name, identity line, meta cells, divider) moved into `(x, y, w)`, over
@@ -214,11 +281,9 @@ fn header_full(dx: &mut Dx, (x, y, w): (f32, f32, f32)) -> f32 {
     let ink = dx.env.o.lopts.ink;
     let page_h = dx.env.o.lopts.paper.points().1;
     let c = &mut *dx.cx.c;
-    let (ox, oy) = RIBBON_OUTSET;
-    let oy = oy - (40.0 - HEADER_TOP);
-    // A design draws its own band with the page art.
+    // A design draws its own band with the page art (see `ribbon_box`).
     if dx.env.o.art.is_none() {
-        c.artifact(|c| chrome::ribbon(c, ink, (x - ox, y - oy, w + 2.0 * ox)));
+        c.artifact(|c| chrome::ribbon(c, ink, ribbon_box((x, y, w))));
     }
     let g = Grid {
         w: w + 2.0 * MARGIN_X,
@@ -482,8 +547,7 @@ fn summary_equipment(
 
 /// The portrait box: contained in the block, never cropped (the picture goes in once the page
 /// is finished).
-fn portrait(c: &mut Canvas, (x, y, w): (f32, f32, f32), avail: f32, companion: bool) -> f32 {
-    let h = avail.min(PORTRAIT_H.max(w * 1.3)).max(20.0);
+fn portrait(c: &mut Canvas, (x, y, w, h): (f32, f32, f32, f32), companion: bool) -> f32 {
     c.artifact(|c| c.card((x, y, w, h), 3.0, None));
     let alt = if companion {
         "Companion portrait"

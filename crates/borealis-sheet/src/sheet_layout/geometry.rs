@@ -16,7 +16,7 @@ const GRID_RIGHT: (f32, f32) = (570.0, 553.0);
 const GRID_BOTTOM: (f32, f32) = (736.0, 794.0);
 
 /// A rectangle in page points.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub struct RectPt {
     /// Start edge.
     pub x: f32,

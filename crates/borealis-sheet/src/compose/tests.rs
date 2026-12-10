@@ -31,6 +31,7 @@ pub(super) fn compose_opts(o: &SheetOptions) -> ComposeOptions {
         lopts: layout_options(o),
         pages: o.pages,
         include_unprepared: o.include_non_prepared_spells,
+        legacy_spellcasting: o.legacy_spellcasting,
         art: None,
     }
 }
@@ -406,7 +407,7 @@ pub(super) fn block(
     }
 }
 
-fn page(id: &str, role: PageRole, print: PrintRule, blocks: Vec<Block>) -> LayoutPage {
+pub(super) fn page(id: &str, role: PageRole, print: PrintRule, blocks: Vec<Block>) -> LayoutPage {
     LayoutPage {
         id: id.to_string(),
         role,
@@ -417,19 +418,19 @@ fn page(id: &str, role: PageRole, print: PrintRule, blocks: Vec<Block>) -> Layou
     }
 }
 
-fn header(page: &str) -> Block {
+pub(super) fn header(page: &str) -> Block {
     block(format!("{page}-header"), "header", "slim", (0, 0, 12, 3))
 }
 
 /// A layout of `pages` (the blank layout's settings).
-fn layout_of(pages: Vec<LayoutPage>) -> Layout {
+pub(super) fn layout_of(pages: Vec<LayoutPage>) -> Layout {
     let mut l = builtin_for("builtin:blank", LayoutEdition::Any).expect("blank");
     l.id = "test:layout".to_string();
     l.pages = pages;
     l
 }
 
-fn texts(pages: &[PdfPage]) -> Vec<String> {
+pub(super) fn texts(pages: &[PdfPage]) -> Vec<String> {
     pages
         .iter()
         .flat_map(|p| &p.ops)
@@ -440,11 +441,11 @@ fn texts(pages: &[PdfPage]) -> Vec<String> {
         .collect()
 }
 
-fn report<'a>(c: &'a Composed, id: &str) -> &'a BlockReport {
+pub(super) fn report<'a>(c: &'a Composed, id: &str) -> &'a BlockReport {
     c.blocks.iter().find(|b| b.block_id == id).expect("report")
 }
 
-fn compose_with(d: &SheetData, l: &Layout) -> Composed {
+pub(super) fn compose_with(d: &SheetData, l: &Layout) -> Composed {
     compose(d, l, &compose_opts(&options()))
 }
 

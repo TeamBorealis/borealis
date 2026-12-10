@@ -189,7 +189,7 @@ impl Face {
 
 /// Faces tried in order for a style: the Latin/Cyrillic/Greek face, its sans counterpart (serif
 /// styles only), then Hebrew and Arabic. System CJK faces come after the chain (see [`glyph`]).
-fn chain(style: Style) -> &'static [Face] {
+pub(crate) fn chain(style: Style) -> &'static [Face] {
     match style {
         Style::Sans => &[Face::Sans, Face::Hebrew, Face::Arabic],
         Style::SansBold => &[Face::SansBold, Face::HebrewBold, Face::ArabicBold],

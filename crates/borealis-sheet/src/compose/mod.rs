@@ -13,16 +13,22 @@ mod fit;
 mod geom;
 mod items;
 pub(crate) mod labels;
+pub(crate) mod look;
 mod page;
 pub(crate) mod plan;
 mod pour;
+pub(crate) mod swap;
 mod units;
 mod units_rows;
 
 #[cfg(test)]
+mod swap_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_props;
+#[cfg(test)]
+mod tests_seams;
 
 use crate::image::PdfImage;
 use crate::layout::LayoutOptions;
@@ -38,6 +44,8 @@ pub(crate) struct ComposeOptions {
     pub lopts: LayoutOptions,
     pub pages: PageSelection,
     pub include_unprepared: bool,
+    /// Spell lists in the full arrangement print the basic fixed rows (the legacy page).
+    pub legacy_spellcasting: bool,
     /// The design art to draw; `None` draws today's chrome (frame, corners, header ribbon).
     pub art: Option<ArtLook>,
 }
@@ -47,6 +55,31 @@ pub(crate) struct ComposeOptions {
 pub(crate) struct ArtLook {
     pub design: crate::design::ResolvedDesign,
     pub amount: u8,
+    /// A Classic-style layout: no design art at all, pure black on white (§9.10).
+    pub classic: bool,
+}
+
+impl ArtLook {
+    /// How finished pages are restyled.
+    pub(crate) fn look(&self, ink: bool) -> look::Look<'_> {
+        if self.classic {
+            look::Look::Classic
+        } else {
+            look::Look::Design {
+                d: &self.design,
+                amount: self.amount,
+                ink,
+            }
+        }
+    }
+
+    pub(crate) fn new(design: crate::design::ResolvedDesign, amount: u8, classic: bool) -> ArtLook {
+        ArtLook {
+            design,
+            amount,
+            classic,
+        }
+    }
 }
 
 /// Everything the composer reads.
@@ -60,13 +93,16 @@ pub(crate) struct Env<'a> {
 }
 
 /// What became of one placed block (spec §11.2, build contract).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BlockReport {
     /// Printed page number (1-based) of the block's designed page.
     pub page: usize,
     /// Id of the designed page.
     pub page_id: String,
     pub block_id: String,
+    /// The block's name as the editor shows it: its title, else its kind's name.
+    pub name: String,
     pub rect: RectPt,
     pub arrangement: String,
     /// Text size the block printed at, in points.
@@ -83,12 +119,15 @@ pub struct BlockReport {
 }
 
 /// What a printed page is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "type", content = "index", rename_all = "camelCase")]
 pub enum PageKind {
     /// Designed page `i` of the layout's printed pages.
     Designed(usize),
     /// A continuation page after designed page `i`.
     Continuation(usize),
+    /// A page of generated cards (after the layout's pages; previews only).
+    Cards,
 }
 
 /// A composed sheet, before cards, footers and serialisation.
@@ -134,7 +173,7 @@ pub(crate) fn compose(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Com
         pages,
         kinds: second.kinds,
         blocks: second.reports,
-        not_on_sheet: not_on_sheet(layout),
+        not_on_sheet: not_on_sheet(d, layout),
     }
 }
 
@@ -182,20 +221,42 @@ fn separate_mirrors(pages: &mut [PdfPage]) {
     }
 }
 
-/// Names of the core kinds no page of `layout` places.
-fn not_on_sheet(layout: &Layout) -> Vec<String> {
+/// Names of the core kinds with content for this character that no block of `layout` shows:
+/// no block of the kind, and no block whose arrangement covers it (skills nested in the
+/// abilities, slots in a spell table) (spec §11.3).
+fn not_on_sheet(d: &SheetData, layout: &Layout) -> Vec<String> {
+    let blocks: Vec<&crate::sheet_layout::Block> =
+        layout.pages.iter().flat_map(|p| &p.blocks).collect();
+    let placed = |kind: &str, arrangement: Option<&str>| {
+        blocks.iter().any(|b| {
+            b.kind == kind && arrangement.is_none_or(|a| b.effective_arrangement() == Some(a))
+        })
+    };
+    let spell_table = blocks
+        .iter()
+        .any(|b| b.kind == "spells" && b.effective_arrangement().is_some_and(|a| a != "by-level"));
     CATALOGUE
         .iter()
-        .filter(|k| k.core)
-        .filter(|k| {
-            !layout
-                .pages
-                .iter()
-                .flat_map(|p| &p.blocks)
-                .any(|b| b.kind == k.id)
+        .filter(|k| k.core && kind_has_content(d, k.id))
+        .filter(|k| !placed(k.id, None))
+        .filter(|k| match k.id {
+            "skills" => !placed("abilities", Some("nested")),
+            "slots" => !spell_table,
+            _ => true,
         })
         .map(|k| k.name.to_string())
         .collect()
+}
+
+/// Whether a core kind has anything to print for this character.
+fn kind_has_content(d: &SheetData, kind: &str) -> bool {
+    match kind {
+        "attacks" => !d.combat.attacks.is_empty(),
+        "features" => !d.features.is_empty(),
+        "spells" | "slots" => !d.spellcasting.casters.is_empty(),
+        "equipment" => !d.gear.items.is_empty(),
+        _ => true,
+    }
 }
 
 /// Inset of a picture inside its frame, in points.

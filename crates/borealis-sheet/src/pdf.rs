@@ -225,7 +225,7 @@ const RULE_SNAP_MAX_W: f32 = 0.6;
 /// rule is centred on a 150 dpi pixel centre (B-21 L5: at 150/300 dpi a 0.5 pt rule rasterised
 /// 1-2 / 2-3 px thick depending on its sub-pixel y, so evenly pitched rules looked doubled at
 /// random). Other lines are unchanged.
-fn snap_rule(h: f32, (top_a, top_b): (f32, f32), width: f32) -> (f32, f32) {
+pub(crate) fn snap_rule(h: f32, (top_a, top_b): (f32, f32), width: f32) -> (f32, f32) {
     if (top_a - top_b).abs() > f32::EPSILON || width > RULE_SNAP_MAX_W {
         return (h - top_a, h - top_b);
     }

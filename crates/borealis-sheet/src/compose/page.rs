@@ -9,7 +9,7 @@ use super::items::{self, Item, Scratch};
 use super::plan::{preview_target, BlockSpec, Plan, BODY_PT};
 use super::pour::{self, pour_columns};
 use super::units::{self, Unit};
-use super::{BlockReport, Env, Numbers, PageKind};
+use super::{look, ArtLook, BlockReport, Env, Numbers, PageKind};
 use crate::fonts::Style;
 use crate::layout::chrome;
 use crate::layout::grid::{Align, Canvas, Grid, Palette, Txt, COMPACT_K};
@@ -17,7 +17,10 @@ use crate::layout::page_features::features_flow::{Cx, DetailRef, MARK_H, MARK_SI
 use crate::layout::page_features::features_text::Ids;
 use crate::pdf::PdfPage;
 use crate::pdf_draw::{Paint, Path};
-use crate::sheet_layout::{BlockFit, Frame, RectPt, WhenEmpty, TEXT_WARN_PT};
+use crate::sheet_layout::{BlockFit, Frame, RectPt, WhenEmpty, GRID_COLUMNS, TEXT_WARN_PT};
+
+/// Rows of the full header at the top of the Borealis layouts (where the band sits today).
+const FULL_HEADER_ROWS: u32 = 5;
 use std::collections::VecDeque;
 
 /// Padding inside a drawn frame.
@@ -83,7 +86,9 @@ impl<'e> Run<'e> {
     /// A blank page canvas with the page art: the design's under layers, a veil behind each of
     /// `veils` (the blocks' boxes), then its over layers; today's frame and corners without a
     /// design.
-    pub fn canvas(&self, veils: &[RectPt]) -> Canvas {
+    /// `header`: the content box of the page's full header, which carries the header band (none:
+    /// the band stays at the page top, as today).
+    pub fn canvas(&self, veils: &[RectPt], header: Option<RectPt>) -> Canvas {
         let o = &self.env.o.lopts;
         let g = Grid::new(o.paper);
         let mut c = Canvas::new(Palette::new(o.ink), false, g.w);
@@ -91,7 +96,20 @@ impl<'e> Run<'e> {
             c.artifact(|c| chrome::frame_and_corners(c, &g, o));
             return c;
         };
-        let art = crate::design::page_art(o.paper, &look.design, look.amount, o.ink);
+        if look.classic {
+            return c;
+        }
+        // The band sits where today's sheet has it for a full header at the top of the grid,
+        // and moves with a header placed elsewhere.
+        let shift = header.map_or_else(crate::design::BandShift::default, |h| {
+            let top = self.env.geo.cell_rect(0, 0, GRID_COLUMNS, FULL_HEADER_ROWS);
+            crate::design::BandShift::between(
+                units::ribbon_box((top.x, top.y, top.w)),
+                units::ribbon_box((h.x, h.y, h.w)),
+            )
+        });
+        let art =
+            crate::design::page_art_at(o.paper, &look.design, look.amount, o.ink, Some(shift));
         c.ops.extend(art.under.iter().cloned());
         for r in veils {
             if let Some(op) = art.veil(r.x, r.y, r.w, r.h) {
@@ -104,8 +122,13 @@ impl<'e> Run<'e> {
 
     /// Finish a page.
     pub fn push(&mut self, c: Canvas, kind: PageKind) {
+        let ink = self.env.o.lopts.ink;
+        let ops = match &self.env.o.art {
+            None => c.ops,
+            Some(look) => look::finish(c.ops, look.look(ink), ink),
+        };
         self.pages.push(PdfPage {
-            ops: c.ops,
+            ops,
             struct_parents: None,
         });
         self.kinds.push(kind);
@@ -261,11 +284,12 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
     }
 }
 
-fn report_for(page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
+fn report_for(env: &Env, page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
     BlockReport {
         page: page_no as usize,
         page_id: page_id.to_string(),
         block_id: spec.id.clone(),
+        name: content::display_name(env, spec),
         rect: spec.rect,
         arrangement: spec.arrangement.clone(),
         fitted_size: spec.base,
@@ -287,15 +311,20 @@ fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
         .filter(|b| b.kind.is_some())
         .map(|b| b.rect)
         .collect();
-    let mut c = run.canvas(&veils);
+    let header = page
+        .blocks
+        .iter()
+        .find(|b| b.kind_id == "header" && b.arrangement == "full")
+        .map(content_rect);
+    let mut c = run.canvas(&veils, header);
     let mut sections: Vec<Section> = Vec::new();
     for (b, spec) in page.blocks.iter().enumerate() {
-        let mut report = report_for(page_no, &page.id, spec);
+        let mut report = report_for(run.env, page_no, &page.id, spec);
         let skip = spec.when_empty == WhenEmpty::Blank && !content::has_content(run.env, spec);
         if !skip && spec.kind.is_some() {
             let start = c.ops.len();
             c.open_group("Sect");
-            draw_frame(&mut c, spec);
+            draw_frame(&mut c, spec, run.env.o.art.as_ref());
             match spec.fit() {
                 BlockFit::Whole => {
                     whole_block(run, &mut c, (p, b), spec, &mut report, &mut sections)
@@ -361,7 +390,7 @@ pub(crate) fn text_escapes(ops: &[crate::pdf::PageOp], r: RectPt) -> bool {
     false
 }
 
-fn draw_frame(c: &mut Canvas, spec: &BlockSpec) {
+fn draw_frame(c: &mut Canvas, spec: &BlockSpec, art: Option<&ArtLook>) {
     let Some(frame) = framed(spec) else { return };
     let r = spec.rect;
     let (radius, width) = match frame {
@@ -369,7 +398,13 @@ fn draw_frame(c: &mut Canvas, spec: &BlockSpec) {
         Frame::Classic => (6.0, 0.8),
         _ => (0.0, 0.5),
     };
-    let rule = c.pal.rule;
+    // A card frame takes the design's outline tint (no fill, S14).
+    let rule = match art {
+        Some(a) if frame == Frame::Card && !a.classic => {
+            crate::design::card_outline_rgb(&a.design, a.amount, c.pal.ink_mode)
+        }
+        _ => c.pal.rule,
+    };
     c.artifact(|c| {
         c.path(
             Path::rounded_rect(r.x, r.y, r.w, r.h, radius),

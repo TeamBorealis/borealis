@@ -210,7 +210,7 @@ impl FormField {
 }
 
 /// `shape` inscribed in the box, in y-down coordinates.
-fn shape_path(shape: Shape, (x, y, w, h): (f32, f32, f32, f32), radius: f32) -> Path {
+pub(crate) fn shape_path(shape: Shape, (x, y, w, h): (f32, f32, f32, f32), radius: f32) -> Path {
     match shape {
         Shape::Square => Path::rounded_rect(x, y, w, h, radius),
         Shape::Circle => Path::ellipse(x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0),
@@ -335,32 +335,43 @@ fn text_body(t: &TextField, w: f32, h: f32, fonts: &EmbeddedFonts) -> String {
     s
 }
 
-/// The on-state mark of a check box, in field-local PDF space.
-fn mark_body(c: &CheckField, w: f32, h: f32) -> String {
+/// The on-state mark of a check box: its path in field-local page space (y down) and paint.
+pub(crate) fn mark_shape(c: &CheckField, w: f32, h: f32) -> (Path, Paint) {
     let side = w.min(h);
     let stroke = Paint::stroke(c.color, (side * MARK_STROKE).max(MIN_MARK_STROKE)).rounded();
-    let path = match c.mark {
-        Mark::Tick => Path::polyline(&[
-            (0.22 * w, 0.52 * h),
-            (0.42 * w, 0.72 * h),
-            (0.80 * w, 0.28 * h),
-        ]),
-        Mark::Cross => Path::new(vec![
-            Seg::Move(0.27 * w, 0.27 * h),
-            Seg::Line(0.73 * w, 0.73 * h),
-            Seg::Move(0.73 * w, 0.27 * h),
-            Seg::Line(0.27 * w, 0.73 * h),
-        ]),
+    match c.mark {
+        Mark::Tick => (
+            Path::polyline(&[
+                (0.22 * w, 0.52 * h),
+                (0.42 * w, 0.72 * h),
+                (0.80 * w, 0.28 * h),
+            ]),
+            stroke,
+        ),
+        Mark::Cross => (
+            Path::new(vec![
+                Seg::Move(0.27 * w, 0.27 * h),
+                Seg::Line(0.73 * w, 0.73 * h),
+                Seg::Move(0.73 * w, 0.27 * h),
+                Seg::Line(0.27 * w, 0.73 * h),
+            ]),
+            stroke,
+        ),
         Mark::Fill => {
             let i = side * MARK_INSET;
-            let path = shape_path(c.shape, (i, i, w - 2.0 * i, h - 2.0 * i), i / 2.0);
-            let mut s = String::new();
-            paint_path(&mut s, &path, &Paint::fill(c.color), h);
-            return s;
+            (
+                shape_path(c.shape, (i, i, w - 2.0 * i, h - 2.0 * i), i / 2.0),
+                Paint::fill(c.color),
+            )
         }
-    };
+    }
+}
+
+/// The on-state mark of a check box, in field-local PDF space.
+fn mark_body(c: &CheckField, w: f32, h: f32) -> String {
+    let (path, paint) = mark_shape(c, w, h);
     let mut s = String::new();
-    paint_path(&mut s, &path, &stroke, h);
+    paint_path(&mut s, &path, &paint, h);
     s
 }
 

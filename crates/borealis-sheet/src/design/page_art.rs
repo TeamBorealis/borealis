@@ -318,6 +318,40 @@ fn artifact(ops: Vec<PageOp>) -> Vec<PageOp> {
 
 /// The page layers of design `d` on `paper` at art `amount` (§9.9).
 pub(crate) fn page_art(paper: Paper, d: &ResolvedDesign, amount: u8, ink: bool) -> PageArt {
+    page_art_at(paper, d, amount, ink, Some(BandShift::default()))
+}
+
+/// Where the header band goes, relative to today's place at the page top: moved by `(dx, dy)`
+/// and `dw` wider (a header block placed elsewhere or narrower carries its band with it).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct BandShift {
+    pub dx: f32,
+    pub dy: f32,
+    pub dw: f32,
+}
+
+impl BandShift {
+    /// The shift that carries a header band box `from` (where the band sits today) to `to`
+    /// (both `(x, y, w)`).
+    pub(crate) fn between(from: (f32, f32, f32), to: (f32, f32, f32)) -> BandShift {
+        let snap = |v: f32| if v.abs() < 0.001 { 0.0 } else { v };
+        BandShift {
+            dx: snap(to.0 - from.0),
+            dy: snap(to.1 - from.1),
+            dw: snap(to.2 - from.2),
+        }
+    }
+}
+
+/// [`page_art`] with the header band shifted by `band`, or without it (`None`: the page has no
+/// header to carry one).
+pub(crate) fn page_art_at(
+    paper: Paper,
+    d: &ResolvedDesign,
+    amount: u8,
+    ink: bool,
+    band_at: Option<BandShift>,
+) -> PageArt {
     if amount == 0 {
         return PageArt::default();
     }
@@ -342,7 +376,7 @@ pub(crate) fn page_art(paper: Paper, d: &ResolvedDesign, amount: u8, ink: bool) 
             under.push(placed(Arc::new(form), (0.0, 0.0), (1.0, 1.0), alpha));
         }
     }
-    let mut over = band(paper, d, amount, ink, &t);
+    let mut over = band_at.map_or_else(Vec::new, |b| band(paper, d, amount, ink, &t, b));
     over.extend(frame(paper, d, amount, ink, &t));
     over.extend(edges(paper, d, amount, ink, &t));
     over.extend(corners(paper, d, amount, ink, &t));
@@ -383,22 +417,30 @@ fn texture(
     })
 }
 
-fn band(paper: Paper, d: &ResolvedDesign, amount: u8, ink: bool, t: &Tones) -> Vec<PageOp> {
+fn band(
+    paper: Paper,
+    d: &ResolvedDesign,
+    amount: u8,
+    ink: bool,
+    t: &Tones,
+    at: BandShift,
+) -> Vec<PageOp> {
     let (w, _) = paper.points();
     let alpha = layer_strength(ArtLayer::Band, amount);
     let Some(p) = slot_piece(d.slots(ink).band.as_ref(), None) else {
         return Vec::new();
     };
     if !d.is_general() {
-        let sx = w / p.width;
-        return place_piece(p, t, (0.0, CLASS_BAND_Y), (sx, 1.0), alpha)
+        let sx = (w + at.dw) / p.width;
+        return place_piece(p, t, (at.dx, CLASS_BAND_Y + at.dy), (sx, 1.0), alpha)
             .into_iter()
             .collect();
     }
     // Today's ribbon: clipped and stretched into the header box.
     let (rx, ry, rh, ink_h) = GENERAL_RIBBON;
+    let (rx, ry) = (rx + at.dx, ry + at.dy);
     let rh = if ink { ink_h } else { rh };
-    let bw = w - 2.0 * rx;
+    let bw = w - 2.0 * GENERAL_RIBBON.0 + at.dw;
     let scale = (bw / p.width, rh / p.height);
     let body = if legacy(d, ArtLayer::Band, amount) {
         legacy_art(ink, ArtId::BorealisRibbon, (rx, ry), scale)

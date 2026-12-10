@@ -13,15 +13,14 @@
 //! general design draws exactly today's chrome.
 
 mod amount;
-mod catalogue;
+pub(crate) mod catalogue;
 mod ink_use;
 mod manifest;
 #[allow(dead_code)] // the block engine (M2-M4) draws the art
 mod page_art;
 mod pieces;
 mod resolve;
-#[allow(dead_code)] // the HTML emitter (M4) draws the art
-mod svg;
+pub(crate) mod svg;
 
 #[cfg(test)]
 mod amount_tests;
@@ -45,7 +44,7 @@ pub use resolve::{resolve_design, DesignChoice, DesignResolution};
 #[allow(unused_imports)] // the block engine (M2-M4) places these
 pub(crate) use page_art::{
     ability_sigil, accent_rgb, card_outline_rgb, heading_mark, ornament, ornament_size, page_art,
-    sigil, PageArt, PieceSize,
+    page_art_at, sigil, BandShift, PageArt, PieceSize,
 };
 #[allow(unused_imports)] // the HTML emitter (M4) draws design art as inline SVG
 pub(crate) use svg::placement_svg;

@@ -12,7 +12,7 @@ mod page_cards;
 pub(crate) mod page_companion;
 mod page_core;
 pub(crate) mod page_features;
-mod page_legacy_spells;
+pub(crate) mod page_legacy_spells;
 mod page_overflow;
 pub(crate) mod page_spells;
 pub(crate) mod page_story;

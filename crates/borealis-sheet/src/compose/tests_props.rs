@@ -165,7 +165,7 @@ fn values_of(d: &SheetData, kind: &str, include_unprepared: bool) -> Vec<String>
 }
 
 /// Problems of one composition.
-fn check(name: &str, d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Vec<String> {
+pub(super) fn check(name: &str, d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Vec<String> {
     let mut problems = Vec::new();
     let a = compose(d, layout, o);
     let b = compose(d, layout, o);

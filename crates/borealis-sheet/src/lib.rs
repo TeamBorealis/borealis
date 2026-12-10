@@ -16,6 +16,10 @@ mod composed_render;
 pub mod design;
 mod feature_fold;
 mod fonts;
+mod html_emit;
+mod html_emit_fonts;
+#[cfg(test)]
+mod html_emit_tests;
 mod html_sheet;
 mod image;
 mod layout;
@@ -49,8 +53,12 @@ mod spell_facts;
 mod table_text;
 
 pub use companion::{CompanionEntry, CompanionSheet, CompanionSkillLine};
+pub use compose::swap::{nearest_neighbour, Direction, SwapBlock, SwapError, SwapOutcome};
 pub use compose::{BlockReport, PageKind};
-pub use composed_render::{compose_report, render_pdf_composed, ComposedReport, SheetLook};
+pub use composed_render::{
+    adapt_swap, compose_preview, compose_report, render_html_composed, render_pdf_composed,
+    ComposedPreview, ComposedReport, DesignReport, PreviewPage, SheetInput, SheetLook,
+};
 pub use portrait_resize::{downscale_portrait, ResizedPortrait, MAX_PORTRAIT_EDGE_PX};
 pub use spell_facts::{spell_effect, spell_facts};
 

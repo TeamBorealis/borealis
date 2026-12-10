@@ -47,6 +47,18 @@ fn takes_title(kind: &str) -> bool {
     )
 }
 
+/// A custom title the kind's drawer does not take: it prints as a heading over the block's
+/// content (the header has no heading; story text and feature names take theirs themselves).
+pub(crate) fn extra_title(spec: &BlockSpec) -> Option<Unit> {
+    let Title::Text(t) = &spec.title else {
+        return None;
+    };
+    let own = takes_title(&spec.kind_id)
+        || matches!(spec.kind_id.as_str(), "header" | "story")
+        || (spec.kind_id == "features" && spec.arrangement == "names");
+    (!own && spec.kind.is_some()).then(|| Unit::Title(t.clone()))
+}
+
 /// The heading of a block whose drawer takes one (`None` when hidden or self-titled).
 pub(crate) fn block_title(env: &Env, spec: &BlockSpec) -> Option<String> {
     if !takes_title(&spec.kind_id) {
@@ -214,7 +226,7 @@ pub(crate) fn has_content(env: &Env, spec: &BlockSpec) -> bool {
             .iter()
             .filter_map(|k| source(d, k))
             .any(|(_, _, t)| has_text(&t)),
-        "companion" => d.extras.companion.is_some(),
+        "companion" => d.extras.companion.is_some() || d.extras.has_companion_portrait,
         "spells" | "slots" => !d.spellcasting.casters.is_empty(),
         "features" => !d.features.is_empty(),
         "equipment" => !d.gear.items.is_empty(),
@@ -240,6 +252,12 @@ pub(crate) fn sub_columns(spec: &BlockSpec) -> usize {
 
 /// The content of a whole block: units drawn one under the other.
 pub(crate) fn whole_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
+    let mut out: Vec<Unit> = extra_title(spec).into_iter().collect();
+    out.extend(kind_units(env, spec));
+    out
+}
+
+fn kind_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
     let d = env.d;
     match (spec.kind_id.as_str(), spec.arrangement.as_str()) {
         ("header", "slim") => vec![Unit::HeaderSlim],
@@ -275,6 +293,14 @@ pub(crate) fn whole_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
 /// The flow queue of a chain whose first block is `spec`, at scale `k` and width `w`;
 /// `room` is the total height of the chain's blocks (for features shown "to fit").
 pub(crate) fn flow_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDeque<Item> {
+    let mut q = kind_queue(env, spec, k, w, room);
+    if let Some(t) = extra_title(spec) {
+        q.push_front(Item::U(t));
+    }
+    q
+}
+
+fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDeque<Item> {
     let d = env.d;
     let custom = match &spec.title {
         Title::Text(t) => Some(t.as_str()),
@@ -413,6 +439,10 @@ fn spell_queue(env: &Env, spec: &BlockSpec, w: f32, k: f32) -> VecDeque<Item> {
     if d.spellcasting.pooled.is_some() && !env.slots_placed && !by_level {
         q.push_back(Item::U(Unit::SpellPooled));
     }
+    if spec.arrangement == "basic" {
+        q.extend((0..d.spellcasting.casters.len()).map(|i| Item::U(Unit::SpellBasic(i))));
+        return q;
+    }
     for (i, c) in d.spellcasting.casters.iter().enumerate() {
         let n = i + 1;
         let rows = listed_rows(c, env.o.include_unprepared);
@@ -474,11 +504,17 @@ fn equipment_queue(env: &Env, spec: &BlockSpec) -> VecDeque<Item> {
 }
 
 fn companion_queue(d: &SheetData) -> VecDeque<Item> {
+    let mut q = VecDeque::new();
+    if d.extras.companion.is_some() {
+        q.push_back(Item::U(Unit::CompanionScores));
+    }
+    if d.extras.has_companion_portrait {
+        q.push_back(Item::U(Unit::CompanionPortrait));
+    }
     if d.extras.companion.is_none() {
-        return VecDeque::new();
+        return q;
     }
     let (left, right) = crate::layout::page_companion::queues(d);
-    let mut q = VecDeque::from([Item::U(Unit::CompanionScores)]);
     q.extend(left.into_iter().chain(right).map(Item::P));
     q
 }

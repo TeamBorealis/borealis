@@ -132,6 +132,16 @@ pub(crate) fn reading_order(page: &LayoutPage) -> Vec<&Block> {
     out
 }
 
+/// The arrangement a block prints in: its own, except that the legacy spellcasting setting prints
+/// spell lists in the full table as the basic fixed rows (today's legacy spell page).
+fn arrangement_for(env: &Env, b: &Block) -> String {
+    let arr = b.effective_arrangement().unwrap_or_default();
+    if env.o.legacy_spellcasting && b.kind == "spells" && arr == "full" {
+        return "basic".to_string();
+    }
+    arr.to_string()
+}
+
 fn spec_for(env: &Env, page: usize, b: &Block, geo: &GridGeometry) -> BlockSpec {
     let layout = env.layout;
     let kind = b.catalogue_kind();
@@ -155,7 +165,7 @@ fn spec_for(env: &Env, page: usize, b: &Block, geo: &GridGeometry) -> BlockSpec 
         id: b.id.clone(),
         kind_id: b.kind.clone(),
         kind,
-        arrangement: b.effective_arrangement().unwrap_or_default().to_string(),
+        arrangement: arrangement_for(env, b),
         rect: geo.cell_rect(cells(b.x), cells(b.y), cells(b.w), cells(b.h)),
         base,
         min,

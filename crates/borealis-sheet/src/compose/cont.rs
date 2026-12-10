@@ -181,7 +181,7 @@ fn new_page(run: &mut Run, header: RectPt, full: bool, top: f32, ncols: usize) -
         crate::sheet_layout::GRID_COLUMNS,
         crate::sheet_layout::GRID_ROWS,
     );
-    let mut c = run.canvas(&[area]);
+    let mut c = run.canvas(&[area], full.then_some(header));
     c.open_group("Sect");
     let unit = if full {
         Unit::HeaderFull
@@ -267,7 +267,7 @@ fn place_whole(
         }
         let p = match run.kinds.last() {
             Some(PageKind::Designed(p) | PageKind::Continuation(p)) => *p,
-            None => 0,
+            Some(PageKind::Cards) | None => 0,
         };
         let header = body_header(run);
         let old = std::mem::replace(page, new_page(run, header.0, header.1, top, ncols));
