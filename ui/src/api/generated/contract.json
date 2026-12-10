@@ -10,6 +10,19 @@
     }
    }
   },
+  "adapt_swap": {
+   "args": {
+    "a": false,
+    "b": false,
+    "layout": false,
+    "page": false
+   },
+   "method": "adaptSwap",
+   "response": {
+    "k": "ref",
+    "name": "SwapOutcome"
+   }
+  },
   "add_companion": {
    "args": {
     "characterId": false,
@@ -441,6 +454,20 @@
     "name": "CompendiumFacets"
    }
   },
+  "compose_preview": {
+   "args": {
+    "characterId": false,
+    "ink": false,
+    "layout": false,
+    "look": false,
+    "paper": false
+   },
+   "method": "composePreview",
+   "response": {
+    "k": "ref",
+    "name": "ComposedPreview"
+   }
+  },
   "content_update_status": {
    "args": {},
    "method": "contentUpdateStatus",
@@ -477,6 +504,29 @@
    "method": "deleteCharacter",
    "response": {
     "k": "nil"
+   }
+  },
+  "delete_layout": {
+   "args": {
+    "layoutId": false
+   },
+   "method": "deleteLayout",
+   "response": {
+    "k": "ref",
+    "name": "LayoutList"
+   }
+  },
+  "design_info": {
+   "args": {
+    "amount": true,
+    "characterId": false,
+    "ink": true,
+    "paper": true
+   },
+   "method": "designInfo",
+   "response": {
+    "k": "ref",
+    "name": "DesignInfo"
    }
   },
   "duplicate_character": {
@@ -517,6 +567,16 @@
     "characterId": false
    },
    "method": "exportCharacter",
+   "response": {
+    "k": "ref",
+    "name": "ExportResult"
+   }
+  },
+  "export_layout": {
+   "args": {
+    "layoutId": false
+   },
+   "method": "exportLayout",
    "response": {
     "k": "ref",
     "name": "ExportResult"
@@ -1072,6 +1132,18 @@
     "name": "ImportDraft"
    }
   },
+  "import_layout": {
+   "args": {
+    "bytesBase64": false,
+    "fileName": true,
+    "onConflict": true
+   },
+   "method": "importLayout",
+   "response": {
+    "k": "ref",
+    "name": "LayoutImportResult"
+   }
+  },
   "import_pack": {
    "args": {
     "request": false
@@ -1203,6 +1275,14 @@
    "response": {
     "k": "ref",
     "name": "ImportPackResult"
+   }
+  },
+  "layout_catalogue": {
+   "args": {},
+   "method": "layoutCatalogue",
+   "response": {
+    "k": "ref",
+    "name": "LayoutCatalogue"
    }
   },
   "level_down": {
@@ -1384,6 +1464,17 @@
     }
    }
   },
+  "list_designs": {
+   "args": {},
+   "method": "listDesigns",
+   "response": {
+    "k": "array",
+    "t": {
+     "k": "ref",
+     "name": "DesignSummary"
+    }
+   }
+  },
   "list_indexes": {
    "args": {},
    "method": "listIndexes",
@@ -1406,6 +1497,14 @@
      "k": "ref",
      "name": "ItemCategory"
     }
+   }
+  },
+  "list_layouts": {
+   "args": {},
+   "method": "listLayouts",
+   "response": {
+    "k": "ref",
+    "name": "LayoutList"
    }
   },
   "list_packs": {
@@ -1559,6 +1658,17 @@
    "response": {
     "k": "ref",
     "name": "RestrictionPreview"
+   }
+  },
+  "read_layout": {
+   "args": {
+    "characterId": true,
+    "layoutId": false
+   },
+   "method": "readLayout",
+   "response": {
+    "k": "ref",
+    "name": "SheetLayout"
    }
   },
   "recheck_missing_content": {
@@ -1815,6 +1925,17 @@
     "name": "CharacterSnapshot"
    }
   },
+  "save_layout": {
+   "args": {
+    "layout": false,
+    "saveAs": true
+   },
+   "method": "saveLayout",
+   "response": {
+    "k": "ref",
+    "name": "LayoutSaved"
+   }
+  },
   "save_settings": {
    "args": {
     "patch": false
@@ -1982,6 +2103,28 @@
     "name": "CharacterSnapshot"
    }
   },
+  "set_character_art": {
+   "args": {
+    "amount": false,
+    "characterId": false
+   },
+   "method": "setCharacterArt",
+   "response": {
+    "k": "ref",
+    "name": "CharacterSnapshot"
+   }
+  },
+  "set_character_design": {
+   "args": {
+    "characterId": false,
+    "design": false
+   },
+   "method": "setCharacterDesign",
+   "response": {
+    "k": "ref",
+    "name": "CharacterSnapshot"
+   }
+  },
   "set_character_note": {
    "args": {
     "characterId": false,
@@ -2014,6 +2157,16 @@
    "response": {
     "k": "ref",
     "name": "CharacterSnapshot"
+   }
+  },
+  "set_classic": {
+   "args": {
+    "on": false
+   },
+   "method": "setClassic",
+   "response": {
+    "k": "ref",
+    "name": "LayoutList"
    }
   },
   "set_coins": {
@@ -2049,6 +2202,16 @@
    "response": {
     "k": "ref",
     "name": "CharacterSnapshot"
+   }
+  },
+  "set_default_layout": {
+   "args": {
+    "layoutId": false
+   },
+   "method": "setDefaultLayout",
+   "response": {
+    "k": "ref",
+    "name": "LayoutList"
    }
   },
   "set_documents_dir": {
@@ -3789,6 +3952,13 @@
       "k": "prim"
      }
     },
+    "features": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "FeatureFlags"
+     }
+    },
     "highContrast": {
      "opt": false,
      "t": {
@@ -4034,6 +4204,41 @@
     }
    }
   },
+  "ArrangementInfo": {
+   "k": "object",
+   "props": {
+    "classic": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "h": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "w": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "Attack": {
    "k": "object",
    "props": {
@@ -4195,6 +4400,161 @@
     },
     "text": {
      "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "BlockKindInfo": {
+   "k": "object",
+   "props": {
+    "arrangements": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "ArrangementInfo"
+      }
+     }
+    },
+    "core": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "fit": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "frame": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "group": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "repeat": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "title": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "BlockReport": {
+   "k": "object",
+   "props": {
+    "arrangement": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "blockId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "continuesOn": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "fittedSize": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "overflow": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "page": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "placed": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "printedWholeOn": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "rect": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "RectPt"
+     }
+    },
+    "warnings": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    }
+   }
+  },
+  "BlockTextFit": {
+   "k": "object",
+   "props": {
+    "base": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "min": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "shrink": {
+     "opt": true,
      "t": {
       "k": "prim"
      }
@@ -4431,6 +4791,18 @@
      }
     },
     "sheetAcNote": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "sheetArt": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "sheetDesign": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -5643,6 +6015,85 @@
     }
    }
   },
+  "ComposedPreview": {
+   "k": "object",
+   "props": {
+    "blocks": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "BlockReport"
+      }
+     }
+    },
+    "design": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "id": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "name": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "reason": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "inkUse": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "InkUse"
+     }
+    },
+    "notOnSheet": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "pageCount": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "pages": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "PreviewPage"
+      }
+     }
+    },
+    "provisional": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "ContentIndex": {
    "k": "object",
    "props": {
@@ -6206,6 +6657,121 @@
     }
    }
   },
+  "DesignInfo": {
+   "k": "object",
+   "props": {
+    "artAmount": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "artFollowsDefault": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "choice": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "design": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "accent": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "id": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "kind": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "label": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "name": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "fellBack": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "inkUse": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "InkUse"
+     }
+    },
+    "reason": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "DesignSummary": {
+   "k": "object",
+   "props": {
+    "accent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "classId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "kind": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "DetailChoices": {
    "k": "object",
    "props": {
@@ -6732,6 +7298,17 @@
      }
     },
     "label": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "FeatureFlags": {
+   "k": "object",
+   "props": {
+    "sheetLayouts": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -9373,6 +9950,29 @@
     }
    }
   },
+  "InkUse": {
+   "k": "object",
+   "props": {
+    "pdfKb": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "percent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "tier": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "InventoryItem": {
    "k": "object",
    "props": {
@@ -9799,6 +10399,469 @@
      }
     },
     "weight": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "LayoutBlock": {
+   "k": "object",
+   "props": {
+    "arrangement": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "fit": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "BlockTextFit"
+     }
+    },
+    "frame": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "h": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "kind": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "options": {
+     "opt": true,
+     "t": {
+      "k": "record",
+      "t": {
+       "k": "any"
+      }
+     }
+    },
+    "title": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "w": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "whenEmpty": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "x": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "y": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "LayoutCatalogue": {
+   "k": "object",
+   "props": {
+    "grid": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "baseRange": {
+        "opt": false,
+        "t": {
+         "k": "array",
+         "t": {
+          "k": "any"
+         }
+        }
+       },
+       "columns": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "floor": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "minRange": {
+        "opt": false,
+        "t": {
+         "k": "array",
+         "t": {
+          "k": "any"
+         }
+        }
+       },
+       "rows": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "textFloor": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "textWarn": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "kinds": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "BlockKindInfo"
+      }
+     }
+    }
+   }
+  },
+  "LayoutImportResult": {
+   "k": "object",
+   "props": {
+    "existingName": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "layout": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SheetLayout"
+     }
+    },
+    "list": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "LayoutList"
+     }
+    },
+    "problems": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "LayoutProblemInfo"
+      }
+     }
+    },
+    "status": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "summary": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "LayoutSummary"
+     }
+    },
+    "unplaced": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "UnplacedBlockInfo"
+      }
+     }
+    }
+   }
+  },
+  "LayoutList": {
+   "k": "object",
+   "props": {
+    "classic": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "defaultId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "effectiveId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "layouts": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "LayoutSummary"
+      }
+     }
+    },
+    "leavesOut": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "note": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "LayoutPage": {
+   "k": "object",
+   "props": {
+    "blocks": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "LayoutBlock"
+      }
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "order": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "print": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "role": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "LayoutProblemInfo": {
+   "k": "object",
+   "props": {
+    "action": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "block": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "message": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "page": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "LayoutSaved": {
+   "k": "object",
+   "props": {
+    "copied": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "layout": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SheetLayout"
+     }
+    },
+    "list": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "LayoutList"
+     }
+    }
+   }
+  },
+  "LayoutSummary": {
+   "k": "object",
+   "props": {
+    "author": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "builtin": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "description": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "editedMs": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "edition": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "style": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "thumbnail": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "object",
+       "props": {
+        "blocks": {
+         "opt": false,
+         "t": {
+          "k": "array",
+          "t": {
+           "k": "ref",
+           "name": "LayoutThumbBlock"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "LayoutThumbBlock": {
+   "k": "object",
+   "props": {
+    "h": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "kind": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "w": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "x": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "y": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -11894,6 +12957,35 @@
     }
    }
   },
+  "PreviewPage": {
+   "k": "object",
+   "props": {
+    "html": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "index": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "kind": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "number": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "RecheckEntry": {
    "k": "object",
    "props": {
@@ -11964,6 +13056,35 @@
        "k": "ref",
        "name": "RecheckEntry"
       }
+     }
+    }
+   }
+  },
+  "RectPt": {
+   "k": "object",
+   "props": {
+    "h": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "w": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "x": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "y": {
+     "opt": false,
+     "t": {
+      "k": "prim"
      }
     }
    }
@@ -12874,6 +13995,129 @@
     }
    }
   },
+  "SheetLayout": {
+   "k": "object",
+   "props": {
+    "author": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "continuation": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "columns": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "createdWith": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "description": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "edition": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "format": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "grid": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "columns": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "rows": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "pages": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "LayoutPage"
+      }
+     }
+    },
+    "style": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "text": {
+     "opt": false,
+     "t": {
+      "k": "object",
+      "props": {
+       "base": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "min": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       }
+      }
+     }
+    },
+    "version": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "SheetPreview": {
    "k": "object",
    "props": {
@@ -12900,6 +14144,12 @@
   "SheetSettings": {
    "k": "object",
    "props": {
+    "artDefault": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "autoGenerate": {
      "opt": false,
      "t": {
@@ -12964,6 +14214,12 @@
       }
      }
     },
+    "classicReturn": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "edition": {
      "opt": false,
      "t": {
@@ -12983,6 +14239,12 @@
      }
     },
     "includeNonPreparedSpells": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "layout": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -13849,6 +15111,85 @@
     }
    }
   },
+  "SwapOutcome": {
+   "k": "object",
+   "props": {
+    "a": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SwapSide"
+     }
+    },
+    "b": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SwapSide"
+     }
+    },
+    "layout": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SheetLayout"
+     }
+    },
+    "provisional": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "SwapSide": {
+   "k": "object",
+   "props": {
+    "arrangement": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "arrangementName": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "blockId": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "changed": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "fits": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "fittedSize": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "overflow": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "SwitchVersionResult": {
    "k": "object",
    "props": {
@@ -14031,6 +15372,24 @@
      }
     },
     "type": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "UnplacedBlockInfo": {
+   "k": "object",
+   "props": {
+    "block": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "LayoutBlock"
+     }
+    },
+    "page": {
      "opt": false,
      "t": {
       "k": "prim"

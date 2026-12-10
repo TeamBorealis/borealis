@@ -146,6 +146,8 @@ impl AppState {
         character.build = state;
         character.meta.gender.clone_from(&request.gender);
         character.meta.player.clone_from(&settings.player_name);
+        // #87: characters created from 1.6 on start on Auto (only while the hidden switch is on).
+        character.details.sheet_design = crate::sheet_design_api::new_character_design();
         character.meta.group = request
             .group
             .as_deref()

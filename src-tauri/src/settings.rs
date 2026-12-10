@@ -34,6 +34,12 @@ pub struct SheetSettings {
     /// Paper size (TV1, B-147). `None` until the user picks one: the sheet then uses the device
     /// region's paper, which the UI sends with each request (`SheetOptionsDto::default_paper`).
     pub paper: Option<SheetPaperSetting>,
+    /// #87 the app-wide default layout id (`builtin:borealis` by default).
+    pub layout: String,
+    /// #87 Classic switch: the layout to restore when Classic is switched off (`None` = Borealis).
+    pub classic_return: Option<String>,
+    /// #87 "Art amount for new characters" (0-100).
+    pub art_default: u8,
 }
 
 /// Paper size of the sheet.
@@ -133,6 +139,8 @@ pub struct AppSettings {
     /// Read-only platform flag for the UI: this is an iOS/Android build (no AI there). Always
     /// overwritten from the build target on load and patch, never taken from the file or a patch.
     pub mobile: bool,
+    /// Read-only hidden feature switches (#87), pinned like `mobile` ([`crate::sheet_features`]).
+    pub features: crate::sheet_features::FeatureFlags,
     /// Read-only platform flag for the UI: this build comes from an app store (the iOS app, the
     /// Google Play build), so it never looks for new versions and hides the Releases link
     /// ([`crate::distribution`]). Pinned like `mobile`.
@@ -260,6 +268,9 @@ impl Default for SheetSettings {
             legacy_spellcasting_page: false,
             fold_feature_upgrades: false,
             paper: None,
+            layout: borealis_sheet::sheet_layout::BOREALIS_ID.into(),
+            classic_return: None,
+            art_default: borealis_sheet::design::DEFAULT_ART_AMOUNT,
         }
     }
 }
@@ -296,6 +307,7 @@ impl Default for AppSettings {
             sheet: SheetSettings::default(),
             ai: AiSettings::default(),
             mobile: IS_MOBILE,
+            features: crate::sheet_features::FeatureFlags::current(),
             store_build: crate::distribution::is_store_build(),
             ai_available: crate::distribution::HAS_AI_CLI,
             documents_dir: None,
@@ -350,6 +362,7 @@ impl AppSettings {
     #[must_use]
     fn normalized(mut self) -> Self {
         self.mobile = IS_MOBILE;
+        self.features = crate::sheet_features::FeatureFlags::current();
         self.store_build = crate::distribution::is_store_build();
         self.ai_available = crate::distribution::HAS_AI_CLI;
         self.creator_enabled = CREATOR_ENABLED;
@@ -388,6 +401,9 @@ impl AppSettings {
             || !ACCENT_COLORS.contains(&self.accent_color.as_str())
         {
             return Err(ApiError::invalid("Unknown row height or accent colour."));
+        }
+        if self.sheet.art_default > borealis_sheet::design::MAX_ART_AMOUNT {
+            return Err(ApiError::invalid("The art amount must be 0 to 100."));
         }
         if !PORTRAIT_SIZES.contains(&self.portrait_size) {
             return Err(ApiError::invalid("The portrait size must be 125 to 175."));

@@ -51,6 +51,7 @@ pub mod commands_play;
 pub mod commands_report;
 pub mod commands_semantic;
 pub mod commands_settings;
+pub mod commands_sheet_layout;
 #[cfg(feature = "device-link")]
 pub mod commands_sync;
 pub mod commands_system;
@@ -181,6 +182,11 @@ pub mod session;
 pub mod settings;
 pub mod settings_dto;
 pub mod sheet_api;
+pub mod sheet_compose_temp;
+pub mod sheet_design_api;
+pub mod sheet_features;
+pub mod sheet_layout_api;
+pub mod sheet_layout_store;
 pub mod sheet_save;
 pub mod snapshot_map;
 pub mod start_over;
@@ -383,6 +389,8 @@ pub fn run() {
             picked_files::on_window_event(window, event);
         })
         .setup(|app| {
+            // #87: the hidden switches are read once, at start.
+            sheet_features::init();
             // In-app updates (#25, UP2): the updater is registered only for a direct install that can replace itself.
             #[cfg(self_update)]
             self_update_plugin::register(app.handle());
@@ -462,6 +470,21 @@ pub fn run() {
             commands_gear::render_sheet,
             commands_gear::export_sheet,
             commands_gear::share_sheet,
+            commands_sheet_layout::layout_catalogue,
+            commands_sheet_layout::list_layouts,
+            commands_sheet_layout::read_layout,
+            commands_sheet_layout::save_layout,
+            commands_sheet_layout::import_layout,
+            commands_sheet_layout::export_layout,
+            commands_sheet_layout::delete_layout,
+            commands_sheet_layout::set_default_layout,
+            commands_sheet_layout::set_classic,
+            commands_sheet_layout::list_designs,
+            commands_sheet_layout::set_character_design,
+            commands_sheet_layout::set_character_art,
+            commands_sheet_layout::design_info,
+            commands_sheet_layout::compose_preview,
+            commands_sheet_layout::adapt_swap,
             commands_gear::search_compendium,
             commands_gear::get_element,
             commands_gear::compendium_facets,

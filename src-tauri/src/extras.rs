@@ -571,6 +571,9 @@ pub fn details(c: &Character, snap: &Engine) -> CharacterDetails {
         sheet_ac_note: d.conditional_ac.clone(),
         treasure: native_or_legacy(&d.treasure, ui.treasure),
         quest_items: native_or_legacy(&d.quest, ui.quest_items),
+        sheet_design: borealis_sheet::design::DesignChoice::from_stored(d.sheet_design.as_deref())
+            .to_stored(),
+        sheet_art: d.sheet_art,
     }
 }
 

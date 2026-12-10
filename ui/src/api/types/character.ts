@@ -449,6 +449,10 @@ export interface CharacterDetails {
   treasure: string;
   /** Quest items (free text). */
   questItems: string;
+  /** #87 the character's sheet design: "auto", "borealis" (also when the file has none, §14) or a design id. */
+  sheetDesign: string;
+  /** #87 the character's art amount (0-100); null = the app default (`sheet.artDefault`). */
+  sheetArt: number | null;
 }
 
 /** B-191: element names the Manage Alignment and Deity pickers list (what the Alignment and Deity slots offer; empty when the content has none). */

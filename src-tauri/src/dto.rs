@@ -747,6 +747,10 @@ pub struct CharacterDetails {
     pub treasure: String,
     /// Quest items (free text).
     pub quest_items: String,
+    /// #87 sheet design: "auto", "borealis" (also for files without one) or a design id.
+    pub sheet_design: String,
+    /// #87 art amount 0-100; `None` = the app default.
+    pub sheet_art: Option<u8>,
 }
 
 /// Element names the Manage ALIGNMENT and DEITY pickers list (B-191): what the character's

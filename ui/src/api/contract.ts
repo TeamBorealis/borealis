@@ -117,6 +117,18 @@ import type {
   SheetOptions,
   SheetPreview,
   SheetShare,
+  SheetPaper,
+  ComposedPreview,
+  ComposePreviewRequest,
+  DesignInfo,
+  DesignSummary,
+  LayoutCatalogue,
+  LayoutConflict,
+  LayoutImportResult,
+  LayoutList,
+  LayoutSaved,
+  SheetLayout,
+  SwapOutcome,
   StatTrace,
   Ruleset,
   BookRuleset,
@@ -393,6 +405,41 @@ export interface ApiMethods {
   /** Phones (TV2, B-144): open the system share sheet with the sheet PDF. Android opens it from the backend (`shared` true);
    * elsewhere `shared` is false and the bytes come back (`dataBase64`) for the web view's share sheet. */
   shareSheet(args: Cid & { options?: SheetOptions }): Promise<SheetShare>;
+
+  /* Sheet layouts and designs (#87; only while `features.sheetLayouts` is on) */
+  /** The block catalogue: kinds, arrangements with comfortable sizes, grid constants (§6). */
+  layoutCatalogue(): Promise<LayoutCatalogue>;
+  /** Built-ins, then the user's layouts (`sheet-layouts/`), with thumbnails, the default and the Classic switch. */
+  listLayouts(): Promise<LayoutList>;
+  /** One layout. `builtin:borealis` resolves to the 2014 or 2024 layout by the character's edition (2024 without one). */
+  readLayout(args: { layoutId: string; characterId?: string }): Promise<SheetLayout>;
+  /** Save a layout. A built-in (or `saveAs`) saves as a copy with a new id; a built-in copy is named "<name> (edited)" unless
+   * renamed, and keeps `style`. `invalid_argument` when the layout breaks the grid rules. */
+  saveLayout(args: { layout: SheetLayout; saveAs?: boolean }): Promise<LayoutSaved>;
+  /** Import a `.sheet-layout.json` (§8 checks). Same id as an existing layout: `status: "conflict"` and nothing written, unless
+   * `onConflict` says Replace or Keep both. Offending blocks are taken off (`unplaced`). */
+  importLayout(args: { bytesBase64: string; fileName?: string; onConflict?: LayoutConflict }): Promise<LayoutImportResult>;
+  /** Export `<name>.sheet-layout.json`: desktop save dialog (`path`), phones the bytes for the share sheet. */
+  exportLayout(args: { layoutId: string }): Promise<ExportResult>;
+  /** Delete a user layout (built-ins are read-only). The default falls back to Borealis when it is deleted. */
+  deleteLayout(args: { layoutId: string }): Promise<LayoutList>;
+  /** Make a layout the app-wide default; the Classic switch follows (§10.1). */
+  setDefaultLayout(args: { layoutId: string }): Promise<LayoutList>;
+  /** The Classic switch (§10.1): on remembers the default and picks the newest Classic-style user layout, else the built-in. */
+  setClassic(args: { on: boolean }): Promise<LayoutList>;
+  /** Designs for the pickers: general, then each class followed by its expansions. */
+  listDesigns(): Promise<DesignSummary[]>;
+  /** A character's design: "auto", "borealis" or a design id. */
+  setCharacterDesign(args: Cid & { design: string }): Promise<CharacterSnapshot>;
+  /** A character's art amount (0-100); null = follow the app default. */
+  setCharacterArt(args: Cid & { amount: number | null }): Promise<CharacterSnapshot>;
+  /** The character's resolved design, why, its art amount and the ink-use hint. `amount` / `ink` / `paper` override the
+   * character's amount, the Ink setting and the paper (live slider). */
+  designInfo(args: Cid & { amount?: number; ink?: boolean; paper?: SheetPaper }): Promise<DesignInfo>;
+  /** The editor canvas: per-page HTML and a report per block (§13). */
+  composePreview(args: ComposePreviewRequest): Promise<ComposedPreview>;
+  /** Swap two blocks of one page (§11.2): rectangles exchanged exactly, each block adapted. */
+  adaptSwap(args: { layout: SheetLayout; page: number; a: string; b: string }): Promise<SwapOutcome>;
 
   /* Compendium */
   searchCompendium(args: { query: CompendiumQuery }): Promise<Page<ElementSummary>>;
@@ -814,6 +861,21 @@ export const COMMANDS = {
   renderSheet: "render_sheet",
   exportSheet: "export_sheet",
   shareSheet: "share_sheet",
+  layoutCatalogue: "layout_catalogue",
+  listLayouts: "list_layouts",
+  readLayout: "read_layout",
+  saveLayout: "save_layout",
+  importLayout: "import_layout",
+  exportLayout: "export_layout",
+  deleteLayout: "delete_layout",
+  setDefaultLayout: "set_default_layout",
+  setClassic: "set_classic",
+  listDesigns: "list_designs",
+  setCharacterDesign: "set_character_design",
+  setCharacterArt: "set_character_art",
+  designInfo: "design_info",
+  composePreview: "compose_preview",
+  adaptSwap: "adapt_swap",
   searchCompendium: "search_compendium",
   getElement: "get_element",
   compendiumFacets: "compendium_facets",
