@@ -41,3 +41,21 @@
 .v4-sheet-full .dialog-body { display: flex; flex-direction: column; padding: 0; min-height: 0; flex: 1; overflow: hidden; background: #131313; }
 .v4-sheet-full iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #131313; color-scheme: dark; }
 .v4-sheet-full .v4-sheet-empty { margin: auto; }
+/* #87 (hidden switch): layout, Classic, design and art amount above the buttons; the phone's Layout & design screen. */
+.v4-sheet-look { display: grid; gap: 8px; margin: 0 0 22px; }
+.v4-sheet-look-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+.v4-sheet-look .sl-hint.err, .sl-phone .sl-hint.err { color: var(--aur-danger-bright, var(--aur-danger)); }
+.v4-sheet-leaves { margin: 6px 0 8px; font-size: 11px; color: var(--text-secondary); }
+.v4-sheet-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; margin: 0 0 18px; padding: 8px 10px; background: #242425; border: 0; border-radius: 0; color: var(--text-body); text-align: start; font-size: 13px; font-weight: 600; cursor: pointer; }
+.v4-sheet-row small { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.sl-phone .dialog-body { display: grid; gap: 14px; align-content: start; overflow: auto; }
+.sl-phone-sec { margin: 0 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-primary-header, var(--text-body)); }
+.sl-phone-design { display: flex; align-items: center; gap: 8px; }
+.sl-phone-design .sl-swatch { width: 18px; height: 18px; }
+.sl-phone-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 13px; }
+.sl-phone-cards { display: grid; gap: 6px; }
+.sl-phone-card { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 8px; background: #1d1d1e; border: 1px solid #333; border-radius: 0; color: var(--text-body); text-align: start; font: inherit; cursor: pointer; }
+.sl-phone-card[aria-checked="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.sl-phone-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.sl-phone .sl-art { max-width: none; }
+.sl-report { margin: 6px 0 0; padding-inline-start: 18px; font-size: 12px; }

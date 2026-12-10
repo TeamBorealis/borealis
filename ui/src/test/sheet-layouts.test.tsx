@@ -1,0 +1,125 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MockApi } from "../api/mock";
+import { setPhoneForTests } from "../lib/phone";
+import { PHONE_LAYOUT_NOTE } from "../pages/sheet/LayoutDesignScreen";
+import { renderApp, seededId } from "./utils";
+
+// #87 (sheet layouts, hidden switch): the Sheet page's layout, design and art controls, the phone's Layout & design
+// screen, and nothing new while the switch is off. The editor itself has its own tests (pages/sheet/editor).
+vi.mock("../pages/sheet/editor/LayoutEditor", () => ({
+  LayoutEditor: ({ onClose }: { onClose(): void }) => <button type="button" onClick={onClose}>Close the layout editor</button>,
+}));
+
+afterEach(() => {
+  setPhoneForTests(false);
+  document.documentElement.classList.remove("phone");
+});
+
+async function openSheet(api: MockApi) {
+  api.presetSettings({ sheet: { ...(await api.getSettings()).sheet, autoGenerate: false } });
+  const id = await seededId(api, "Brannoc");
+  renderApp("/sheet", { api, openCharacterId: id });
+  await screen.findByRole("button", { name: /^(Generate Preview|Generating\.\.\.)$/ });
+  return id;
+}
+
+describe("#87 Sheet page with the switch off", () => {
+  it("shows no layout, design or art controls and no Edit layout button", async () => {
+    await openSheet(new MockApi({ rng: () => 0.5 }));
+    expect(screen.queryByRole("group", { name: "Layout and design" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit layout" })).toBeNull();
+    expect(screen.queryByRole("slider", { name: "Art amount" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Classic" })).toBeNull();
+    expect(screen.queryByText("Layout & design")).toBeNull();
+  });
+});
+
+describe("#87 Sheet page with the switch on (desktop)", () => {
+  it("shows the pickers, hides the art slider in Classic, and opens the editor", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    await openSheet(api);
+    const group = await screen.findByRole("group", { name: "Layout and design" });
+    await within(group).findByRole("slider", { name: "Art amount" });
+    expect(within(group).getByRole("button", { name: /Design \(this character\)/ }).textContent).toContain("Borealis");
+
+    await user.click(within(group).getByRole("switch", { name: "Classic" }));
+    await within(group).findByText("Classic: black and white");
+    expect(within(group).queryByRole("slider")).toBeNull();
+    expect((await api.listLayouts()).defaultId).toBe("builtin:classic");
+
+    await user.click(screen.getByRole("button", { name: "Edit layout" }));
+    await user.click(await screen.findByRole("button", { name: "Close the layout editor" }));
+    await screen.findByRole("group", { name: "Layout and design" });
+  });
+
+  it("names what a layout leaves out under the preview", async () => {
+    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    await api.setDefaultLayout({ layoutId: "builtin:blank" });
+    await openSheet(api);
+    await screen.findByText(/^This layout leaves out: /);
+  });
+});
+
+describe("#87 phone Layout & design screen (§12)", () => {
+  it("picks a design and a layout, offers import, and never offers editing", async () => {
+    setPhoneForTests(true);
+    document.documentElement.classList.add("phone");
+    const user = userEvent.setup();
+    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true, mobile: true });
+    await openSheet(api);
+    expect(screen.queryByRole("button", { name: "Edit layout" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Layout and design" })).toBeNull();
+
+    await user.click(await screen.findByRole("button", { name: /Layout & design/ }));
+    const dlg = await screen.findByRole("dialog", { name: "Layout & design" });
+    expect(within(dlg).getByText(PHONE_LAYOUT_NOTE)).toBeTruthy();
+    expect(within(dlg).getByText(/keep the general Borealis design until you change it/)).toBeTruthy();
+    await within(dlg).findByRole("slider", { name: "Art amount" });
+
+    const cards = within(dlg).getByRole("radiogroup", { name: "Layouts" });
+    const inUse = within(cards).getByRole("radio", { checked: true });
+    expect(inUse.textContent).toContain("In use");
+    const use = within(dlg).getByRole("button", { name: "Use this layout" }) as HTMLButtonElement;
+    expect(use.disabled).toBe(true);
+    await user.click(within(cards).getByRole("radio", { name: /^Compact/ }));
+    await user.click(use);
+    await waitFor(async () => expect((await api.listLayouts()).defaultId).toBe("builtin:compact"));
+
+    await user.click(within(dlg).getByRole("switch", { name: "Classic sheet (all characters)" }));
+    await within(dlg).findByText("Classic: black and white");
+    expect(within(dlg).getByRole("button", { name: "Import layout file" })).toBeTruthy();
+    expect(within(dlg).queryByRole("button", { name: /Edit/ })).toBeNull();
+  });
+
+  it("imports a layout file and asks Replace or Keep both when it is already here", async () => {
+    setPhoneForTests(true);
+    document.documentElement.classList.add("phone");
+    const user = userEvent.setup();
+    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true, mobile: true });
+    const mine = (await api.saveLayout({ layout: await api.readLayout({ layoutId: "builtin:blank" }), saveAs: true })).layout;
+    await openSheet(api);
+    await user.click(await screen.findByRole("button", { name: /Layout & design/ }));
+    const dlg = await screen.findByRole("dialog", { name: "Layout & design" });
+    const input = dlg.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File([JSON.stringify(mine)], "mine.sheet-layout.json", { type: "application/json" });
+    await user.upload(input, file);
+    const ask = await screen.findByRole("dialog", { name: "Layout already here" });
+    await user.click(within(ask).getByRole("button", { name: "Keep both" }));
+    await waitFor(async () => expect((await api.listLayouts()).layouts.filter((l) => !l.builtin)).toHaveLength(2));
+    await within(dlg).findByRole("radio", { name: new RegExp(`^${`${mine.name} (2)`.replace(/[()]/g, "\\$&")}`) });
+  });
+});
+
+describe("#87 Settings > CHARACTER SHEET layout choice", () => {
+  it("remembers the layout a Classic pick replaces and forgets it on a non-Classic pick", async () => {
+    const { pickLayout } = await import("../pages/settings/SheetLayoutRows");
+    const api = new MockApi({ sheetLayouts: true });
+    const { layouts } = await api.listLayouts();
+    const sheet = (await api.getSettings()).sheet;
+    expect(pickLayout({ ...sheet, layout: "builtin:compact" }, "builtin:classic", layouts)).toEqual({ layout: "builtin:classic", classicReturn: "builtin:compact" });
+    expect(pickLayout({ ...sheet, layout: "builtin:classic", classicReturn: "builtin:compact" }, "builtin:blank", layouts)).toEqual({ layout: "builtin:blank", classicReturn: null });
+  });
+});

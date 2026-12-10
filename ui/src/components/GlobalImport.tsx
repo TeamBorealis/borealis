@@ -10,6 +10,8 @@ import { stashImportFiles } from "../state/importInbox";
 import { routedMessage, sendToFiveTools } from "../state/fiveToolsInbox";
 import { usePlatform } from "../state/platform";
 import { errorMessage } from "../state/useAsync";
+import { useSettings } from "../state/SettingsContext";
+import { importLayoutFile, isLayoutFileName } from "../pages/sheet/pickers/layoutFiles";
 import { Icon } from "./Icon";
 import { useImportNotice } from "./ImportNotice";
 import { useToast } from "./Toast";
@@ -30,6 +32,7 @@ export function GlobalImport() {
   const { aiEnabled, aiAvailable } = usePlatform();
   const pickRef = useRef<HTMLInputElement>(null);
   const onImport = pathname === "/import";
+  const sheetLayouts = useSettings().settings.features?.sheetLayouts === true;
 
   const route = useCallback(async (files: File[]) => {
     const others: File[] = [];
@@ -38,6 +41,8 @@ export function GlobalImport() {
     let target: string | null = null;
     for (const f of files) {
       try {
+        // #87: a sheet layout file opened with Borealis or dropped on the window goes to My layouts.
+        if (sheetLayouts && isLayoutFileName(f.name)) { toast.push(await importLayoutFile(api, f)); continue; }
         const kind = await classifyImport(f);
         if (kind === "pack") packs.push(f);
         else if (kind === "fivetools") fiveTools.push(f);
@@ -62,7 +67,7 @@ export function GlobalImport() {
     if (others.length) toast.push(unsupportedImportMessage(others.map((f) => f.name), aiAvailable), "error");
     // A fresh state tells an already-open Characters page to list the new character (B-24: a cold-start open lands there).
     if (target) navigate(target, { state: { imported: Date.now() } });
-  }, [api, toast, navigate, aiEnabled, aiAvailable, notice]);
+  }, [api, toast, navigate, aiEnabled, aiAvailable, notice, sheetLayouts]);
   // I0Ya0: the drop listeners read the render the page shows. A layout effect runs in the commit that shows the page, a
   // plain effect may run a task later (a render that overran its time slice): a file dropped in between went to the
   // listener of the render before (AI still off once the AI "+" showed).

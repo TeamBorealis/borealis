@@ -5,9 +5,12 @@ import { useCharacter } from "../../state/CharacterContext";
 import { MgField } from "./Field";
 import { MgIcon } from "./mgIcons";
 
+/** The free-text detail fields (#87 adds `sheetDesign` / `sheetArt`, which have their own pickers). */
+export type TextDetailKey = Exclude<keyof CharacterDetails, "sheetDesign" | "sheetArt">;
+
 /** Field bound to a CharacterDetails key; commits on blur. `area` = multi-line, `choices` = closed dropdown,
  *  `list` = editable combo: typed text or a pick from the suggestions (the classic builder's IsEditable combos, issue #30). */
-export function DetailField({ k, label, area, list, choices, className, tall, hint, ok }: { k: keyof CharacterDetails; label: string; area?: boolean; list?: readonly string[]; choices?: readonly string[]; className?: string; tall?: boolean; hint?: string; ok?: boolean }) {
+export function DetailField({ k, label, area, list, choices, className, tall, hint, ok }: { k: TextDetailKey; label: string; area?: boolean; list?: readonly string[]; choices?: readonly string[]; className?: string; tall?: boolean; hint?: string; ok?: boolean }) {
   const { snapshot, mutate } = useCharacter();
   const current = snapshot?.details[k] ?? "";
   const [v, setV] = useState(current);

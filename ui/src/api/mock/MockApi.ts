@@ -52,6 +52,9 @@ import { MockTrials } from "./homebrew-trial";
 import { MOCK_BLOCK_CATALOG, MOCK_STAT_CATALOG } from "./homebrew-catalog";
 import { referenceRows, spellListNames, wordRows } from "./homebrew-check";
 import { SKILL_NAME_PICKER } from "./homebrew-skills";
+import { MOCK_LAYOUT_CATALOGUE } from "./sheet-catalogue";
+import { listMockDesigns, mockDesignInfo, MOCK_DESIGNS } from "./sheet-designs";
+import { MockSheetLayouts, provisionalPreview, provisionalSwap } from "./sheet-layouts";
 
 export interface MockApiOptions {
   /** Artificial latency per call in ms (default 0). */
@@ -94,6 +97,8 @@ export interface MockApiOptions {
   deities?: readonly string[];
   /** HC3: the homebrew creator is switched on; on by default from 1.5.0 (HC9), `?creator=0` turns it off. */
   creatorEnabled?: boolean;
+  /** #87 hidden switch (`?sheetLayouts=1` or `BOREALIS_SHEET_LAYOUTS=1`): sheet layouts, designs and the layout editor. */
+  sheetLayouts?: boolean;
 }
 
 const PROFILES: Record<"dnd2014" | "dnd2024", RulesetProfile> = {
@@ -151,6 +156,10 @@ export class MockApi implements Api {
   private creatorOn: boolean;
   /** The build has the AI CLI integration (not on phones or in the Mac App Store build). */
   private aiCli: boolean;
+  /** #87 hidden switch, pinned like `mobile`. */
+  private sheetLayoutsOn: boolean;
+  /** #87 the user's sheet layouts and the layout settings. */
+  readonly layouts: MockSheetLayouts;
   /** Imports the user agreed to run on Codex (asked once per import). */
   private consented = new Set<string>();
 
@@ -167,6 +176,9 @@ export class MockApi implements Api {
     setMockDeities(opts.deities ?? []);
     this.creatorOn = opts.creatorEnabled ?? true;
     this.settings = { ...this.settings, creatorEnabled: this.creatorOn };
+    this.sheetLayoutsOn = opts.sheetLayouts ?? false;
+    this.settings = { ...this.settings, features: { sheetLayouts: this.sheetLayoutsOn } };
+    this.layouts = new MockSheetLayouts({ sheet: () => this.settings.sheet, setSheet: (patch) => { this.settings = { ...this.settings, sheet: { ...this.settings.sheet, ...patch } }; } });
     this.content = new ContentService((p) => this.emit("content:progress", p), () => this.emit("content:reloaded", { reason: "content changed" }), (p) => this.emit("import5etools:progress", p));
     this.ai = new MockAi((e) => this.emit("ai:event", e), { chunkDelayMs: opts.aiChunkDelayMs ?? 25, available: opts.aiAvailable ?? true });
     this.setup = new MockAiSetup((e) => this.emit("aisetup:event", e), opts.aiSetup);
@@ -245,7 +257,9 @@ export class MockApi implements Api {
 
   async createCharacter({ request }: { request: Parameters<Api["createCharacter"]>[0]["request"] }) {
     await this.tick();
-    const c = createCharacter(request, { playerName: this.settings.playerName });
+    const made = createCharacter(request, { playerName: this.settings.playerName });
+    // #87 (§9.2): characters created while sheet layouts are on start on Auto; older ones keep the general design.
+    const c = this.sheetLayoutsOn ? { ...made, details: { ...made.details, sheetDesign: "auto" } } : made;
     this.chars.set(c.id, c);
     return this.snap(c);
   }
@@ -739,6 +753,44 @@ export class MockApi implements Api {
   /** Test/e2e hook: set stored settings synchronously, before the UI mounts (e.g. to skip the content-import notice). */
   presetSettings(patch: Partial<AppSettings>): void { this.settings = { ...this.settings, ...patch }; }
 
+  /* ---------- sheet layouts and designs (#87) ---------- */
+
+  async layoutCatalogue() { await this.tick(); return MOCK_LAYOUT_CATALOGUE; }
+  async listLayouts() { await this.tick(); return this.layouts.list(); }
+  async readLayout({ layoutId, characterId }: Parameters<Api["readLayout"]>[0]) {
+    await this.tick();
+    return this.layouts.read(layoutId, characterId && this.get(characterId).ruleset === "dnd2014" ? "2014" : "2024");
+  }
+  async saveLayout({ layout, saveAs }: Parameters<Api["saveLayout"]>[0]) { await this.tick(); return this.layouts.save(layout, saveAs ?? false); }
+  async importLayout({ bytesBase64, onConflict }: Parameters<Api["importLayout"]>[0]) { await this.tick(); return this.layouts.import(bytesBase64, onConflict); }
+  async exportLayout({ layoutId }: Parameters<Api["exportLayout"]>[0]) { await this.tick(); return this.layouts.export(layoutId); }
+  async deleteLayout({ layoutId }: Parameters<Api["deleteLayout"]>[0]) { await this.tick(); return this.layouts.delete(layoutId); }
+  async setDefaultLayout({ layoutId }: Parameters<Api["setDefaultLayout"]>[0]) { await this.tick(); return this.layouts.setDefault(layoutId); }
+  async setClassic({ on }: Parameters<Api["setClassic"]>[0]) { await this.tick(); return this.layouts.setClassic(on); }
+  async listDesigns() { await this.tick(); return listMockDesigns(); }
+  async setCharacterDesign({ characterId, design }: Parameters<Api["setCharacterDesign"]>[0]) {
+    const v = design.trim();
+    if (!/^(auto|borealis)$/i.test(v) && !MOCK_DESIGNS.some((d) => d.id === v)) throw apiError("invalid_argument", `Unknown sheet design "${v}".`);
+    return this.mutate(characterId, (c) => ({ ...c, details: { ...c.details, sheetDesign: v.toLowerCase() === "auto" || v.toLowerCase() === "borealis" ? v.toLowerCase() : v } }));
+  }
+  async setCharacterArt({ characterId, amount }: Parameters<Api["setCharacterArt"]>[0]) {
+    if (amount !== null && !(Number.isInteger(amount) && amount >= 0 && amount <= 100)) throw apiError("invalid_argument", "The art amount must be a whole number from 0 to 100.");
+    return this.mutate(characterId, (c) => ({ ...c, details: { ...c.details, sheetArt: amount } }));
+  }
+  async designInfo({ characterId, amount, ink }: Parameters<Api["designInfo"]>[0]) {
+    await this.tick();
+    const snap = this.snap(this.get(characterId));
+    const own = snap.details.sheetArt;
+    const used = amount ?? own ?? this.settings.sheet.artDefault;
+    return mockDesignInfo(snap.details.sheetDesign, snap.level.classes, used, own === null, ink ?? this.settings.sheet.theme === "ink");
+  }
+  async composePreview({ characterId, layout, look, paper, ink }: Parameters<Api["composePreview"]>[0]) {
+    await this.tick();
+    const snap = this.snap(this.get(characterId));
+    return provisionalPreview(layout, paper, mockDesignInfo(look.design, snap.level.classes, look.artAmount, false, ink));
+  }
+  async adaptSwap({ layout, page, a, b }: Parameters<Api["adaptSwap"]>[0]) { await this.tick(); return provisionalSwap(layout, page, a, b); }
+
   /* ---------- settings ---------- */
 
   async getSettings() { await this.tick(); return this.settings; }
@@ -753,7 +805,7 @@ export class MockApi implements Api {
         throw apiError("invalid_argument", "Choose folders with the folder button; they cannot be set directly.");
       }
     }
-    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, preferredCopies: mergeCopies(this.settings.preferredCopies, patch.preferredCopies), mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn };
+    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, preferredCopies: mergeCopies(this.settings.preferredCopies, patch.preferredCopies), mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn, features: { sheetLayouts: this.sheetLayoutsOn } };
     if (!this.aiCli) this.settings = { ...this.settings, ai: { ...this.settings.ai, enabled: false } };
     return this.settings;
   }

@@ -5,6 +5,7 @@ import { ComboBox } from "../../components";
 import { DescCheck, FieldLabel, Help, SectionDesc, SectionTitle } from "./rows";
 import { PhoneCase } from "../../lib/phoneCase";
 import { sheetPaper } from "../../lib/paper";
+import { SheetLayoutRows } from "./SheetLayoutRows";
 
 const THEMES: { value: SheetTheme; label: string }[] = [{ value: "colour", label: "Colour" }, { value: "ink", label: "Ink" }];
 const PAPERS: { value: SheetPaper; label: string }[] = [{ value: "letter", label: "Letter" }, { value: "a4", label: "A4" }];
@@ -32,7 +33,7 @@ const CARDS: { key: keyof Cards; title: string; desc: string }[] = [
 ];
 
 /** CHARACTER SHEET tab, rows in the classic builder's order. */
-export function SheetTab({ sheet, onChange }: { sheet: SheetSettings; onChange: (next: SheetSettings) => void }) {
+export function SheetTab({ sheet, onChange, sheetLayouts = false }: { sheet: SheetSettings; onChange: (next: SheetSettings) => void; sheetLayouts?: boolean }) {
   const set = (patch: Partial<SheetSettings>) => onChange({ ...sheet, ...patch });
   const themeId = useId();
   const editionId = useId();
@@ -51,6 +52,7 @@ export function SheetTab({ sheet, onChange }: { sheet: SheetSettings; onChange: 
       <FieldLabel htmlFor={paperId}>PAPER</FieldLabel>
       <ComboBox id={paperId} value={sheetPaper(sheet.paper)} options={PAPERS} onChange={(v) => set({ paper: v as SheetPaper })} />
       <Help>Letter is the US paper size; most other countries print on A4. Until you choose, it follows your device's region.</Help>
+      {sheetLayouts && <SheetLayoutRows sheet={sheet} set={set} />}
       <DescCheck title="Style Formatting (Recommended)" description="Apply some styling for certain fields such as Features & Traits to improve readability. This option can be used in combination with form-fillable." checked={sheet.styleFormatting} onChange={(v) => set({ styleFormatting: v })} />
       <DescCheck title="Invert Ability Score" description="This will switch the location of the ability score and modifier. This includes the companion page if you have it." checked={sheet.swapAbilityPositions} onChange={(v) => set({ swapAbilityPositions: v })} />
       <DescCheck title="Combine Feature Upgrades" description="Print a feature and the later features that improve it, such as Divine Smite and Improved Divine Smite, as one entry with the upgrade's text added to it. Off lists them separately." checked={sheet.foldFeatureUpgrades} onChange={(v) => set({ foldFeatureUpgrades: v })} />

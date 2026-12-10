@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SheetPreview } from "../../api/contract";
 import { Link, useSearchParams } from "react-router";
 import { Alert, ShellSubTabs } from "../../components";
@@ -21,6 +21,12 @@ import { useNarrow } from "../../components/shell/useNarrow";
 import { PhonePreview, PREVIEW_TITLE } from "./PhonePreview";
 import { displayPath } from "../../lib/displayPath";
 import { attunementWarnings } from "../equipment/attunement";
+import { useSheetLook } from "./pickers";
+import { LeavesOutLine, SheetLookPanel } from "./SheetLookPanel";
+import { LAYOUT_SCREEN_TITLE, LayoutDesignScreen } from "./LayoutDesignScreen";
+
+/** #87: the layout editor (desktop only), loaded when first opened. */
+const LayoutEditor = lazy(() => import("./editor/LayoutEditor").then((m) => ({ default: m.LayoutEditor })));
 
 function Body() {
   const api = useApi();
@@ -32,6 +38,12 @@ function Body() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  // #87 (hidden switch): layout, design and art amount; the editor (desktop) and the phone's Layout & design screen.
+  const look = useSheetLook(snapshot?.id ?? null);
+  const [editing, setEditing] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
+  /** Phones and tablets pick layouts and designs; layouts are edited on a computer only (S9, §12). */
+  const mobile = settings.mobile;
   const phone = usePhone();
   const narrow = useNarrow();
   const pane = useRef<HTMLDivElement>(null);
@@ -54,7 +66,7 @@ function Body() {
   }, [api, id, options]);
 
   // Phones show the preview only full-screen (TV2 C11/C16), so nothing is generated until Generate Preview is tapped.
-  useEffect(() => { if (settings.sheet.autoGenerate && !phone) void generate(); }, [settings.sheet.autoGenerate, generate, revision, phone]);
+  useEffect(() => { if (settings.sheet.autoGenerate && !phone && !editing) void generate(); }, [settings.sheet.autoGenerate, generate, revision, phone, look.version, editing]);
 
   /** B-144: the result of a tap is always in sight: full-screen on phones, the pane scrolled into view on a narrow tablet. */
   const generateNow = async () => {
@@ -87,6 +99,7 @@ function Body() {
     } catch (e) { toast.push(errorMessage(e), "error"); }
   };
   const s = settings.sheet;
+  if (editing && id && !mobile) return <Suspense fallback={<p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}><LayoutEditor characterId={id} onClose={() => { setEditing(false); void look.refresh(); }} /></Suspense>;
   return (
     <>
     <ShellSubTabs><div className="tabs sub"><span className="tab" aria-current="page">Character Sheet</span></div></ShellSubTabs>
@@ -95,11 +108,19 @@ function Body() {
         <div className="v4-sheet-head"><h2>Generate preview</h2><GuideLink guide="print-character-sheet" /></div>
         <p className="lead">Build a preview of your sheet here, or write it straight to a PDF file. The app settings let you decide whether the form fields can be typed into, and whether spell, item, attack and feature cards are added after the sheet pages.</p>
         <div className="v4-sheet-link"><Link to="/settings?tab=sheet" onClick={(e) => { e.preventDefault(); openSettings("sheet"); }}><MgIcon name="cog" />Character sheet settings</Link></div>
+        {look.enabled && !mobile && <SheetLookPanel look={look} />}
+        {look.enabled && mobile && (
+          <button type="button" className="v4-sheet-row" onClick={() => setLookOpen(true)}>
+            <span>{LAYOUT_SCREEN_TITLE}</span>
+            <small>{[look.list?.layouts.find((l) => l.id === look.list?.effectiveId)?.name, look.info?.design.label].filter(Boolean).join(" · ")}</small>
+          </button>
+        )}
         <div className="v4-sheet-btns">
           <button type="button" className="sh-btn" style={{ padding: "0 3px 0 6px", gap: 7 }} onClick={() => void generateNow()} disabled={loading}><svg className="icon" viewBox="6 2 12 20" style={{ width: 13, height: 17 }} aria-hidden focusable="false"><path d={mdiFileFind} /></svg>
             {/* Both labels share one grid cell, so the button keeps its width and Save does not move (B-144). */}
             <span className="sh-lbl"><span aria-hidden={loading ? "true" : undefined}>Generate Preview</span><span aria-hidden={loading ? undefined : "true"}>Generating...</span></span></button>
           <button type="button" className="sh-btn" style={{ marginLeft: -1, paddingLeft: 6, paddingRight: 5 }} onClick={() => void exportSheet()}><MgIcon name="pdf" />Save Character Sheet</button>
+          {look.enabled && !mobile && <button type="button" className="sh-btn" onClick={() => setEditing(true)}>Edit layout</button>}
         </div>
         {snapshot && attunementWarnings(snapshot).map((w) => <Alert key={w} tone="warning">{w}</Alert>)}
         <div className="v4-sheet-sec">
@@ -113,9 +134,13 @@ function Body() {
           {preview ? <iframe title={PREVIEW_TITLE} sandbox="" srcDoc={framePreviewHtml(preview.html)} />
             : <p className={`v4-sheet-empty ${error ? "err" : ""}`} role={error ? "alert" : undefined}>{error ?? `No preview yet. Press Generate Preview to see your sheet (auto-generate is ${s.autoGenerate ? "on" : "off"}).`}</p>}
           {preview && error && <Alert tone="danger">{error}</Alert>}
+          <LeavesOutLine look={look} />
         </div>
       )}
     </div>
+    {mobile && lookOpen && look.enabled && (
+      <LayoutDesignScreen look={look} characterName={snapshot?.name ?? ""} onClose={() => setLookOpen(false)} />
+    )}
     {phone && phoneOpen && id && (
       <PhonePreview characterId={id} preview={preview} loading={loading} error={error} options={options} onSave={() => void exportSheet()} onClose={() => setPhoneOpen(false)} />
     )}

@@ -79,6 +79,7 @@ export const EMPTY_DETAILS: CharacterDetails = {
   gender: "", playerName: "", alignment: "", deity: "", age: "", height: "", weight: "", eyes: "", skin: "", hair: "",
   features: "", backstory: "", personalityTraits: "", ideal: "", bond: "", flaw: "", trinket: "", notesLeft: "", notesRight: "",
   organization: "", allies: "", combatNotes: "", sheetAcNote: "", treasure: "", questItems: "",
+  sheetDesign: "borealis", sheetArt: null,
 };
 
 export const uniformScores = (v: number): AbilityRecord<number> => ({ str: v, dex: v, con: v, int: v, wis: v, cha: v });

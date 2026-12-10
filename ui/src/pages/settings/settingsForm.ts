@@ -16,6 +16,8 @@ export const FORM_FIELDS: readonly (keyof AppSettings)[] = [
 export const SHEET_FORM_FIELDS: readonly (keyof AppSettings["sheet"])[] = [
   "formFillable", "theme", "edition", "styleFormatting", "swapAbilityPositions", "includeNonPreparedSpells", "cards", "cardsNewPage",
   "legacySpellcastingPage", "foldFeatureUpgrades", "paper", "autoGenerate", "openAfterSave",
+  // #87 (hidden switch): the default layout, the layout Classic returns to, the art amount for new characters.
+  "layout", "classicReturn", "artDefault",
 ];
 /** AI ASSISTANT: the switch and the provider wait for Save; the program path is set at once. */
 export const AI_FORM_FIELDS: readonly (keyof AppSettings["ai"])[] = ["enabled", "provider"];

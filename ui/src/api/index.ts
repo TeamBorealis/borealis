@@ -38,5 +38,7 @@ export function createApi(): Api {
   const backgroundAbilityList = new URLSearchParams(window.location.search).get("mockAbilityOptions") === "1";
   // `?creator=0`: the homebrew creator is switched off (HC3; on by default from 1.5.0, HC9).
   const creatorEnabled = new URLSearchParams(window.location.search).get("creator") !== "0";
-  return new MockApi({ creatorEnabled, aiChunkDelayMs: 30, mobile, macAppStore, linkPeerAfterMs: Number.isFinite(peer) && peer > 0 ? peer : null, bundleFile: bundle, semantic, classlessEdition, contentNotices, sampleCompanions, backgroundAbilityList });
+  // `?sheetLayouts=1` or `BOREALIS_SHEET_LAYOUTS=1` (passed through Vite): the #87 hidden switch.
+  const sheetLayouts = new URLSearchParams(window.location.search).get("sheetLayouts") === "1" || import.meta.env.VITE_SHEET_LAYOUTS === "1";
+  return new MockApi({ sheetLayouts, creatorEnabled, aiChunkDelayMs: 30, mobile, macAppStore, linkPeerAfterMs: Number.isFinite(peer) && peer > 0 ? peer : null, bundleFile: bundle, semantic, classlessEdition, contentNotices, sampleCompanions, backgroundAbilityList });
 }
