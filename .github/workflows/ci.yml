@@ -151,6 +151,46 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         working-directory: ui
 
+  # #87 sheet layout editor: the web e2e specs (e2e/tests/sheet-layouts, tag `sheet-layouts`) against the browser mock,
+  # with the hidden switch on. Linux only, never on a developer's Mac (RL18). No model: the specs have no agent steps.
+  sheet-layouts-e2e:
+    name: sheet layouts e2e (Linux, web)
+    if: ${{ !inputs.only_embed && !inputs.only_bundle && !inputs.only_macos_window }}
+    runs-on: ubuntu-24.04
+    env:
+      BOREALIS_SHEET_LAYOUTS: "1"
+      E2E_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ui/package-lock.json
+            e2e/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: npm ci
+        working-directory: e2e
+      - name: Chromium for the web target
+        run: |
+          npm run e2e:install
+          (cd ../ui && npx playwright install-deps chromium)
+        working-directory: e2e
+      - name: Sheet layout specs
+        run: npm run e2e -- --tag sheet-layouts
+        working-directory: e2e
+      - name: Upload logs, traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-layouts-e2e
+          path: |
+            e2e/.e2e/logs
+            e2e/.e2e/results
+          if-no-files-found: ignore
+
   # B-183: phone-only code (cfg(not(desktop)), the phone dependency tables) is compiled only by phone builds, which
   # push/PR CI does not make, so a mistake there first showed in the 1.3.0 release run. This is a check, not a build:
   # the release build's crate, features, profile and NDK (build/ci/mobile-check.sh), with warnings denied.
