@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.barbarian",
+  "kind": "class",
+  "name": "Barbarian",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Barbarian"
+    ]
+  },
+  "colors": {
+    "accent": "#9A4A2A",
+    "wash": "#56606A"
+  },
+  "art": {
+    "frame": "barbarian.frame",
+    "corner": "barbarian.corner",
+    "band": "barbarian.band",
+    "sigil": "barbarian.sigil",
+    "mark": "barbarian.mark",
+    "ornament": "barbarian.ornament",
+    "edges": "barbarian.edges",
+    "background": "barbarian.background",
+    "texture": "barbarian.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "barbarian.frame.ink",
+    "corner": "barbarian.corner.ink",
+    "band": "barbarian.band.ink",
+    "sigil": "barbarian.sigil.ink",
+    "mark": "barbarian.mark.ink",
+    "ornament": "barbarian.ornament.ink",
+    "edges": "barbarian.edges.ink",
+    "background": "barbarian.background.ink"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.druid",
+  "kind": "class",
+  "name": "Druid",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Druid"
+    ]
+  },
+  "colors": {
+    "accent": "#4E6B32",
+    "wash": "#6B5A35"
+  },
+  "art": {
+    "frame": "druid.frame",
+    "corner": "druid.corner",
+    "band": "druid.band",
+    "sigil": "druid.sigil",
+    "mark": "druid.mark",
+    "ornament": "druid.ornament",
+    "edges": "druid.edges",
+    "background": "druid.background",
+    "texture": "druid.texture"
+  },
+  "background": {
+    "maxOpacity": 0.25,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "druid.frame.ink",
+    "corner": "druid.corner.ink",
+    "band": "druid.band.ink",
+    "sigil": "druid.sigil.ink",
+    "mark": "druid.mark.ink",
+    "ornament": "druid.ornament.ink",
+    "edges": "druid.edges.ink",
+    "background": "druid.background.ink"
+  }
+}

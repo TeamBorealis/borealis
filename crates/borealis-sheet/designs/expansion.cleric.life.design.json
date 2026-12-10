@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.cleric.life",
+  "kind": "expansion",
+  "name": "Life Domain",
+  "extends": "class.cleric",
+  "match": {
+    "subclassNames": [
+      "Life Domain"
+    ]
+  },
+  "override": {
+    "accent": "#4F7A2E",
+    "sigil": "life.sigil",
+    "ornament": "life.ornament"
+  },
+  "ink": {
+    "sigil": "life.sigil.ink",
+    "ornament": "life.ornament.ink"
+  }
+}

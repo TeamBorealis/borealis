@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.wizard",
+  "kind": "class",
+  "name": "Wizard",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Wizard"
+    ]
+  },
+  "colors": {
+    "accent": "#34508A",
+    "wash": "#2F5E73"
+  },
+  "art": {
+    "frame": "wizard.frame",
+    "corner": "wizard.corner",
+    "band": "wizard.band",
+    "sigil": "wizard.sigil",
+    "mark": "wizard.mark",
+    "ornament": "wizard.ornament",
+    "edges": "wizard.edges",
+    "background": "wizard.background",
+    "texture": "wizard.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "wizard.frame.ink",
+    "corner": "wizard.corner.ink",
+    "band": "wizard.band.ink",
+    "sigil": "wizard.sigil.ink",
+    "mark": "wizard.mark.ink",
+    "ornament": "wizard.ornament.ink",
+    "edges": "wizard.edges.ink",
+    "background": "wizard.background.ink"
+  }
+}

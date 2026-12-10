@@ -1,0 +1,23 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.sorcerer.draconic",
+  "kind": "expansion",
+  "name": "Draconic Sorcery",
+  "extends": "class.sorcerer",
+  "match": {
+    "subclassNames": [
+      "Draconic Sorcery",
+      "Draconic Bloodline"
+    ]
+  },
+  "override": {
+    "accent": "#2E7A5C",
+    "sigil": "draconic.sigil",
+    "ornament": "draconic.ornament"
+  },
+  "ink": {
+    "sigil": "draconic.sigil.ink",
+    "ornament": "draconic.ornament.ink"
+  }
+}

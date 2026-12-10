@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.rogue.thief",
+  "kind": "expansion",
+  "name": "Thief",
+  "extends": "class.rogue",
+  "match": {
+    "subclassNames": [
+      "Thief"
+    ]
+  },
+  "override": {
+    "accent": "#3E3E46",
+    "sigil": "thief.sigil",
+    "ornament": "thief.ornament"
+  },
+  "ink": {
+    "sigil": "thief.sigil.ink",
+    "ornament": "thief.ornament.ink"
+  }
+}

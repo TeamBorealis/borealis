@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.cleric",
+  "kind": "class",
+  "name": "Cleric",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Cleric"
+    ]
+  },
+  "colors": {
+    "accent": "#A47A1E",
+    "wash": "#8A5A2B"
+  },
+  "art": {
+    "frame": "cleric.frame",
+    "corner": "cleric.corner",
+    "band": "cleric.band",
+    "sigil": "cleric.sigil",
+    "mark": "cleric.mark",
+    "ornament": "cleric.ornament",
+    "edges": "cleric.edges",
+    "background": "cleric.background",
+    "texture": "cleric.texture"
+  },
+  "background": {
+    "maxOpacity": 0.28,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "cleric.frame.ink",
+    "corner": "cleric.corner.ink",
+    "band": "cleric.band.ink",
+    "sigil": "cleric.sigil.ink",
+    "mark": "cleric.mark.ink",
+    "ornament": "cleric.ornament.ink",
+    "edges": "cleric.edges.ink",
+    "background": "cleric.background.ink"
+  }
+}

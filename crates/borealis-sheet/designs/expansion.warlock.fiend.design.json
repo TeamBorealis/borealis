@@ -1,0 +1,23 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.warlock.fiend",
+  "kind": "expansion",
+  "name": "Fiend Patron",
+  "extends": "class.warlock",
+  "match": {
+    "subclassNames": [
+      "Fiend Patron",
+      "The Fiend"
+    ]
+  },
+  "override": {
+    "accent": "#A8381E",
+    "sigil": "fiend.sigil",
+    "ornament": "fiend.ornament"
+  },
+  "ink": {
+    "sigil": "fiend.sigil.ink",
+    "ornament": "fiend.ornament.ink"
+  }
+}

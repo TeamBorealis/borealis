@@ -1,0 +1,23 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.monk.openhand",
+  "kind": "expansion",
+  "name": "Warrior of the Open Hand",
+  "extends": "class.monk",
+  "match": {
+    "subclassNames": [
+      "Warrior of the Open Hand",
+      "Way of the Open Hand"
+    ]
+  },
+  "override": {
+    "accent": "#2C4A72",
+    "sigil": "openhand.sigil",
+    "ornament": "openhand.ornament"
+  },
+  "ink": {
+    "sigil": "openhand.sigil.ink",
+    "ornament": "openhand.ornament.ink"
+  }
+}

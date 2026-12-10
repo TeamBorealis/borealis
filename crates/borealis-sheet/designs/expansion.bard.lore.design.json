@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.bard.lore",
+  "kind": "expansion",
+  "name": "College of Lore",
+  "extends": "class.bard",
+  "match": {
+    "subclassNames": [
+      "College of Lore"
+    ]
+  },
+  "override": {
+    "accent": "#1F6670",
+    "sigil": "lore.sigil",
+    "ornament": "lore.ornament"
+  },
+  "ink": {
+    "sigil": "lore.sigil.ink",
+    "ornament": "lore.ornament.ink"
+  }
+}

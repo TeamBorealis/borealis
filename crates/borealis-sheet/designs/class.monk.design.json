@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.monk",
+  "kind": "class",
+  "name": "Monk",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Monk"
+    ]
+  },
+  "colors": {
+    "accent": "#2F6B66",
+    "wash": "#7E5B43"
+  },
+  "art": {
+    "frame": "monk.frame",
+    "corner": "monk.corner",
+    "band": "monk.band",
+    "sigil": "monk.sigil",
+    "mark": "monk.mark",
+    "ornament": "monk.ornament",
+    "edges": "monk.edges",
+    "background": "monk.background",
+    "texture": "monk.texture"
+  },
+  "background": {
+    "maxOpacity": 0.21,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "monk.frame.ink",
+    "corner": "monk.corner.ink",
+    "band": "monk.band.ink",
+    "sigil": "monk.sigil.ink",
+    "mark": "monk.mark.ink",
+    "ornament": "monk.ornament.ink",
+    "edges": "monk.edges.ink",
+    "background": "monk.background.ink"
+  }
+}

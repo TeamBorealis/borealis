@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.bard",
+  "kind": "class",
+  "name": "Bard",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Bard"
+    ]
+  },
+  "colors": {
+    "accent": "#7A3E6E",
+    "wash": "#3E5C76"
+  },
+  "art": {
+    "frame": "bard.frame",
+    "corner": "bard.corner",
+    "band": "bard.band",
+    "sigil": "bard.sigil",
+    "mark": "bard.mark",
+    "ornament": "bard.ornament",
+    "edges": "bard.edges",
+    "background": "bard.background",
+    "texture": "bard.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "bard.frame.ink",
+    "corner": "bard.corner.ink",
+    "band": "bard.band.ink",
+    "sigil": "bard.sigil.ink",
+    "mark": "bard.mark.ink",
+    "ornament": "bard.ornament.ink",
+    "edges": "bard.edges.ink",
+    "background": "bard.background.ink"
+  }
+}

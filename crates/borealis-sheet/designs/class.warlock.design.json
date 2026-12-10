@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.warlock",
+  "kind": "class",
+  "name": "Warlock",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Warlock"
+    ]
+  },
+  "colors": {
+    "accent": "#5B3A7A",
+    "wash": "#3F5A55"
+  },
+  "art": {
+    "frame": "warlock.frame",
+    "corner": "warlock.corner",
+    "band": "warlock.band",
+    "sigil": "warlock.sigil",
+    "mark": "warlock.mark",
+    "ornament": "warlock.ornament",
+    "edges": "warlock.edges",
+    "background": "warlock.background",
+    "texture": "warlock.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "warlock.frame.ink",
+    "corner": "warlock.corner.ink",
+    "band": "warlock.band.ink",
+    "sigil": "warlock.sigil.ink",
+    "mark": "warlock.mark.ink",
+    "ornament": "warlock.ornament.ink",
+    "edges": "warlock.edges.ink",
+    "background": "warlock.background.ink"
+  }
+}

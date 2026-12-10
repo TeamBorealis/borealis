@@ -1,4 +1,5 @@
-// Regenerates crates/borealis-sheet/src/art.rs (and optional SVG/PNG previews) from the two art sets.
+// Regenerates crates/borealis-sheet/src/art.rs (and optional SVG/PNG previews) from the two art sets, and the sheet
+// designs (design-build.mjs: src/design/art.bin and designs/*.design.json).
 //   node tools/sheet-art/build.mjs [--svg <dir>]     (run from app/; output paths are relative to the app root)
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,6 +9,7 @@ import * as colour from "./colour.mjs";
 import * as ink from "./ink.mjs";
 import { deathSave, hitDie } from "./glyphs.mjs";
 import { bbox, opsToD, roundOps } from "./kit.mjs";
+import { buildDesigns } from "./design-build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(here, "../..");
@@ -92,6 +94,8 @@ if (main && !process.argv.includes("--no-rust")) {
   writeFileSync(out, rust());
   execFileSync("rustfmt", ["--edition", "2021", out]); // data statics are #[rustfmt::skip]
   process.stdout.write("wrote crates/borealis-sheet/src/art.rs\n");
+  const d = await buildDesigns(appRoot);
+  process.stdout.write(`wrote crates/borealis-sheet/src/design/art.bin (${d.pieces} pieces) and crates/borealis-sheet/designs/\n`);
 }
 if (main && svgDir) {
   mkdirSync(svgDir, { recursive: true });

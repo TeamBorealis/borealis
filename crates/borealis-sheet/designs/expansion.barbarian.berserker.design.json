@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.barbarian.berserker",
+  "kind": "expansion",
+  "name": "Path of the Berserker",
+  "extends": "class.barbarian",
+  "match": {
+    "subclassNames": [
+      "Path of the Berserker"
+    ]
+  },
+  "override": {
+    "accent": "#9E2A2B",
+    "sigil": "berserker.sigil",
+    "ornament": "berserker.ornament"
+  },
+  "ink": {
+    "sigil": "berserker.sigil.ink",
+    "ornament": "berserker.ornament.ink"
+  }
+}

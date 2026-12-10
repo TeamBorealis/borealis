@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.druid.land",
+  "kind": "expansion",
+  "name": "Circle of the Land",
+  "extends": "class.druid",
+  "match": {
+    "subclassNames": [
+      "Circle of the Land"
+    ]
+  },
+  "override": {
+    "accent": "#7A5530",
+    "sigil": "land.sigil",
+    "ornament": "land.ornament"
+  },
+  "ink": {
+    "sigil": "land.sigil.ink",
+    "ornament": "land.ornament.ink"
+  }
+}

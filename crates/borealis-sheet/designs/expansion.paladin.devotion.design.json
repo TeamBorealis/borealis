@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.paladin.devotion",
+  "kind": "expansion",
+  "name": "Oath of Devotion",
+  "extends": "class.paladin",
+  "match": {
+    "subclassNames": [
+      "Oath of Devotion"
+    ]
+  },
+  "override": {
+    "accent": "#4F6A8A",
+    "sigil": "devotion.sigil",
+    "ornament": "devotion.ornament"
+  },
+  "ink": {
+    "sigil": "devotion.sigil.ink",
+    "ornament": "devotion.ornament.ink"
+  }
+}

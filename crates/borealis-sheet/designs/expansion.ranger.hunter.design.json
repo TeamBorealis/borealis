@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.ranger.hunter",
+  "kind": "expansion",
+  "name": "Hunter",
+  "extends": "class.ranger",
+  "match": {
+    "subclassNames": [
+      "Hunter"
+    ]
+  },
+  "override": {
+    "accent": "#76742A",
+    "sigil": "hunter.sigil",
+    "ornament": "hunter.ornament"
+  },
+  "ink": {
+    "sigil": "hunter.sigil.ink",
+    "ornament": "hunter.ornament.ink"
+  }
+}

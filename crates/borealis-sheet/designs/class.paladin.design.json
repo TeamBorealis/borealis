@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.paladin",
+  "kind": "class",
+  "name": "Paladin",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Paladin"
+    ]
+  },
+  "colors": {
+    "accent": "#2F4F8F",
+    "wash": "#8C6B2E"
+  },
+  "art": {
+    "frame": "paladin.frame",
+    "corner": "paladin.corner",
+    "band": "paladin.band",
+    "sigil": "paladin.sigil",
+    "mark": "paladin.mark",
+    "ornament": "paladin.ornament",
+    "edges": "paladin.edges",
+    "background": "paladin.background",
+    "texture": "paladin.texture"
+  },
+  "background": {
+    "maxOpacity": 0.23,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "paladin.frame.ink",
+    "corner": "paladin.corner.ink",
+    "band": "paladin.band.ink",
+    "sigil": "paladin.sigil.ink",
+    "mark": "paladin.mark.ink",
+    "ornament": "paladin.ornament.ink",
+    "edges": "paladin.edges.ink",
+    "background": "paladin.background.ink"
+  }
+}

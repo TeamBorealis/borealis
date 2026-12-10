@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.rogue",
+  "kind": "class",
+  "name": "Rogue",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Rogue"
+    ]
+  },
+  "colors": {
+    "accent": "#4B4458",
+    "wash": "#3D4F63"
+  },
+  "art": {
+    "frame": "rogue.frame",
+    "corner": "rogue.corner",
+    "band": "rogue.band",
+    "sigil": "rogue.sigil",
+    "mark": "rogue.mark",
+    "ornament": "rogue.ornament",
+    "edges": "rogue.edges",
+    "background": "rogue.background",
+    "texture": "rogue.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "rogue.frame.ink",
+    "corner": "rogue.corner.ink",
+    "band": "rogue.band.ink",
+    "sigil": "rogue.sigil.ink",
+    "mark": "rogue.mark.ink",
+    "ornament": "rogue.ornament.ink",
+    "edges": "rogue.edges.ink",
+    "background": "rogue.background.ink"
+  }
+}

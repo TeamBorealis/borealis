@@ -1,0 +1,36 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "general",
+  "kind": "general",
+  "name": "Borealis",
+  "colors": {
+    "accent": "#B38000",
+    "wash": "#305754"
+  },
+  "art": {
+    "frame": "general.frame",
+    "corner": "general.corner",
+    "band": "general.band",
+    "sigil": "none",
+    "mark": "general.mark",
+    "ornament": "general.ornament",
+    "edges": "general.edges",
+    "background": "general.background",
+    "texture": "general.texture"
+  },
+  "background": {
+    "maxOpacity": 0.24,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "general.frame.ink",
+    "corner": "general.corner.ink",
+    "band": "general.band.ink",
+    "sigil": "none",
+    "mark": "general.mark.ink",
+    "ornament": "general.ornament.ink",
+    "edges": "general.edges.ink",
+    "background": "general.background.ink"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.fighter",
+  "kind": "class",
+  "name": "Fighter",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Fighter"
+    ]
+  },
+  "colors": {
+    "accent": "#4A5F73",
+    "wash": "#6E5A3E"
+  },
+  "art": {
+    "frame": "fighter.frame",
+    "corner": "fighter.corner",
+    "band": "fighter.band",
+    "sigil": "fighter.sigil",
+    "mark": "fighter.mark",
+    "ornament": "fighter.ornament",
+    "edges": "fighter.edges",
+    "background": "fighter.background",
+    "texture": "fighter.texture"
+  },
+  "background": {
+    "maxOpacity": 0.27,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "fighter.frame.ink",
+    "corner": "fighter.corner.ink",
+    "band": "fighter.band.ink",
+    "sigil": "fighter.sigil.ink",
+    "mark": "fighter.mark.ink",
+    "ornament": "fighter.ornament.ink",
+    "edges": "fighter.edges.ink",
+    "background": "fighter.background.ink"
+  }
+}

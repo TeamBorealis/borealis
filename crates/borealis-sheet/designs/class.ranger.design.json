@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.ranger",
+  "kind": "class",
+  "name": "Ranger",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Ranger"
+    ]
+  },
+  "colors": {
+    "accent": "#3D5E3A",
+    "wash": "#6B4E35"
+  },
+  "art": {
+    "frame": "ranger.frame",
+    "corner": "ranger.corner",
+    "band": "ranger.band",
+    "sigil": "ranger.sigil",
+    "mark": "ranger.mark",
+    "ornament": "ranger.ornament",
+    "edges": "ranger.edges",
+    "background": "ranger.background",
+    "texture": "ranger.texture"
+  },
+  "background": {
+    "maxOpacity": 0.24,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "ranger.frame.ink",
+    "corner": "ranger.corner.ink",
+    "band": "ranger.band.ink",
+    "sigil": "ranger.sigil.ink",
+    "mark": "ranger.mark.ink",
+    "ornament": "ranger.ornament.ink",
+    "edges": "ranger.edges.ink",
+    "background": "ranger.background.ink"
+  }
+}

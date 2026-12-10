@@ -1,0 +1,22 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.fighter.champion",
+  "kind": "expansion",
+  "name": "Champion",
+  "extends": "class.fighter",
+  "match": {
+    "subclassNames": [
+      "Champion"
+    ]
+  },
+  "override": {
+    "accent": "#8A6A2A",
+    "sigil": "champion.sigil",
+    "ornament": "champion.ornament"
+  },
+  "ink": {
+    "sigil": "champion.sigil.ink",
+    "ornament": "champion.ornament.ink"
+  }
+}

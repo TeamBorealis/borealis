@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.sorcerer",
+  "kind": "class",
+  "name": "Sorcerer",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Sorcerer"
+    ]
+  },
+  "colors": {
+    "accent": "#8E2F4F",
+    "wash": "#9A4A2C"
+  },
+  "art": {
+    "frame": "sorcerer.frame",
+    "corner": "sorcerer.corner",
+    "band": "sorcerer.band",
+    "sigil": "sorcerer.sigil",
+    "mark": "sorcerer.mark",
+    "ornament": "sorcerer.ornament",
+    "edges": "sorcerer.edges",
+    "background": "sorcerer.background",
+    "texture": "sorcerer.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "sorcerer.frame.ink",
+    "corner": "sorcerer.corner.ink",
+    "band": "sorcerer.band.ink",
+    "sigil": "sorcerer.sigil.ink",
+    "mark": "sorcerer.mark.ink",
+    "ornament": "sorcerer.ornament.ink",
+    "edges": "sorcerer.edges.ink",
+    "background": "sorcerer.background.ink"
+  }
+}

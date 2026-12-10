@@ -1,0 +1,23 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "expansion.wizard.evoker",
+  "kind": "expansion",
+  "name": "Evoker",
+  "extends": "class.wizard",
+  "match": {
+    "subclassNames": [
+      "Evoker",
+      "School of Evocation"
+    ]
+  },
+  "override": {
+    "accent": "#B4532A",
+    "sigil": "evoker.sigil",
+    "ornament": "evoker.ornament"
+  },
+  "ink": {
+    "sigil": "evoker.sigil.ink",
+    "ornament": "evoker.ornament.ink"
+  }
+}
