@@ -31,38 +31,44 @@ const XP_NEXT_W: f32 = 40.0;
 /// never filled: sheets print on white paper (S14).
 pub(crate) fn furniture(c: &mut Canvas, g: &Grid, o: &LayoutOptions) {
     c.artifact(|c| {
-        let (rx, ry, _, mut rh) = RIBBON_BOX;
-        if o.ink {
-            rh = INK_RIBBON_H;
-        }
-        place_clipped(
-            c,
-            o.ink,
-            ArtId::BorealisRibbon,
-            (rx, ry, g.w - 2.0 * rx, rh),
-        );
-        let frame = if o.paper == Paper::A4 {
-            ArtId::FrameA4
-        } else {
-            ArtId::FrameLetter
-        };
-        place(c, o.ink, frame, (0.0, 0.0), 1.0);
-        let (cx, cy) = CORNER_AT;
-        let s = CORNER_SCALE;
-        for (x, y, sx, sy) in [
-            (cx, cy, s, s),
-            (g.w - cx, cy, -s, s),
-            (cx, g.h - cy, s, -s),
-            (g.w - cx, g.h - cy, -s, -s),
-        ] {
-            super::art_place::draw_piece(
-                c,
-                crate::art::piece(super::art_place::set(o.ink), ArtId::Corner),
-                (x, y),
-                (sx, sy),
-            );
-        }
+        let (rx, ry, _, _) = RIBBON_BOX;
+        ribbon(c, o.ink, (rx, ry, g.w - 2.0 * rx));
+        frame_and_corners(c, g, o);
     });
+}
+
+/// Height of the header ribbon (colour; ink mode uses [`INK_RIBBON_H`]).
+pub(crate) const RIBBON_H: f32 = RIBBON_BOX.3;
+
+/// The aurora ribbon behind a full header, clipped to `(x, y, w)` (an artifact's content).
+pub(crate) fn ribbon(c: &mut Canvas, ink: bool, (x, y, w): (f32, f32, f32)) {
+    let rh = if ink { INK_RIBBON_H } else { RIBBON_H };
+    place_clipped(c, ink, ArtId::BorealisRibbon, (x, y, w, rh));
+}
+
+/// The page frame and the four corner pieces (an artifact's content).
+pub(crate) fn frame_and_corners(c: &mut Canvas, g: &Grid, o: &LayoutOptions) {
+    let frame = if o.paper == Paper::A4 {
+        ArtId::FrameA4
+    } else {
+        ArtId::FrameLetter
+    };
+    place(c, o.ink, frame, (0.0, 0.0), 1.0);
+    let (cx, cy) = CORNER_AT;
+    let s = CORNER_SCALE;
+    for (x, y, sx, sy) in [
+        (cx, cy, s, s),
+        (g.w - cx, cy, -s, s),
+        (cx, g.h - cy, s, -s),
+        (g.w - cx, g.h - cy, -s, -s),
+    ] {
+        super::art_place::draw_piece(
+            c,
+            crate::art::piece(super::art_place::set(o.ink), ArtId::Corner),
+            (x, y),
+            (sx, sy),
+        );
+    }
 }
 
 /// The header divider ornament, centred on the page unless that would cross the "next" XP note

@@ -25,6 +25,15 @@ fn more(c: &mut Canvas, x_right: f32, base: f32, n: usize, page: u32) -> f32 {
     9.0
 }
 
+/// Heading of the weapons section for the sheet's edition.
+pub(crate) fn weapons_title(d: &SheetData) -> &'static str {
+    if d.edition == Edition::Dnd2024 {
+        "Weapons & damage cantrips"
+    } else {
+        "Attacks & spellcasting"
+    }
+}
+
 /// Weapons and damage cantrips. Returns `(y below, overflow)`.
 pub(crate) fn weapons(
     c: &mut Canvas,
@@ -33,12 +42,51 @@ pub(crate) fn weapons(
     page: u32,
 ) -> (f32, usize) {
     let is24 = d.edition == Edition::Dnd2024;
-    let title = if is24 {
-        "Weapons & damage cantrips"
+    let mut y = attack_head(c, (x, y, w), d, Some(weapons_title(d)));
+    let shown = d.combat.attacks.len().min(ATTACK_CAPACITY);
+    for i in 0..shown {
+        y = attack_row(c, (x, y, w), d, i);
+    }
+    for _ in shown..MIN_ATTACK_ROWS {
+        y += ATTACK_ROW_H;
+        c.hline(x, x + w, y, c.pal.rule, 0.5);
+    }
+    c.close_group();
+    let over = d.combat.attacks.len() - shown;
+    if over > 0 {
+        y += more(c, x + w, y + 7.5, over, page) - 1.0;
+    }
+    if is24 && !mastery_list(d).is_empty() {
+        y = mastery_chips(c, (x, y + 3.0, w), d);
+    }
+    (y + SECTION_GAP, over)
+}
+
+/// Height of one attack row.
+pub(crate) const ATTACK_ROW: f32 = ATTACK_ROW_H;
+/// Height of the attack table head (heading, column labels and rule) for a heading or none.
+pub(crate) fn attack_head_h(c: &Canvas, titled: bool) -> f32 {
+    if titled {
+        c.s(17.5) + 9.5
     } else {
-        "Attacks & spellcasting"
+        9.5
+    }
+}
+
+/// The attack table head: the heading (`title`, none when `None`), the column labels and the
+/// rule under them. Opens the `Table` group the rows go in (close it with `close_group`).
+/// Returns the y of the first row.
+pub(crate) fn attack_head(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    d: &SheetData,
+    title: Option<&str>,
+) -> f32 {
+    let is24 = d.edition == Edition::Dnd2024;
+    let mut y = match title {
+        Some(t) => c.heading(x, y, w, t, None),
+        None => y,
     };
-    let mut y = c.heading(x, y, w, title, None);
     let (bonus_r, dmg_x, props_x) = (x + 134.0, x + 142.0, x + 226.0);
     let hb = y + 6.0;
     c.open_group("Table");
@@ -59,111 +107,106 @@ pub(crate) fn weapons(
     });
     y += 9.5;
     c.hline(x, x + w, y, c.pal.ink, 0.9);
-    let pw = x + w - props_x;
-    let shown = d.combat.attacks.len().min(ATTACK_CAPACITY);
-    for (i, a) in d.combat.attacks.iter().take(shown).enumerate() {
-        c.open_group("TR");
-        let n = i + 1;
-        let top = y;
-        let cy = top + ATTACK_ROW_H / 2.0;
-        let b = Txt::new(c.s(8.4), Style::SansBold, c.pal.ink);
-        c.text_field(
-            &id::atk(n, "name"),
-            "Attack name",
-            (x + 1.0, top + 1.0, 100.0, ATTACK_ROW_H - 2.0),
-            cy + 3.0,
-            &a.name,
-            &b,
-        );
-        c.text_field(
-            &id::atk(n, "bonus"),
-            "Attack bonus or save DC",
-            (bonus_r - 36.0, top + 1.0, 36.0, ATTACK_ROW_H - 2.0),
-            cy + 3.0,
-            &a.bonus,
-            &b.align(Align::End),
-        );
-        let dt = Txt::new(c.s(8.0), Style::Sans, c.pal.ink);
-        c.text_field(
-            &id::atk(n, "damage"),
-            "Damage",
-            (dmg_x, top + 1.0, 80.0, ATTACK_ROW_H - 2.0),
-            cy + 3.0,
-            &a.damage,
-            &dt,
-        );
-        let pt = Txt::new(c.s(6.0), Style::Sans, c.pal.ink2);
-        let two = !a.notes.is_empty();
-        let (b1, b2) = if two {
-            (top + 6.2, top + 12.6)
-        } else {
-            (top + 9.0, top + 12.6)
-        };
-        let mastery = a.mastery.clone().unwrap_or_default();
-        let mut rw = pw;
-        if is24 {
-            let mw = 30.0;
-            if !mastery.is_empty() {
-                c.put(
-                    props_x + pw - mw - 2.0,
-                    b1,
-                    &pt.align(Align::End),
-                    "mastery",
-                );
-            }
-            c.text_field(
-                &id::atk(n, "mastery"),
-                "Weapon mastery",
-                (props_x + pw - mw, top + b1 - top - 6.0, mw, 8.0),
-                b1,
-                &mastery,
-                &pt.align(Align::End).colored(c.pal.ink),
-            );
-            rw = pw - mw - 28.0;
-        }
-        c.text_field(
-            &id::atk(n, "range"),
-            "Range",
-            (props_x, b1 - 6.0, rw, 8.0),
-            b1,
-            &a.range,
-            &pt,
-        );
-        c.text_field(
-            &id::atk(n, "notes"),
-            "Attack notes",
-            (props_x, b2 - 6.0, pw, 8.0),
-            b2,
-            &a.notes,
-            &pt,
-        );
-        y += ATTACK_ROW_H;
-        c.hline(x, x + w, y, c.pal.rule, 0.5);
-        c.close_group();
-    }
-    for _ in shown..MIN_ATTACK_ROWS {
-        y += ATTACK_ROW_H;
-        c.hline(x, x + w, y, c.pal.rule, 0.5);
-    }
-    c.close_group();
-    let over = d.combat.attacks.len() - shown;
-    if over > 0 {
-        y += more(c, x + w, y + 7.5, over, page) - 1.0;
-    }
-    if is24 && !mastery_list(d).is_empty() {
-        y = mastery_chips(c, (x, y + 3.0, w), d);
-    }
-    (y + SECTION_GAP, over)
+    y
 }
 
-fn mastery_list(d: &SheetData) -> &[String] {
+/// Attack row `i` (0-based; ids `atk.{i+1}.*`) at `y`, a `TR`. Returns the y below it.
+pub(crate) fn attack_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
+    let Some(a) = d.combat.attacks.get(i) else {
+        return y;
+    };
+    let is24 = d.edition == Edition::Dnd2024;
+    let (bonus_r, dmg_x, props_x) = (x + 134.0, x + 142.0, x + 226.0);
+    let pw = x + w - props_x;
+    c.open_group("TR");
+    let n = i + 1;
+    let top = y;
+    let cy = top + ATTACK_ROW_H / 2.0;
+    let b = Txt::new(c.s(8.4), Style::SansBold, c.pal.ink);
+    c.text_field(
+        &id::atk(n, "name"),
+        "Attack name",
+        (x + 1.0, top + 1.0, 100.0, ATTACK_ROW_H - 2.0),
+        cy + 3.0,
+        &a.name,
+        &b,
+    );
+    c.text_field(
+        &id::atk(n, "bonus"),
+        "Attack bonus or save DC",
+        (bonus_r - 36.0, top + 1.0, 36.0, ATTACK_ROW_H - 2.0),
+        cy + 3.0,
+        &a.bonus,
+        &b.align(Align::End),
+    );
+    let dt = Txt::new(c.s(8.0), Style::Sans, c.pal.ink);
+    c.text_field(
+        &id::atk(n, "damage"),
+        "Damage",
+        (dmg_x, top + 1.0, 80.0, ATTACK_ROW_H - 2.0),
+        cy + 3.0,
+        &a.damage,
+        &dt,
+    );
+    let pt = Txt::new(c.s(6.0), Style::Sans, c.pal.ink2);
+    let two = !a.notes.is_empty();
+    let (b1, b2) = if two {
+        (top + 6.2, top + 12.6)
+    } else {
+        (top + 9.0, top + 12.6)
+    };
+    let mastery = a.mastery.clone().unwrap_or_default();
+    let mut rw = pw;
+    if is24 {
+        let mw = 30.0;
+        if !mastery.is_empty() {
+            c.put(
+                props_x + pw - mw - 2.0,
+                b1,
+                &pt.align(Align::End),
+                "mastery",
+            );
+        }
+        c.text_field(
+            &id::atk(n, "mastery"),
+            "Weapon mastery",
+            (props_x + pw - mw, top + b1 - top - 6.0, mw, 8.0),
+            b1,
+            &mastery,
+            &pt.align(Align::End).colored(c.pal.ink),
+        );
+        rw = pw - mw - 28.0;
+    }
+    c.text_field(
+        &id::atk(n, "range"),
+        "Range",
+        (props_x, b1 - 6.0, rw, 8.0),
+        b1,
+        &a.range,
+        &pt,
+    );
+    c.text_field(
+        &id::atk(n, "notes"),
+        "Attack notes",
+        (props_x, b2 - 6.0, pw, 8.0),
+        b2,
+        &a.notes,
+        &pt,
+    );
+    let y = y + ATTACK_ROW_H;
+    c.hline(x, x + w, y, c.pal.rule, 0.5);
+    c.close_group();
+    y
+}
+
+pub(crate) fn mastery_list(d: &SheetData) -> &[String] {
     match &d.edition_fields {
         EditionFields::Y2024(f) => &f.weapon_masteries,
         EditionFields::Y2014(_) => &[],
     }
 }
 
-fn mastery_chips(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
+pub(crate) fn mastery_chips(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
     c.label(x + 2.0, y + 8.0, Align::Start, "MASTERY");
     let mut cx = x + LABEL_COL;
     let mut row = y;
@@ -390,49 +433,10 @@ pub(crate) fn limited_uses(
     d: &SheetData,
     page: u32,
 ) -> (f32, usize) {
-    let mut y = c.heading(x, y, w, "Limited uses", Some("refill on the rest shown"));
-    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
-    c.label(x + 2.0, y + 5.0, Align::Start, "FEATURE");
-    c.label(boxes_x, y + 5.0, Align::Start, "USES");
-    c.label(rech_x, y + 5.0, Align::Start, "RECHARGE");
-    y += 8.0;
-    c.hline(x, x + w, y, c.pal.ink, 0.9);
-    c.open_group("L");
-    let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
+    let mut y = uses_head(c, (x, y, w), Some("Limited uses"));
     let shown = d.limited_uses.len().min(USE_CAPACITY);
-    for (i, u) in d.limited_uses.iter().take(shown).enumerate() {
-        c.open_group("LI");
-        let n = i + 1;
-        let drawn = u.max.min(MAX_USE_BOXES);
-        let rows = ((drawn + per_row - 1) / per_row).max(1);
-        let rh = 12.5 + (rows - 1) as f32 * 9.0;
-        let bt = Txt::new(c.s(8.0), Style::SansBold, c.pal.ink);
-        c.text_field(
-            &id::use_name(n),
-            "Limited use name",
-            (x + 1.0, y + 1.0, 152.0, 11.0),
-            y + 8.8,
-            &u.name,
-            &bt,
-        );
-        for m in 1..=drawn {
-            let (col, row) = ((m - 1) % per_row, (m - 1) / per_row);
-            let (bx, by) = (boxes_x + col as f32 * 9.2, y + 2.6 + row as f32 * 9.0);
-            c.check(
-                &id::use_box(n, m),
-                "Use",
-                (bx, by, 7.0),
-                Shape::Circle,
-                Mark::Fill,
-                false,
-                true,
-            );
-        }
-        let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).within(x + w - rech_x);
-        c.put(rech_x, y + 8.6, &rt, &u.note());
-        y += rh;
-        c.hline(x, x + w, y, c.pal.rule, 0.5);
-        c.close_group();
+    for i in 0..shown {
+        y = use_row(c, (x, y, w), d, i);
     }
     c.close_group();
     let over = d.limited_uses.len() - shown;
@@ -440,6 +444,83 @@ pub(crate) fn limited_uses(
         y += more(c, x + w, y + 7.5, over, page);
     }
     (y + SECTION_GAP, over)
+}
+
+/// Height of the limited-uses head for a heading or none.
+pub(crate) fn uses_head_h(c: &Canvas, titled: bool) -> f32 {
+    if titled {
+        c.s(17.5) + 8.0
+    } else {
+        8.0
+    }
+}
+
+/// The limited-uses head: heading (none for `None`), column labels and rule. Opens the `L` group
+/// the rows go in (close it with `close_group`). Returns the y of the first row.
+pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Option<&str>) -> f32 {
+    let mut y = match title {
+        Some(t) => c.heading(x, y, w, t, Some("refill on the rest shown")),
+        None => y,
+    };
+    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
+    c.label(x + 2.0, y + 5.0, Align::Start, "FEATURE");
+    c.label(boxes_x, y + 5.0, Align::Start, "USES");
+    c.label(rech_x, y + 5.0, Align::Start, "RECHARGE");
+    y += 8.0;
+    c.hline(x, x + w, y, c.pal.ink, 0.9);
+    c.open_group("L");
+    y
+}
+
+/// Height of limited-use row `i` in a table at `x` of width `w`.
+pub(crate) fn use_row_h(d: &SheetData, i: usize, (x, w): (f32, f32)) -> f32 {
+    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
+    let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
+    let drawn = d.limited_uses.get(i).map_or(0, |u| u.max.min(MAX_USE_BOXES));
+    let rows = ((drawn + per_row - 1) / per_row).max(1);
+    12.5 + (rows - 1) as f32 * 9.0
+}
+
+/// Limited use `i` (0-based; ids `use.{i+1}.*`) at `y`, an `LI`. Returns the y below it.
+pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
+    let Some(u) = d.limited_uses.get(i) else {
+        return y;
+    };
+    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
+    let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
+    c.open_group("LI");
+    let n = i + 1;
+    let drawn = u.max.min(MAX_USE_BOXES);
+    let rows = ((drawn + per_row - 1) / per_row).max(1);
+    let rh = 12.5 + (rows - 1) as f32 * 9.0;
+    let bt = Txt::new(c.s(8.0), Style::SansBold, c.pal.ink);
+    c.text_field(
+        &id::use_name(n),
+        "Limited use name",
+        (x + 1.0, y + 1.0, 152.0, 11.0),
+        y + 8.8,
+        &u.name,
+        &bt,
+    );
+    for m in 1..=drawn {
+        let (col, row) = ((m - 1) % per_row, (m - 1) / per_row);
+        let (bx, by) = (boxes_x + col as f32 * 9.2, y + 2.6 + row as f32 * 9.0);
+        c.check(
+            &id::use_box(n, m),
+            "Use",
+            (bx, by, 7.0),
+            Shape::Circle,
+            Mark::Fill,
+            false,
+            true,
+        );
+    }
+    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).within(x + w - rech_x);
+    c.put(rech_x, y + 8.6, &rt, &u.note());
+    let y = y + rh;
+    c.hline(x, x + w, y, c.pal.rule, 0.5);
+    c.close_group();
+    y
 }
 
 /// Feature names (2014 summary; the full text lives on the features page).
@@ -502,9 +583,17 @@ pub(crate) fn summary_lines(d: &SheetData, size: f32, w: f32) -> (Vec<String>, u
 
 /// Notes: a ruled filler down to the page body bottom.
 pub(crate) fn notes(c: &mut Canvas, (x, y, w): (f32, f32, f32), g: &Grid) {
-    let mut y = c.heading(x, y, w, "Notes", None) + 4.0;
+    notes_to(c, (x, y, w), g.body_bottom, Some("Notes"));
+}
+
+/// Notes: a heading (none for `None`) and ruled lines down to `bottom`.
+pub(crate) fn notes_to(c: &mut Canvas, (x, y, w): (f32, f32, f32), bottom: f32, title: Option<&str>) {
+    let mut y = match title {
+        Some(t) => c.heading(x, y, w, t, None),
+        None => y,
+    } + 4.0;
     let pitch = c.s(11.0);
-    while y + pitch * 0.5 < g.body_bottom {
+    while y + pitch * 0.5 < bottom {
         y += pitch;
         c.hline(x, x + w, y, c.pal.rule, 0.5);
     }

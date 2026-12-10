@@ -221,16 +221,42 @@ fn equipment(
     (x, w): (f32, f32),
     inventory: Option<u32>,
 ) {
+    let more = |hidden: usize| match inventory {
+        Some(p) => format!("+{hidden} more on page {p}"),
+        None => format!("+{hidden} more"),
+    };
+    summary_equipment(c, d, (x, band.top, w), (band.rows, band.pitch), &more);
+}
+
+/// Rows of the summary equipment list that fit `h` points below its head at scale `k`, with
+/// lines every `pitch` (at most Aurora's 15).
+pub(crate) fn summary_rows(h: f32, k: f32, pitch: f32) -> usize {
+    let rows = ((h - (HEAD_H + COIN_H + COLHEAD_H) * k) / pitch).floor().max(0.0);
+    (rows as usize).min(MAX_ROWS)
+}
+
+/// The equipment summary (Aurora's character-page list): heading, coin boxes and `rows` lines
+/// every `pitch` from `top`. When items are left over, the last line says `more(hidden)`.
+pub(crate) fn summary_equipment(
+    c: &mut Canvas,
+    d: &SheetData,
+    (x, top, w): (f32, f32, f32),
+    (rows, pitch): (usize, f32),
+    more: &dyn Fn(usize) -> String,
+) {
     let k = c.k;
     let g = &d.gear;
     let hint = format!("{} lb carried", trim_num(g.weight));
-    let top = c.heading(x, band.top, w, "Equipment", Some(&hint));
+    let top = c.heading(x, top, w, "Equipment", Some(&hint));
     coins(c, d, (x, top, w));
-    let pitch = band.pitch;
     let head = top + COIN_H * k;
     let mut row_top = head + COLHEAD_H * k;
-    let rows = band.rows;
-    let (shown, hidden) = band.equipment_cut(g.items.len());
+    let shown = if g.items.len() > rows {
+        rows.saturating_sub(1)
+    } else {
+        g.items.len()
+    };
+    let hidden = g.items.len() - shown;
     // The summary is a table (design §8: Table > TR > TH/TD) of the lines it prints.
     c.open_table();
     c.header_row(|c| {
@@ -259,11 +285,7 @@ fn equipment(
     let note = Txt::new(c.s(6.4), Style::SansItalic, c.pal.ink2)
         .align(Align::End)
         .within(w);
-    let text = match inventory {
-        Some(p) => format!("+{hidden} more on page {p}"),
-        None => format!("+{hidden} more"),
-    };
-    c.put(x + w, row_top + pitch - 3.4 * k, &note, &text);
+    c.put(x + w, row_top + pitch - 3.4 * k, &note, &more(hidden));
     c.hline(x, x + w, row_top + pitch, c.pal.rule, 0.5);
 }
 

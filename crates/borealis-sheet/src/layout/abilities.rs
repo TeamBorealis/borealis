@@ -113,6 +113,47 @@ impl CardIds {
 /// Height of an ability card with no rows below its header.
 pub(crate) const HEADER_CARD_H: f32 = HEADER_H + CARD_PAD_BOTTOM;
 
+/// Height of the ability card header (sigil, name and boxes).
+pub(crate) const CARD_HEADER_H: f32 = HEADER_H;
+/// Space below the last row of an ability card.
+pub(crate) const CARD_BOTTOM: f32 = CARD_PAD_BOTTOM;
+
+/// The saving-throw row of ability `a` (proficiency pip, label, value) at `top`, `row_h` high.
+pub(crate) fn save_line(c: &mut Canvas, (x, top, w): (f32, f32, f32), row_h: f32, a: &AbilityData) {
+    abil_row_line(c, x, top, w, row_h, &save_row(a));
+}
+
+/// The row of skill `s` at `top`, `row_h` high; `hint` is a small tag after the name.
+pub(crate) fn skill_line(
+    c: &mut Canvas,
+    (x, top, w): (f32, f32, f32),
+    row_h: f32,
+    s: &SkillData,
+    hint: Option<&str>,
+) {
+    abil_row_line(c, x, top, w, row_h, &skill_row(s, hint));
+}
+
+/// The ability abbreviation tag of a skill ("(Dex)").
+pub(crate) fn ability_tag(key: &str) -> String {
+    abbr(key)
+}
+
+/// The proficiency legend under a list of rows.
+pub(crate) fn rows_legend(c: &mut Canvas, x: f32, y: f32) {
+    legend(c, x, y);
+}
+
+/// An ability card header for the main sheet's fields.
+pub(crate) fn sheet_card_header(
+    c: &mut Canvas,
+    rect: (f32, f32, f32),
+    a: &AbilityData,
+    look: (bool, bool),
+) {
+    card_header(c, rect, a, look.0, look.1);
+}
+
 fn card_header(c: &mut Canvas, rect: (f32, f32, f32), a: &AbilityData, swap: bool, ink: bool) {
     header_with_ids(c, rect, a, (swap, ink), &CardIds::sheet(a.key));
 }
@@ -218,48 +259,72 @@ fn list_item(c: &mut Canvas, f: impl FnOnce(&mut Canvas)) {
 /// Draw the start column; returns the y below it.
 pub(crate) fn column(c: &mut Canvas, g: &Grid, d: &SheetData, o: &LayoutOptions) -> f32 {
     let (x, w) = g.column(Col::Start);
-    let nested = d.edition == Edition::Dnd2024;
-    let mut y = g.body_top;
-    if nested {
-        let avail = g.body_bottom - y - 14.0 - 5.0 * CARD_GAP;
-        let fixed = 6.0 * (HEADER_H + CARD_PAD_BOTTOM);
-        // one save row per ability and one row per skill (eighteen, more with homebrew skills)
-        let rows = (6 + d.skills.len()) as f32;
-        let row_h = ((avail - fixed) / rows).clamp(c.s(MIN_ROW), c.s(MAX_ROW_2024));
-        for a in &d.abilities {
-            let skills: Vec<&SkillData> = d.skills.iter().filter(|s| s.ability == a.key).collect();
-            let h = HEADER_H + (skills.len() + 1) as f32 * row_h + CARD_PAD_BOTTOM;
-            c.card((x, y, w, h), 5.0, Some(c.pal.paper));
-            card_header(c, (x, y, w), a, o.swap_ability_positions, o.ink);
-            let mut top = y + HEADER_H;
-            c.open_group("L");
-            list_item(c, |c| abil_row_line(c, x, top, w, row_h, &save_row(a)));
-            for s in skills {
-                top += row_h;
-                list_item(c, |c| {
-                    abil_row_line(c, x, top, w, row_h, &skill_row(s, None))
-                });
-            }
-            c.close_group();
-            y += h + CARD_GAP;
-        }
-        legend(c, x + 2.0, y + 6.0);
-        return y + 8.0;
+    let look = (o.swap_ability_positions, o.ink);
+    if d.edition == Edition::Dnd2024 {
+        return column_nested(c, (x, g.body_top, w), g.body_bottom, d, look);
     }
+    let y = cards_2014(c, (x, g.body_top, w), d, look);
+    let y = core_block_2014(c, (x, y, w), d);
+    skills_2014(c, (x, y, w), g.body_bottom, d)
+}
+
+/// The six ability cards with their saving throw and skills nested (the 2024 start column),
+/// sized to end above `bottom`; `look` is (swap ability positions, ink). Returns the y below.
+pub(crate) fn column_nested(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    bottom: f32,
+    d: &SheetData,
+    (swap, ink): (bool, bool),
+) -> f32 {
+    let mut y = y;
+    let avail = bottom - y - 14.0 - 5.0 * CARD_GAP;
+    let fixed = 6.0 * (HEADER_H + CARD_PAD_BOTTOM);
+    // one save row per ability and one row per skill (eighteen, more with homebrew skills)
+    let rows = (6 + d.skills.len()) as f32;
+    let row_h = ((avail - fixed) / rows).clamp(c.s(MIN_ROW), c.s(MAX_ROW_2024));
+    for a in &d.abilities {
+        let skills: Vec<&SkillData> = d.skills.iter().filter(|s| s.ability == a.key).collect();
+        let h = HEADER_H + (skills.len() + 1) as f32 * row_h + CARD_PAD_BOTTOM;
+        c.card((x, y, w, h), 5.0, Some(c.pal.paper));
+        card_header(c, (x, y, w), a, swap, ink);
+        let mut top = y + HEADER_H;
+        c.open_group("L");
+        list_item(c, |c| abil_row_line(c, x, top, w, row_h, &save_row(a)));
+        for s in skills {
+            top += row_h;
+            list_item(c, |c| {
+                abil_row_line(c, x, top, w, row_h, &skill_row(s, None))
+            });
+        }
+        c.close_group();
+        y += h + CARD_GAP;
+    }
+    legend(c, x + 2.0, y + 6.0);
+    y + 8.0
+}
+
+/// The six ability cards with their saving throw (2014); returns the y below.
+pub(crate) fn cards_2014(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    d: &SheetData,
+    (swap, ink): (bool, bool),
+) -> f32 {
+    let mut y = y;
     let row_h = c.s(11.5);
     for a in &d.abilities {
         let h = HEADER_H + row_h + CARD_PAD_BOTTOM;
         c.card((x, y, w, h), 5.0, Some(c.pal.paper));
-        card_header(c, (x, y, w), a, o.swap_ability_positions, o.ink);
+        card_header(c, (x, y, w), a, swap, ink);
         abil_row_line(c, x, y + HEADER_H, w, row_h, &save_row(a));
         y += h + 4.0;
     }
-    y = core_block_2014(c, (x, y, w), d);
-    skills_2014(c, g, (x, y, w), d)
+    y
 }
 
 /// Inspiration, proficiency bonus and passive Perception (2014).
-fn core_block_2014(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
+pub(crate) fn core_block_2014(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
     let rh = c.s(16.0);
     let rows = 3.0;
     c.card((x, y, w, rh * rows + 4.0), 5.0, Some(c.pal.paper));
@@ -308,11 +373,16 @@ fn core_block_2014(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) ->
 }
 
 /// Alphabetical skill list with the ability abbreviation (2014).
-fn skills_2014(c: &mut Canvas, g: &Grid, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
+pub(crate) fn skills_2014(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    bottom: f32,
+    d: &SheetData,
+) -> f32 {
     let mut skills: Vec<&SkillData> = d.skills.iter().collect();
     skills.sort_by(|a, b| a.name.cmp(&b.name));
     let n = skills.len().max(1) as f32;
-    let avail = g.body_bottom - y - 8.0 - 12.0;
+    let avail = bottom - y - 8.0 - 12.0;
     let row_h = (avail / n).clamp(c.s(8.8), c.s(11.6));
     let h = 12.0 + n * row_h + 4.0;
     c.card((x, y, w, h), 5.0, Some(c.pal.paper));

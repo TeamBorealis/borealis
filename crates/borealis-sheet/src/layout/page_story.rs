@@ -3,7 +3,7 @@
 //! fields live on the Details page ([`super::page_features`]), so this builds nothing.
 
 #[path = "story_regions.rs"]
-pub(super) mod story_regions;
+pub(crate) mod story_regions;
 
 use crate::layout::grid::{Grid, Rect};
 use crate::layout::page_features::features_flow::{fill, Cx, HEAD_H, PORTRAIT_H, PORTRAIT_W};

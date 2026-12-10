@@ -67,7 +67,7 @@ impl FeaturePages {
 /// Heading of the full-text blocks of summarised features.
 const DETAILS_TITLE: &str = "Feature details";
 /// Height of the deity row at the top of the 2024 start column.
-const DEITY_H: f32 = 25.0;
+pub(crate) const DEITY_H: f32 = 25.0;
 /// Slack before a column counts as overfull.
 const FIT_SLACK: f32 = 4.0;
 /// Minimum blank lines of the "Other features" write-in area.
@@ -146,7 +146,7 @@ fn feature_pieces(
 /// The feature queue in reading order: class groups, species, feats, background and other, then
 /// the "other features" write-in area. `summary` lists the features shown as a summary; `kw` is
 /// the scale and column width (for the tables of feature text).
-fn feature_queue(d: &SheetData, summary: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
+pub(crate) fn feature_queue(d: &SheetData, summary: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
     let mut q = VecDeque::new();
     let block = |i: usize, group: &str| feature_pieces(d, i, summary.contains(&i), kw, group);
     let of = |g: &[FeatureGroup]| -> Vec<usize> {
@@ -230,12 +230,12 @@ fn feature_queue(d: &SheetData, summary: &HashSet<usize>, kw: (f32, f32)) -> Vec
     q
 }
 
-fn queue_height(q: &VecDeque<Piece>, k: f32, w: f32) -> f32 {
+pub(crate) fn queue_height(q: &VecDeque<Piece>, k: f32, w: f32) -> f32 {
     q.iter().map(|p| height(p, k, w)).sum()
 }
 
 /// Features to show as a summary so the start column fits on one page: longest savings first.
-fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> {
+pub(crate) fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> {
     let mut chosen = HashSet::new();
     loop {
         if queue_height(&feature_queue(d, &chosen, (k, w)), k, w) <= col_h - FIT_SLACK {
@@ -260,7 +260,7 @@ fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize>
     }
 }
 
-fn detail_queue(d: &SheetData, summarised: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
+pub(crate) fn detail_queue(d: &SheetData, summarised: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
     let mut idx: Vec<usize> = summarised.iter().copied().collect();
     idx.sort_unstable();
     let mut q = VecDeque::new();
@@ -367,7 +367,7 @@ fn build_2024(env: &Env, first_page_no: u32) -> (FeaturePages, Vec<Vec<(usize, f
     )
 }
 
-fn deity_row(cx: &mut Cx, (x, y, w): (f32, f32, f32)) {
+pub(crate) fn deity_row(cx: &mut Cx, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
     cx.c.label(x + 1.0, y + 5.0, Align::Start, "DEITY");
     let t = Txt::new(8.0 * k, Style::Sans, cx.c.pal.ink);

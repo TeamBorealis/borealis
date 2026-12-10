@@ -20,7 +20,7 @@ const MIN_LINES: usize = 2;
 
 /// The statistics, saving throws and skills go in the left column, the creature's traits, actions and
 /// reactions in the right one.
-fn queues(data: &SheetData) -> (VecDeque<Piece>, VecDeque<Piece>) {
+pub(crate) fn queues(data: &SheetData) -> (VecDeque<Piece>, VecDeque<Piece>) {
     let mut left = VecDeque::new();
     let mut right = VecDeque::new();
     let Some(companion) = &data.extras.companion else {
@@ -61,7 +61,18 @@ pub(crate) const ABILITIES: [(&str, &str); 6] = [
 /// The six scores as the main sheet's ability cards (two columns of three), from `top`.
 /// Returns the y below them.
 fn score_boxes(c: &mut Canvas, env: &Env, scores: [i32; 6], top: f32) -> f32 {
-    let cols = columns(env.g);
+    let look = (env.o.swap_ability_positions, env.o.ink);
+    score_boxes_in(c, columns(env.g), look, scores, top)
+}
+
+/// [`score_boxes`] in the two columns `cols`; `look` is (swap ability positions, ink).
+pub(crate) fn score_boxes_in(
+    c: &mut Canvas,
+    cols: [(f32, f32); 2],
+    look: (bool, bool),
+    scores: [i32; 6],
+    top: f32,
+) -> f32 {
     let mut y = top;
     for row in 0..3 {
         for (col, &(x, w)) in cols.iter().enumerate() {
@@ -81,13 +92,7 @@ fn score_boxes(c: &mut Canvas, env: &Env, scores: [i32; 6], top: f32) -> f32 {
                 score: format!("companion.{key}.score"),
                 modifier: format!("companion.{key}.mod"),
             };
-            header_with_ids(
-                c,
-                (x, y, w),
-                &a,
-                (env.o.swap_ability_positions, env.o.ink),
-                &ids,
-            );
+            header_with_ids(c, (x, y, w), &a, look, &ids);
         }
         y += HEADER_CARD_H + BOX_GAP;
     }

@@ -9,9 +9,9 @@ use crate::pdf_draw::{Paint, Path};
 use crate::pdf_form::{Mark, Shape};
 
 /// Row height.
-pub(super) const ROW_H: f32 = 13.0;
+pub(crate) const ROW_H: f32 = 13.0;
 /// Level header height.
-pub(super) const LEVEL_H: f32 = 12.5;
+pub(crate) const LEVEL_H: f32 = 12.5;
 const LEGEND_H: f32 = 11.0;
 const COLHEAD_H: f32 = 11.0;
 const HEADING_H: f32 = 17.5;
@@ -58,12 +58,12 @@ fn cols(x: f32, w: f32) -> Cols {
 }
 
 /// Height of the table heading, legend and column header.
-pub(super) fn intro_height(k: f32) -> f32 {
+pub(crate) fn intro_height(k: f32) -> f32 {
     (HEADING_H + LEGEND_H + COLHEAD_H) * k
 }
 
 /// "1st", "2nd", "3rd", "4th"...
-pub(super) fn ordinal(n: u32) -> String {
+pub(crate) fn ordinal(n: u32) -> String {
     let suffix = match (n % 100, n % 10) {
         (11..=13, _) => "th",
         (_, 1) => "st",
@@ -84,7 +84,7 @@ pub(in crate::layout) fn pip_shape(r: &SpellRow) -> (Shape, bool) {
 }
 
 /// Heading, legend and column header of a caster's table; returns the height used.
-pub(super) fn intro(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
+pub(crate) fn intro(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
     let mut top = c.heading(x, y, w, "Cantrips & spells", None);
     legend(c, (x, top, w));
     top += c.s(LEGEND_H);
@@ -136,7 +136,7 @@ fn col_header(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
 }
 
 /// Header of a continuation page's table: the class and the repeated column header.
-pub(super) fn continued_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), class: &str) -> f32 {
+pub(crate) fn continued_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), class: &str) -> f32 {
     let t = Txt::new(c.s(7.6), Style::SerifBold, c.pal.ink);
     let sub = Txt::new(c.s(6.6), Style::SansItalic, c.pal.ink2);
     let base = y + c.s(8.0);
@@ -147,7 +147,7 @@ pub(super) fn continued_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), class: 
 }
 
 /// Placeholder line for a caster without listed spells.
-pub(super) fn empty(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
+pub(crate) fn empty(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
     let t = Txt::new(c.s(7.0), Style::SansItalic, c.pal.ink2).within(w);
     c.put(
         x + 4.0,
@@ -162,7 +162,7 @@ pub(super) fn empty(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
 }
 
 /// Level header band. `slots` shows "N slots" unless this is a continuation.
-pub(super) fn level_header(
+pub(crate) fn level_header(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     level: u32,
@@ -213,7 +213,7 @@ fn has_material(f: &SpellFacts) -> bool {
 }
 
 /// The C / R / M marker string of a spell.
-pub(super) fn markers(f: Option<&SpellFacts>) -> String {
+pub(crate) fn markers(f: Option<&SpellFacts>) -> String {
     let Some(f) = f else { return String::new() };
     let mut m: Vec<&str> = Vec::new();
     if f.concentration {
@@ -248,7 +248,7 @@ fn source(row: &SpellRow, caster: &CasterData) -> String {
 }
 
 /// One spell row. `ids` is `(caster number, row index)`; returns the row height.
-pub(super) fn row(
+pub(crate) fn row(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     ids: (usize, usize),

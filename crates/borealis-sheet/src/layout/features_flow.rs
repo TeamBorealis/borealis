@@ -188,7 +188,7 @@ pub(crate) fn height(p: &Piece, k: f32, w: f32) -> f32 {
 }
 
 /// Smallest height a piece may take when it is split (its own height when it cannot split).
-fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
+pub(crate) fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
     match p {
         Piece::Feature(f) if text_lines(k, w, &f.text) > MIN_PART + 1 => {
             feat_rows(f, k) + MIN_PART as f32 * lead(k) + 1.0 + BLOCK_GAP
@@ -202,7 +202,7 @@ fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
 }
 
 /// Split a piece so the head fits `room`; `None` when it cannot be split that way.
-fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piece)> {
+pub(crate) fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piece)> {
     match p {
         Piece::Feature(f) => {
             let avail = room - feat_rows(f, k) - 1.0 - BLOCK_GAP;
@@ -565,7 +565,7 @@ fn draw_appearance(cx: &mut Cx, kind: AppKind, (x, y, w): (f32, f32, f32)) {
 }
 
 /// Draw `p` (height `h`) at `(x, y)`.
-fn draw(cx: &mut Cx, p: &Piece, (x, y, w): (f32, f32, f32), h: f32) {
+pub(crate) fn draw(cx: &mut Cx, p: &Piece, (x, y, w): (f32, f32, f32), h: f32) {
     if !matches!(p, Piece::EquipRow(_)) {
         cx.c.close_table();
     }

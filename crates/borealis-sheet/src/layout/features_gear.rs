@@ -153,7 +153,7 @@ pub(crate) fn equipment_queue(
     q
 }
 
-fn region(cx: &Cx, key: usize, min_lines: usize, fill: bool) -> Piece {
+pub(crate) fn region(cx: &Cx, key: usize, min_lines: usize, fill: bool) -> Piece {
     let s = &cx.d.story;
     let (idv, title, text, tip) = match key {
         0 => (

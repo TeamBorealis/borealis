@@ -1,23 +1,23 @@
 //! New Borealis sheet layout: builds `pdf::PdfDocument` pages from `model_types::SheetData`.
 //! `crate::sheet_render` assembles the pages; this module holds the grid, chrome and page builders.
 
-mod abilities;
+pub(crate) mod abilities;
 mod art_place;
-mod chrome;
-mod grid;
+pub(crate) mod chrome;
+pub(crate) mod grid;
 mod legacy_plan;
-mod lists;
-mod p1_band;
+pub(crate) mod lists;
+pub(crate) mod p1_band;
 mod page_cards;
-mod page_companion;
+pub(crate) mod page_companion;
 mod page_core;
-mod page_features;
+pub(crate) mod page_features;
 mod page_legacy_spells;
 mod page_overflow;
-mod page_spells;
-mod page_story;
+pub(crate) mod page_spells;
+pub(crate) mod page_story;
 mod tagging;
-mod vitals;
+pub(crate) mod vitals;
 
 #[cfg(test)]
 mod tests;
@@ -64,7 +64,7 @@ pub(crate) use grid::Grid;
 pub(crate) use legacy_plan::{
     dropped_note as legacy_dropped_note, level_title as legacy_level_title, plan as legacy_plan,
 };
-pub(crate) use lists::{ATTACK_CAPACITY, USE_CAPACITY};
+pub(crate) use lists::{notes_to, ATTACK_CAPACITY, ATTACK_ROW, USE_CAPACITY};
 pub(crate) use p1_band::{Band, BandRefs};
 pub(crate) use page_cards::build as build_cards;
 pub(crate) use page_companion::build as build_companion;

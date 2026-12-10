@@ -5,9 +5,9 @@
 //! titled "Spellcasting (continued)" with a repeated column header and "Nth level (cont.)".
 
 #[path = "spells_slots.rs"]
-mod spells_slots;
+pub(crate) mod spells_slots;
 #[path = "spells_table.rs"]
-mod spells_table;
+pub(crate) mod spells_table;
 pub(super) use spells_table::pip_shape;
 #[cfg(test)]
 #[path = "spells_tests.rs"]
@@ -24,7 +24,7 @@ use spells_slots::SlotIds;
 /// Space kept free above the body bottom for the "continued" note.
 const NOTE_RESERVE: f32 = 11.0;
 /// Gap between blocks.
-const BLOCK_GAP: f32 = 7.0;
+pub(crate) const BLOCK_GAP: f32 = 7.0;
 
 /// A built page and the width limit of every text op (for tests).
 pub(super) type Built = (PdfPage, Vec<(usize, f32)>);
@@ -182,7 +182,7 @@ impl<'a> Pager<'a> {
 }
 
 /// Height of a caster's head (strip, slots, pact, table heading and first rows).
-fn head_height(c: &CasterData, k: f32) -> f32 {
+pub(crate) fn head_height(c: &CasterData, k: f32) -> f32 {
     let mut h = spells_slots::STRIP_H * k + BLOCK_GAP;
     if c.has_slot_tracker() {
         h += spells_slots::slots_height(k);
@@ -194,7 +194,7 @@ fn head_height(c: &CasterData, k: f32) -> f32 {
 }
 
 /// A listed row with its index in the full `cantrips + spells` order (the field id index).
-fn listed_rows(c: &CasterData, include_unprepared: bool) -> Vec<(usize, &SpellRow)> {
+pub(crate) fn listed_rows(c: &CasterData, include_unprepared: bool) -> Vec<(usize, &SpellRow)> {
     let cantrips = c.cantrips.iter().enumerate().map(|(i, r)| (i + 1, r));
     let spells = c.listed(include_unprepared).into_iter().filter_map(|r| {
         let at = c.spells.iter().position(|s| std::ptr::eq(s, r))?;

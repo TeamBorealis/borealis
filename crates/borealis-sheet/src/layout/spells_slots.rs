@@ -8,9 +8,9 @@ use crate::pdf_draw::signed;
 use crate::pdf_form::{Mark, Shape};
 
 /// Height of the cast strip (before compact scaling).
-pub(super) const STRIP_H: f32 = 34.0;
+pub(crate) const STRIP_H: f32 = 34.0;
 /// Height of one pact-magic line.
-pub(super) const PACT_H: f32 = 18.0;
+pub(crate) const PACT_H: f32 = 18.0;
 /// Height of the slot cells.
 const SLOT_H: f32 = 34.0;
 /// Gap under the slot cells.
@@ -26,7 +26,7 @@ const STRIP_GAP: f32 = 5.6;
 
 /// Which field ids a slot table uses.
 #[derive(Clone, Copy)]
-pub(super) enum SlotIds {
+pub(crate) enum SlotIds {
     Class(usize),
     Pool,
 }
@@ -48,12 +48,12 @@ impl SlotIds {
 }
 
 /// Height of a slot table with its heading.
-pub(super) fn slots_height(k: f32) -> f32 {
+pub(crate) fn slots_height(k: f32) -> f32 {
     (HEADING_H + SLOT_H) * k + SLOT_GAP
 }
 
 /// The cast strip of a caster; returns its height.
-pub(super) fn strip(
+pub(crate) fn strip(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     n: usize,
@@ -151,7 +151,7 @@ pub(super) fn strip(
 
 /// A slot tracker for levels 1 to 9; unused levels are faint. `extra` adds a text field (the
 /// pooled caster level) at the end of the heading row. Returns the height.
-pub(super) fn slot_table(
+pub(crate) fn slot_table(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     ids: SlotIds,
@@ -229,7 +229,7 @@ fn tick_row(c: &mut Canvas, (cx, y, cw): (f32, f32, f32), total: i32, fid: impl 
 }
 
 /// The pooled multiclass slot table.
-pub(super) fn pooled(c: &mut Canvas, rect: (f32, f32, f32), pool: PooledSlots, sfx: &str) -> f32 {
+pub(crate) fn pooled(c: &mut Canvas, rect: (f32, f32, f32), pool: PooledSlots, sfx: &str) -> f32 {
     let extra = Some((id::POOL_LEVEL.to_string(), pool.caster_level.to_string()));
     let hint = "all spellcasting classes combined \u{b7} tick when expended";
     slot_table(
@@ -243,7 +243,7 @@ pub(super) fn pooled(c: &mut Canvas, rect: (f32, f32, f32), pool: PooledSlots, s
 }
 
 /// One pact-magic line: slot count, level and tick boxes.
-pub(super) fn pact(
+pub(crate) fn pact(
     c: &mut Canvas,
     (x, y, _w): (f32, f32, f32),
     n: usize,
