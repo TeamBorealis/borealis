@@ -245,6 +245,24 @@ pub struct Details {
     /// Companion name.
     #[serde(default)]
     pub companion_name: String,
+    /// #87 sheet design: `"auto"`, `"borealis"` or a design id. Absent (every file from before 1.6) reads
+    /// as `"borealis"`, so those characters keep today's look (spec §14). Written only when set.
+    #[serde(
+        rename = "sheetDesign",
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::sheet_look::lenient_design"
+    )]
+    pub sheet_design: Option<String>,
+    /// #87 art amount 0-100; absent = the app default. Written only when set. Read leniently: a number
+    /// outside 0-100 is clamped, anything else reads as absent (never fails the file).
+    #[serde(
+        rename = "sheetArt",
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::sheet_look::lenient_art"
+    )]
+    pub sheet_art: Option<u8>,
 }
 
 /// An embedded portrait.

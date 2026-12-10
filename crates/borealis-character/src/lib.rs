@@ -7,6 +7,7 @@ pub mod crc;
 pub mod format;
 pub mod import;
 pub mod model;
+pub mod sheet_look;
 
 pub use attack_calc::with_modifier;
 pub use companions::{AddedCompanion, CompanionEdits, CompanionError, CompanionTrait, Companions};
