@@ -1,0 +1,585 @@
+//! One composition pass: designed pages block by block, then the continuation pages each
+//! designed page needs.
+
+use super::cont::{self, Body, Section};
+use super::content;
+use super::fit;
+use super::geom::{bounds, Bounds};
+use super::items::{self, Item, Scratch};
+use super::plan::{preview_target, BlockSpec, Plan, BODY_PT};
+use super::pour::{self, pour_columns};
+use super::units::{self, Unit};
+use super::{BlockReport, Env, Numbers, PageKind};
+use crate::fonts::Style;
+use crate::layout::chrome;
+use crate::layout::grid::{Align, Canvas, Grid, Palette, Txt, COMPACT_K};
+use crate::layout::page_features::features_flow::{Cx, DetailRef, MARK_H, MARK_SIZE};
+use crate::layout::page_features::features_text::Ids;
+use crate::pdf::PdfPage;
+use crate::pdf_draw::{Paint, Path};
+use crate::sheet_layout::{BlockFit, Frame, RectPt, WhenEmpty, TEXT_WARN_PT};
+use std::collections::VecDeque;
+
+/// Padding inside a drawn frame.
+const FRAME_PAD: f32 = 4.0;
+
+/// A chain's state while pages are composed.
+pub(crate) struct ChainRun {
+    pub q: VecDeque<Item>,
+    /// Text size the whole chain prints at.
+    pub size: f32,
+    /// Ordinal of the last page the chain printed on (field ids get `@N` from the second).
+    pub ordinal: u32,
+    pub last_page: u32,
+    /// The block whose content was cut and waits for its "continued on page N".
+    pub pending: Option<(usize, usize)>,
+    pub name: String,
+    /// `(page, block)` of the chain's last member.
+    pub last_member: (usize, usize),
+}
+
+/// The output of one pass.
+pub(crate) struct Pass {
+    pub pages: Vec<PdfPage>,
+    pub kinds: Vec<PageKind>,
+    pub reports: Vec<BlockReport>,
+    pub found: Numbers,
+}
+
+/// Shared state of a pass.
+pub(crate) struct Run<'e> {
+    pub env: &'e Env<'e>,
+    pub nums: &'e Numbers,
+    pub pages: Vec<PdfPage>,
+    pub kinds: Vec<PageKind>,
+    pub found: Numbers,
+    pub chains: Vec<ChainRun>,
+    pub ids: Ids,
+    pub refs: Vec<DetailRef>,
+    pub landed: Vec<(usize, usize)>,
+    pub reports: Vec<BlockReport>,
+}
+
+/// The size multiplier of the sheet option "compact".
+fn compact_k(env: &Env) -> f32 {
+    if env.o.lopts.compact {
+        COMPACT_K
+    } else {
+        1.0
+    }
+}
+
+/// Canvas scale for text size `size`.
+pub(crate) fn k_of(env: &Env, size: f32) -> f32 {
+    size / BODY_PT * compact_k(env)
+}
+
+impl<'e> Run<'e> {
+    /// Printed number of the page being built.
+    pub fn page_no(&self) -> u32 {
+        self.pages.len() as u32 + 1
+    }
+
+    /// A blank page canvas with the page art.
+    pub fn canvas(&self) -> Canvas {
+        let o = &self.env.o.lopts;
+        let g = Grid::new(o.paper);
+        let mut c = Canvas::new(Palette::new(o.ink), false, g.w);
+        c.artifact(|c| chrome::frame_and_corners(c, &g, o));
+        c
+    }
+
+    /// Finish a page.
+    pub fn push(&mut self, c: Canvas, kind: PageKind) {
+        self.pages.push(PdfPage {
+            ops: c.ops,
+            struct_parents: None,
+        });
+        self.kinds.push(kind);
+    }
+
+    /// Run `f` with a drawing context on `c` at scale `k` for a chain page `ordinal`.
+    pub fn with_dx<R>(
+        &mut self,
+        c: &mut Canvas,
+        (k, ordinal): (f32, u32),
+        f: impl FnOnce(&mut items::Dx) -> R,
+    ) -> R {
+        let saved = c.k;
+        c.k = k;
+        let page_idx = self.pages.len();
+        let mut dx = items::Dx {
+            cx: Cx {
+                c,
+                ids: &mut self.ids,
+                d: self.env.d,
+                ordinal,
+                page_idx,
+                refs: &mut self.refs,
+                landed: &mut self.landed,
+            },
+            env: self.env,
+        };
+        let r = f(&mut dx);
+        dx.cx.c.k = saved;
+        r
+    }
+
+    /// Advance chain `ci` to the page being built: the cut block learns where it continues,
+    /// and the ordinal moves on with each new page.
+    pub fn touch_chain(&mut self, ci: usize) -> u32 {
+        let page_no = self.page_no();
+        let ch = &mut self.chains[ci];
+        if let Some(cut) = ch.pending.take() {
+            self.found.resume.insert(cut, page_no);
+        }
+        if ch.last_page != page_no {
+            if ch.last_page != 0 {
+                ch.ordinal += 1;
+            }
+            ch.last_page = page_no;
+        }
+        ch.ordinal.max(1)
+    }
+}
+
+/// Run one pass over the plan; `nums` are the page numbers the previous pass found.
+pub(crate) fn run(env: &Env, plan: &Plan, nums: &Numbers) -> Pass {
+    let mut run = Run {
+        env,
+        nums,
+        pages: Vec::new(),
+        kinds: Vec::new(),
+        found: Numbers::default(),
+        chains: Vec::new(),
+        ids: Ids::default(),
+        refs: Vec::new(),
+        landed: Vec::new(),
+        reports: Vec::new(),
+    };
+    run.chains = plan
+        .chains
+        .iter()
+        .map(|ch| start_chain(env, plan, &ch.members))
+        .collect();
+    for p in 0..plan.pages.len() {
+        designed_page(&mut run, plan, p);
+    }
+    resolve_refs(&mut run);
+    Pass {
+        pages: run.pages,
+        kinds: run.kinds,
+        reports: run.reports,
+        found: run.found,
+    }
+}
+
+/// The rect a block's content goes in (inside its frame).
+fn content_rect(spec: &BlockSpec) -> RectPt {
+    let r = spec.rect;
+    if framed(spec).is_some() {
+        RectPt {
+            x: r.x + FRAME_PAD,
+            y: r.y + FRAME_PAD,
+            w: r.w - 2.0 * FRAME_PAD,
+            h: r.h - 2.0 * FRAME_PAD,
+        }
+    } else {
+        r
+    }
+}
+
+/// The frame the layout set on a block, when it draws one.
+fn framed(spec: &BlockSpec) -> Option<Frame> {
+    spec.frame
+        .as_deref()
+        .and_then(Frame::parse)
+        .filter(|f| *f != Frame::Open)
+}
+
+/// Every member rect of a chain, for the fit search.
+fn member_rects(plan: &Plan, members: &[(usize, usize)]) -> Vec<(RectPt, usize)> {
+    members
+        .iter()
+        .map(|&(p, b)| {
+            let s = &plan.pages[p].blocks[b];
+            (content_rect(s), content::sub_columns(s))
+        })
+        .collect()
+}
+
+/// Whether `q` fits entirely in `rects` at scale `k` (a dry run).
+fn chain_fits(env: &Env, q: &VecDeque<Item>, rects: &[(RectPt, usize)], k: f32) -> bool {
+    let mut q = q.clone();
+    let mut s = Scratch::new(env, k);
+    for (r, cols) in rects {
+        if q.is_empty() {
+            break;
+        }
+        let mut dx = s.dx(env);
+        pour_columns(&mut dx, &mut q, (r.x, r.y, r.w), r.y + r.h, *cols, false);
+    }
+    q.is_empty()
+}
+
+/// The chain's queue at its fitted size (§7 rule 3: one size per chain).
+fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
+    let (p0, b0) = members[0];
+    let first = &plan.pages[p0].blocks[b0];
+    let rects = member_rects(plan, members);
+    let room: f32 = rects.iter().map(|(r, cols)| r.h * *cols as f32).sum();
+    let w = rects[0].0.w;
+    let queue_at = |size: f32| {
+        let k = k_of(env, size);
+        content::flow_queue(env, first, k, w, room)
+    };
+    let size = fit::largest(first.base, first.min, first.shrink, |s| {
+        chain_fits(env, &queue_at(s), &rects, k_of(env, s))
+    })
+    .unwrap_or(if first.shrink { first.min } else { first.base });
+    ChainRun {
+        q: queue_at(size),
+        size,
+        ordinal: 1,
+        last_page: 0,
+        pending: None,
+        name: content::display_name(env, first),
+        last_member: *members.last().unwrap_or(&(p0, b0)),
+    }
+}
+
+fn report_for(page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
+    BlockReport {
+        page: page_no as usize,
+        page_id: page_id.to_string(),
+        block_id: spec.id.clone(),
+        rect: spec.rect,
+        arrangement: spec.arrangement.clone(),
+        fitted_size: spec.base,
+        placed: 0,
+        overflow: 0,
+        continues_on: None,
+        printed_whole_on: None,
+        warnings: Vec::new(),
+    }
+}
+
+fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
+    let page_no = run.page_no();
+    run.found.designed.insert(p, page_no);
+    let mut c = run.canvas();
+    let mut sections: Vec<Section> = Vec::new();
+    let page = &plan.pages[p];
+    for (b, spec) in page.blocks.iter().enumerate() {
+        let mut report = report_for(page_no, &page.id, spec);
+        let skip = spec.when_empty == WhenEmpty::Blank && !content::has_content(run.env, spec);
+        if !skip && spec.kind.is_some() {
+            let start = c.ops.len();
+            c.open_group("Sect");
+            draw_frame(&mut c, spec);
+            match spec.fit() {
+                BlockFit::Whole => {
+                    whole_block(run, &mut c, (p, b), spec, &mut report, &mut sections)
+                }
+                BlockFit::Flow if spec.preview => {
+                    preview_block(run, &mut c, plan, (p, b), spec, &mut report)
+                }
+                BlockFit::Flow | BlockFit::Fill => match spec.chain {
+                    Some(ci) => flow_block(run, &mut c, (p, b), spec, ci, &mut report),
+                    None => fill_block(run, &mut c, spec, &mut report),
+                },
+            }
+            c.close_group();
+            if text_escapes(&c.ops[start..], spec.rect) {
+                report
+                    .warnings
+                    .push("Some text prints outside the block's box.".to_string());
+            }
+        }
+        if report.fitted_size < TEXT_WARN_PT {
+            report.warnings.push(format!(
+                "Text prints at {:.1} pt and may be hard to read in print.",
+                report.fitted_size
+            ));
+        }
+        run.reports.push(report);
+    }
+    run.push(c, PageKind::Designed(p));
+    for (ci, ch) in run.chains.iter().enumerate() {
+        if ch.last_member.0 == p && !pour::is_spent(&ch.q) {
+            sections.push(Section {
+                title: ch.name.clone(),
+                from_page: ch.last_page,
+                body: Body::Chain(ci),
+            });
+        }
+    }
+    cont::continuation_pages(run, p, sections);
+}
+
+/// Whether text drawn by a block (decoration aside) leaves its box.
+pub(crate) fn text_escapes(ops: &[crate::pdf::PageOp], r: RectPt) -> bool {
+    use crate::pdf::PageOp;
+    let rect = Bounds::rect(r.x, r.y, r.w, r.h);
+    // Open marked content: `true` for an artifact.
+    let mut stack: Vec<bool> = Vec::new();
+    for op in ops {
+        match op {
+            PageOp::BeginArtifact => stack.push(true),
+            PageOp::Leaf { .. } | PageOp::BeginTag { .. } => stack.push(false),
+            PageOp::EndMarked => {
+                stack.pop();
+            }
+            PageOp::Text { .. } if !stack.contains(&true) => {
+                let inside = super::geom::op_bounds(op).is_none_or(|b| b.within(&rect));
+                if !inside {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn draw_frame(c: &mut Canvas, spec: &BlockSpec) {
+    let Some(frame) = framed(spec) else { return };
+    let r = spec.rect;
+    let (radius, width) = match frame {
+        Frame::Card => (4.0, 1.0),
+        Frame::Classic => (6.0, 0.8),
+        _ => (0.0, 0.5),
+    };
+    let rule = c.pal.rule;
+    c.artifact(|c| {
+        c.path(
+            Path::rounded_rect(r.x, r.y, r.w, r.h, radius),
+            Paint::stroke(rule, width),
+        );
+    });
+}
+
+/// Stacked units drawn at `(x, y, w)`; returns the height used.
+pub(crate) fn draw_units(
+    dx: &mut items::Dx,
+    list: &[Unit],
+    (x, y, w): (f32, f32, f32),
+    avail: f32,
+) -> f32 {
+    let mut used = 0.0;
+    for u in list {
+        let item = Item::U(u.clone());
+        let m = items::measure(dx.env, &item, dx.cx.c.k, w, avail - used);
+        units::draw(dx, u, (x, y + used, w), avail - used);
+        used += m.h;
+    }
+    used
+}
+
+/// What stacked units cover at scale `k` in a box `(w, h)` at the origin; `None` when they
+/// draw outside it.
+pub(crate) fn units_fit(env: &Env, list: &[Unit], k: f32, (w, h): (f32, f32)) -> bool {
+    let mut s = Scratch::new(env, k);
+    {
+        let mut dx = s.dx(env);
+        draw_units(&mut dx, list, (0.0, 0.0, w), h);
+    }
+    match bounds(&s.c.ops) {
+        Ok(Some(b)) => b.within(&Bounds::rect(0.0, 0.0, w, h)),
+        Ok(None) => true,
+        Err(()) => false,
+    }
+}
+
+fn whole_block(
+    run: &mut Run,
+    c: &mut Canvas,
+    at: (usize, usize),
+    spec: &BlockSpec,
+    report: &mut BlockReport,
+    sections: &mut Vec<Section>,
+) {
+    let env = run.env;
+    let list = content::whole_units(env, spec);
+    if list.is_empty() {
+        return;
+    }
+    let r = content_rect(spec);
+    let size = fit::largest(spec.base, spec.min, spec.shrink, |s| {
+        units_fit(env, &list, k_of(env, s), (r.w, r.h))
+    });
+    match size {
+        Some(size) => {
+            report.fitted_size = size;
+            report.placed = list.len();
+            run.with_dx(c, (k_of(env, size), 1), |dx| {
+                draw_units(dx, &list, (r.x, r.y, r.w), r.h);
+            });
+        }
+        None => {
+            let to = run.nums.whole.get(&at).copied().unwrap_or(0);
+            report.printed_whole_on = Some(to as usize);
+            report.overflow = list.len();
+            let name = content::display_name(env, spec);
+            report.warnings.push(format!(
+                "Does not fit its box; printed in full on page {to}."
+            ));
+            stub(c, spec.rect, &name, to);
+            sections.push(Section {
+                title: name,
+                from_page: run.page_no(),
+                body: Body::Whole {
+                    at,
+                    units: list,
+                    size: spec.base,
+                },
+            });
+        }
+    }
+}
+
+/// The dashed stub left where a whole block was placed (§7 rule 4).
+fn stub(c: &mut Canvas, r: RectPt, name: &str, page: u32) {
+    let ink2 = c.pal.ink2;
+    c.artifact(|c| {
+        c.path(
+            Path::rounded_rect(r.x, r.y, r.w, r.h, 3.0),
+            Paint::stroke(ink2, 0.6).dashed(2.0, 1.5),
+        );
+    });
+    let t = Txt::new(6.4, Style::SansItalic, ink2)
+        .align(Align::Center)
+        .within(r.w - 4.0);
+    let base = r.y + (r.h / 2.0).min(12.0) + 2.0;
+    c.put(
+        r.x + r.w / 2.0,
+        base,
+        &t,
+        &format!("{name} printed in full on page {page}"),
+    );
+}
+
+/// The "continued on page N" note at the bottom right of a cut block.
+pub(crate) fn mark(c: &mut Canvas, (x_right, base): (f32, f32), text: &str) {
+    let t = Txt::new(MARK_SIZE, Style::SansItalic, c.pal.ink2).align(Align::End);
+    c.put(x_right, base, &t, text);
+}
+
+fn flow_block(
+    run: &mut Run,
+    c: &mut Canvas,
+    at: (usize, usize),
+    spec: &BlockSpec,
+    ci: usize,
+    report: &mut BlockReport,
+) {
+    let env = run.env;
+    let ordinal = run.touch_chain(ci);
+    let size = run.chains[ci].size;
+    let k = k_of(env, size);
+    report.fitted_size = size;
+    let r = content_rect(spec);
+    let cols = content::sub_columns(spec);
+    let bottom = r.y + r.h;
+    let fits = chain_fits(env, &run.chains[ci].q, &[(r, cols)], k);
+    let mut q = std::mem::take(&mut run.chains[ci].q);
+    let room = if fits { bottom } else { bottom - MARK_H * k };
+    let poured = run.with_dx(c, (k, ordinal), |dx| {
+        pour_columns(dx, &mut q, (r.x, r.y, r.w), room, cols, false)
+    });
+    report.placed = poured.entries;
+    report.overflow = items::entries(&q);
+    if pour::is_spent(&q) && run.chains[ci].last_member == at {
+        if report.overflow > 0 {
+            report.overflow = 0;
+            report
+                .warnings
+                .push("Some empty write-in space does not fit.".to_string());
+        }
+        q.clear();
+    }
+    if !q.is_empty() {
+        let to = run.nums.resume.get(&at).copied().unwrap_or(0);
+        report.continues_on = Some(to as usize);
+        mark(
+            c,
+            (r.x + r.w, bottom - 1.5),
+            &format!("continued on page {to}"),
+        );
+        run.chains[ci].pending = Some(at);
+    }
+    run.chains[ci].q = q;
+}
+
+/// A preview: what fits of its own copy of the content, and where the rest is.
+fn preview_block(
+    run: &mut Run,
+    c: &mut Canvas,
+    plan: &Plan,
+    at: (usize, usize),
+    spec: &BlockSpec,
+    report: &mut BlockReport,
+) {
+    let env = run.env;
+    let target = preview_target(plan, at)
+        .and_then(|(p, _)| run.nums.designed.get(&p).copied())
+        .unwrap_or(0);
+    let r = content_rect(spec);
+    let k = k_of(env, spec.base);
+    let mut q = content::flow_queue(env, spec, k, r.w, r.h);
+    if let Some(Item::U(Unit::SummaryEquipment(page))) = q.front_mut() {
+        *page = Some(target);
+    }
+    let total = items::entries(&q);
+    let cols = content::sub_columns(spec);
+    let bottom = r.y + r.h;
+    let fits = chain_fits(env, &q, &[(r, cols)], k);
+    let room = if fits { bottom } else { bottom - MARK_H * k };
+    let poured = run.with_dx(c, (k, 1), |dx| {
+        pour_columns(dx, &mut q, (r.x, r.y, r.w), room, cols, false)
+    });
+    report.placed = poured.entries;
+    report.overflow = total.saturating_sub(poured.entries);
+    let more = items::entries(&q);
+    if more > 0 {
+        mark(
+            c,
+            (r.x + r.w, bottom - 1.5),
+            &format!("+{more} more on page {target}"),
+        );
+    }
+}
+
+/// A fill block outside any chain (write-in lines).
+fn fill_block(run: &mut Run, c: &mut Canvas, spec: &BlockSpec, report: &mut BlockReport) {
+    let env = run.env;
+    let r = content_rect(spec);
+    let k = k_of(env, spec.base);
+    let mut q = content::flow_queue(env, spec, k, r.w, r.h);
+    run.with_dx(c, (k, 1), |dx| {
+        pour::pour(dx, &mut q, (r.x, r.y, r.w), r.y + r.h, false)
+    });
+    report.placed = 0;
+}
+
+/// "full text on page N" notes of features shown as a summary.
+fn resolve_refs(run: &mut Run) {
+    let o = &run.env.o.lopts;
+    for r in std::mem::take(&mut run.refs) {
+        let Some(&(_, at)) = run.landed.iter().find(|(n, _)| *n == r.n) else {
+            continue;
+        };
+        let Some(page) = run.pages.get_mut(r.page) else {
+            continue;
+        };
+        let mut c = Canvas::new(Palette::new(o.ink), false, f32::MAX);
+        let t = Txt::new(5.8, Style::SansItalic, c.pal.ink2).align(Align::End);
+        c.put(
+            r.x_right,
+            r.base,
+            &t,
+            &format!("full text on page {}", at + 1),
+        );
+        page.ops.extend(c.ops);
+    }
+}

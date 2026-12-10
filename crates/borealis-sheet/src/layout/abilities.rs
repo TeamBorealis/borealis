@@ -113,11 +113,6 @@ impl CardIds {
 /// Height of an ability card with no rows below its header.
 pub(crate) const HEADER_CARD_H: f32 = HEADER_H + CARD_PAD_BOTTOM;
 
-/// Height of the ability card header (sigil, name and boxes).
-pub(crate) const CARD_HEADER_H: f32 = HEADER_H;
-/// Space below the last row of an ability card.
-pub(crate) const CARD_BOTTOM: f32 = CARD_PAD_BOTTOM;
-
 /// The saving-throw row of ability `a` (proficiency pip, label, value) at `top`, `row_h` high.
 pub(crate) fn save_line(c: &mut Canvas, (x, top, w): (f32, f32, f32), row_h: f32, a: &AbilityData) {
     abil_row_line(c, x, top, w, row_h, &save_row(a));
@@ -142,16 +137,6 @@ pub(crate) fn ability_tag(key: &str) -> String {
 /// The proficiency legend under a list of rows.
 pub(crate) fn rows_legend(c: &mut Canvas, x: f32, y: f32) {
     legend(c, x, y);
-}
-
-/// An ability card header for the main sheet's fields.
-pub(crate) fn sheet_card_header(
-    c: &mut Canvas,
-    rect: (f32, f32, f32),
-    a: &AbilityData,
-    look: (bool, bool),
-) {
-    card_header(c, rect, a, look.0, look.1);
 }
 
 fn card_header(c: &mut Canvas, rect: (f32, f32, f32), a: &AbilityData, swap: bool, ink: bool) {

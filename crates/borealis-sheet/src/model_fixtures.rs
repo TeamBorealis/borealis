@@ -228,6 +228,27 @@ pub(crate) fn cleric_wizard_2014() -> (Character, CharacterSnapshot) {
     )
 }
 
+/// Cleric 10 / Wizard 10: a busy level-20 multiclass caster (two spell lists, pooled slots,
+/// many features) for the layout composer's property tests.
+pub(crate) fn busy_caster_2014() -> (Character, CharacterSnapshot) {
+    multiclass_2014(
+        "CLERIC",
+        10,
+        "WIZARD",
+        10,
+        [10, 12, 14, 16, 16, 8],
+        "Orla Brightveil",
+    )
+}
+
+/// A new 2024 character with nothing chosen: no class, species, gear or spells.
+pub(crate) fn empty_2024() -> (Character, CharacterSnapshot) {
+    let st = store("srd-5.2.1");
+    let e = Engine::new(&st);
+    let s = commands::new_character(&e, Ruleset::Dnd2024);
+    wrap("", s, &e)
+}
+
 /// Level-5 Hill Dwarf Life Cleric with a shield, scale mail and mace.
 pub(crate) fn cleric_2014() -> (Character, CharacterSnapshot) {
     let st = store("srd-5.1");

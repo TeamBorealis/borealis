@@ -204,6 +204,7 @@ fn borealis_pages_are_edition_paired_and_compact_is_one_page() {
             PageRole::Core,
             PageRole::Features,
             PageRole::Spells,
+            PageRole::Story,
             PageRole::Story
         ]
     );
@@ -217,6 +218,12 @@ fn borealis_pages_are_edition_paired_and_compact_is_one_page() {
             PageRole::Story
         ]
     );
+    // The companion stat block has its own page, printed only for a character with one.
+    for l in [&y24, &y14] {
+        let last = l.pages.last().expect("pages");
+        assert_eq!(last.print, PrintRule::HasContent);
+        assert!(last.blocks.iter().any(|b| b.kind == "companion"));
+    }
     let compact = builtin_for("builtin:compact", LayoutEdition::Any).expect("compact");
     assert_eq!(compact.pages.len(), 1);
     assert!(close(compact.text.min, 5.8));

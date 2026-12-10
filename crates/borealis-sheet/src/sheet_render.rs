@@ -34,7 +34,7 @@ const DEFAULT_LANG: &str = "en";
 /// Portrait inset inside its frame, in points.
 const PORTRAIT_INSET: f32 = 2.0;
 
-fn layout_options(options: &SheetOptions) -> LayoutOptions {
+pub(crate) fn layout_options(options: &SheetOptions) -> LayoutOptions {
     LayoutOptions {
         paper: options.paper,
         ink: options.theme == SheetTheme::Ink,
@@ -57,7 +57,7 @@ fn sniff_mime(bytes: &[u8]) -> Option<&'static str> {
 }
 
 /// Decoded portrait bytes with their sniffed MIME type (`None` when absent or unsupported).
-fn portrait_bytes(portrait: Option<&Portrait>) -> Option<(&'static str, Vec<u8>)> {
+pub(crate) fn portrait_bytes(portrait: Option<&Portrait>) -> Option<(&'static str, Vec<u8>)> {
     let p = portrait?;
     let bytes = base64::decode(&p.data_base64)?;
     let mime = sniff_mime(&bytes)?;
@@ -120,7 +120,7 @@ fn place_portrait(
 }
 
 /// The sheet model with the companion stat block the app supplied.
-fn data_with_companion(
+pub(crate) fn data_with_companion(
     character: &Character,
     snapshot: &CharacterSnapshot,
     options: &SheetOptions,
@@ -157,10 +157,31 @@ pub(crate) fn build_pages(
     options: &SheetOptions,
     content: &SheetContent,
 ) -> Result<(Vec<PdfPage>, Vec<PdfImage>), SheetError> {
+    let card_pages = card_model::pages(character, snapshot, options, content);
+    let decode = |p| portrait_bytes(p).and_then(|(m, b)| decode_portrait(m, b));
+    let pictures = Pictures {
+        portrait: decode(character.portrait.as_ref()),
+        companion: decode(content.companion_portrait.as_ref()),
+    };
+    assemble(data, options, &card_pages, pictures)
+}
+
+/// The decoded pictures of a sheet.
+pub(crate) struct Pictures {
+    pub portrait: Option<PdfImage>,
+    pub companion: Option<PdfImage>,
+}
+
+/// [`build_pages`] from the sheet model, the cards and the pictures.
+pub(crate) fn assemble(
+    data: &SheetData,
+    options: &SheetOptions,
+    card_pages: &[Vec<card_model::Card>],
+    pictures: Pictures,
+) -> Result<(Vec<PdfPage>, Vec<PdfImage>), SheetError> {
     let lopts = layout_options(options);
     let g = Grid::new(options.paper);
     let want = plan(data, options.pages);
-    let card_pages = card_model::pages(character, snapshot, options, content);
     let mut pages: Vec<PdfPage> = Vec::new();
     let mut images: Vec<PdfImage> = Vec::new();
 
@@ -175,8 +196,7 @@ pub(crate) fn build_pages(
     let lead = u32::from(want.page_one) + u32::from(overflow);
     let first_main = lead + 1;
     let mut features = layout::build_features(data, &lopts, &g, first_main, band.as_ref());
-    let portrait =
-        portrait_bytes(character.portrait.as_ref()).and_then(|(m, b)| decode_portrait(m, b));
+    let portrait = pictures.portrait;
     let mut main = if want.main {
         std::mem::take(&mut features.main)
     } else {
@@ -238,8 +258,7 @@ pub(crate) fn build_pages(
     }
     if want.companion {
         let built = layout::build_companion(data, &lopts, &g);
-        let image = portrait_bytes(content.companion_portrait.as_ref())
-            .and_then(|(m, b)| decode_portrait(m, b));
+        let image = pictures.companion;
         let mut companion_pages = built.pages;
         if let (Some(img), Some(rect), Some(p)) =
             (image, built.portrait, companion_pages.first_mut())
@@ -248,7 +267,7 @@ pub(crate) fn build_pages(
         }
         pages.append(&mut companion_pages);
     }
-    pages.extend(layout::build_cards(&card_pages, data, &lopts, &g));
+    pages.extend(layout::build_cards(card_pages, data, &lopts, &g));
     if want.page_one {
         let refs = layout::PageRefs {
             continuation: layout::CONTINUATION_PAGE,

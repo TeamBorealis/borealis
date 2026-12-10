@@ -11,6 +11,8 @@ mod base64;
 mod bidi;
 mod card_model;
 mod companion;
+mod compose;
+mod composed_render;
 pub mod design;
 mod feature_fold;
 mod fonts;
@@ -47,6 +49,8 @@ mod spell_facts;
 mod table_text;
 
 pub use companion::{CompanionEntry, CompanionSheet, CompanionSkillLine};
+pub use compose::{BlockReport, PageKind};
+pub use composed_render::{compose_report, render_pdf_composed, ComposedReport, SheetLook};
 pub use portrait_resize::{downscale_portrait, ResizedPortrait, MAX_PORTRAIT_EDGE_PX};
 pub use spell_facts::{spell_effect, spell_facts};
 

@@ -146,7 +146,11 @@ fn feature_pieces(
 /// The feature queue in reading order: class groups, species, feats, background and other, then
 /// the "other features" write-in area. `summary` lists the features shown as a summary; `kw` is
 /// the scale and column width (for the tables of feature text).
-pub(crate) fn feature_queue(d: &SheetData, summary: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
+pub(crate) fn feature_queue(
+    d: &SheetData,
+    summary: &HashSet<usize>,
+    kw: (f32, f32),
+) -> VecDeque<Piece> {
     let mut q = VecDeque::new();
     let block = |i: usize, group: &str| feature_pieces(d, i, summary.contains(&i), kw, group);
     let of = |g: &[FeatureGroup]| -> Vec<usize> {
@@ -260,7 +264,11 @@ pub(crate) fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> Has
     }
 }
 
-pub(crate) fn detail_queue(d: &SheetData, summarised: &HashSet<usize>, kw: (f32, f32)) -> VecDeque<Piece> {
+pub(crate) fn detail_queue(
+    d: &SheetData,
+    summarised: &HashSet<usize>,
+    kw: (f32, f32),
+) -> VecDeque<Piece> {
     let mut idx: Vec<usize> = summarised.iter().copied().collect();
     idx.sort_unstable();
     let mut q = VecDeque::new();

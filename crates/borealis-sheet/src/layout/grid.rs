@@ -546,13 +546,20 @@ impl Canvas {
     pub fn heading(&mut self, x: f32, y: f32, w: f32, title: &str, hint: Option<&str>) -> f32 {
         let size = self.s(10.4);
         let base = y + self.s(9.4);
-        let tw = self.leaf("H2", None, |c| {
-            c.put(x, base, &Txt::new(size, Style::SerifBold, c.pal.ink), title)
-        });
+        // The title shrinks (then shortens) to the width; a hint that would not fit is left out.
+        let title_t = Txt::new(size, Style::SerifBold, self.pal.ink);
+        let title_t = if text_width(title_t.style, title, size) > w {
+            title_t.within(w)
+        } else {
+            title_t
+        };
+        let tw = self.leaf("H2", None, |c| c.put(x, base, &title_t, title));
         let mut end = x + tw;
         if let Some(h) = hint {
             let t = Txt::new(self.s(6.4), Style::SansItalic, self.pal.ink2);
-            end += 6.0 + self.put(end + 6.0, base, &t, h);
+            if end + 6.0 + text_width(t.style, h, t.size) <= x + w {
+                end += 6.0 + self.put(end + 6.0, base, &t, h);
+            }
         }
         self.four_star(end + 7.0, base - 3.2, 2.4, self.pal.gold);
         self.hline(end + 13.0, x + w, base - 3.2, self.pal.rule, 0.6);

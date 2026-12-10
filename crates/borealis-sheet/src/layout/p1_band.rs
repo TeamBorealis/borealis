@@ -231,7 +231,9 @@ fn equipment(
 /// Rows of the summary equipment list that fit `h` points below its head at scale `k`, with
 /// lines every `pitch` (at most Aurora's 15).
 pub(crate) fn summary_rows(h: f32, k: f32, pitch: f32) -> usize {
-    let rows = ((h - (HEAD_H + COIN_H + COLHEAD_H) * k) / pitch).floor().max(0.0);
+    let rows = ((h - (HEAD_H + COIN_H + COLHEAD_H) * k) / pitch)
+        .floor()
+        .max(0.0);
     (rows as usize).min(MAX_ROWS)
 }
 

@@ -413,8 +413,12 @@ fn draw_equip_head(cx: &mut Cx, title: &str, hint: Option<&str>, (x, y, w): (f32
     cx.c.header_row(|c| {
         c.label(x + 1.0, lb, Align::Start, "EQ.");
         c.label(x + 16.0, lb, Align::Start, "ITEM");
-        c.label(x + w - 36.0, lb, Align::End, "QTY");
-        c.label(x + w - 2.0, lb, Align::End, "LB");
+        if w < NARROW_EQUIP_W {
+            c.label(x + w - 2.0, lb, Align::End, "QTY");
+        } else {
+            c.label(x + w - 36.0, lb, Align::End, "QTY");
+            c.label(x + w - 2.0, lb, Align::End, "LB");
+        }
     });
     cx.c.hline(x, x + w, top + 8.5 * k, cx.c.pal.ink, 0.9);
 }
@@ -427,6 +431,12 @@ fn draw_equip_row(cx: &mut Cx, i: usize, at: (f32, f32, f32)) {
     equip_row_cells(cx, i, at);
     cx.c.close_group();
 }
+
+/// Below this width an equipment row drops its weight column (layout blocks; today's pages are
+/// wider).
+const NARROW_EQUIP_W: f32 = 150.0;
+/// Width of the quantity column of a narrow equipment row.
+const NARROW_QTY_W: f32 = 16.0;
 
 fn equip_row_cells(cx: &mut Cx, i: usize, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
@@ -443,15 +453,31 @@ fn equip_row_cells(cx: &mut Cx, i: usize, (x, y, w): (f32, f32, f32)) {
     };
     cx.c.path(dot, paint);
     let t = Txt::new(8.0 * k, Style::Sans, cx.c.pal.ink);
+    let narrow = w < NARROW_EQUIP_W;
+    let side = if narrow { NARROW_QTY_W } else { 62.0 };
     let nid = cx.ids.make(&id::equip(n, "name"), ord);
     cx.c.text_field(
         &nid,
         "Item name",
-        (x + 10.0, y + 1.0, w - 10.0 - 62.0, h - 2.0),
+        (x + 10.0, y + 1.0, w - 10.0 - side, h - 2.0),
         base,
         &item.name,
         &t,
     );
+    if narrow {
+        // A narrow block keeps the name readable: the quantity only, no weight column.
+        let qid = cx.ids.make(&id::equip(n, "qty"), ord);
+        cx.c.text_field(
+            &qid,
+            "Quantity",
+            (x + w - side, y + 1.0, side, h - 2.0),
+            base,
+            &item.quantity.to_string(),
+            &t.align(Align::End),
+        );
+        cx.c.hline(x, x + w, y + h, cx.c.pal.rule, 0.5);
+        return;
+    }
     let qid = cx.ids.make(&id::equip(n, "qty"), ord);
     cx.c.text_field(
         &qid,

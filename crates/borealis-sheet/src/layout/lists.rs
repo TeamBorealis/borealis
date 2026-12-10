@@ -64,14 +64,6 @@ pub(crate) fn weapons(
 
 /// Height of one attack row.
 pub(crate) const ATTACK_ROW: f32 = ATTACK_ROW_H;
-/// Height of the attack table head (heading, column labels and rule) for a heading or none.
-pub(crate) fn attack_head_h(c: &Canvas, titled: bool) -> f32 {
-    if titled {
-        c.s(17.5) + 9.5
-    } else {
-        9.5
-    }
-}
 
 /// The attack table head: the heading (`title`, none when `None`), the column labels and the
 /// rule under them. Opens the `Table` group the rows go in (close it with `close_group`).
@@ -111,7 +103,12 @@ pub(crate) fn attack_head(
 }
 
 /// Attack row `i` (0-based; ids `atk.{i+1}.*`) at `y`, a `TR`. Returns the y below it.
-pub(crate) fn attack_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
+pub(crate) fn attack_row(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    d: &SheetData,
+    i: usize,
+) -> f32 {
     let Some(a) = d.combat.attacks.get(i) else {
         return y;
     };
@@ -446,15 +443,6 @@ pub(crate) fn limited_uses(
     (y + SECTION_GAP, over)
 }
 
-/// Height of the limited-uses head for a heading or none.
-pub(crate) fn uses_head_h(c: &Canvas, titled: bool) -> f32 {
-    if titled {
-        c.s(17.5) + 8.0
-    } else {
-        8.0
-    }
-}
-
 /// The limited-uses head: heading (none for `None`), column labels and rule. Opens the `L` group
 /// the rows go in (close it with `close_group`). Returns the y of the first row.
 pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Option<&str>) -> f32 {
@@ -470,15 +458,6 @@ pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Optio
     c.hline(x, x + w, y, c.pal.ink, 0.9);
     c.open_group("L");
     y
-}
-
-/// Height of limited-use row `i` in a table at `x` of width `w`.
-pub(crate) fn use_row_h(d: &SheetData, i: usize, (x, w): (f32, f32)) -> f32 {
-    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
-    let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
-    let drawn = d.limited_uses.get(i).map_or(0, |u| u.max.min(MAX_USE_BOXES));
-    let rows = ((drawn + per_row - 1) / per_row).max(1);
-    12.5 + (rows - 1) as f32 * 9.0
 }
 
 /// Limited use `i` (0-based; ids `use.{i+1}.*`) at `y`, an `LI`. Returns the y below it.
@@ -587,7 +566,12 @@ pub(crate) fn notes(c: &mut Canvas, (x, y, w): (f32, f32, f32), g: &Grid) {
 }
 
 /// Notes: a heading (none for `None`) and ruled lines down to `bottom`.
-pub(crate) fn notes_to(c: &mut Canvas, (x, y, w): (f32, f32, f32), bottom: f32, title: Option<&str>) {
+pub(crate) fn notes_to(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    bottom: f32,
+    title: Option<&str>,
+) {
     let mut y = match title {
         Some(t) => c.heading(x, y, w, t, None),
         None => y,

@@ -3,7 +3,7 @@
   "version": 1,
   "id": "builtin:borealis-2014",
   "name": "Borealis",
-  "description": "Today's sheet: character, details, spells, inventory, story.",
+  "description": "Today's sheet: character, details, spells, inventory, companion.",
   "author": "Borealis",
   "createdWith": "1.6.0",
   "edition": "2014",
@@ -13,7 +13,11 @@
   },
   "text": {
     "base": 7.4,
-    "min": 6.0
+    "min": 7.4
+  },
+  "continuation": {
+    "columns": 2,
+    "header": "full"
   },
   "pages": [
     {
@@ -36,16 +40,16 @@
           "x": 0,
           "y": 5,
           "w": 4,
-          "h": 24,
+          "h": 33,
           "arrangement": "column"
         },
         {
           "id": "p1-skills",
           "kind": "skills",
           "x": 0,
-          "y": 29,
+          "y": 38,
           "w": 4,
-          "h": 29,
+          "h": 20,
           "arrangement": "one-column",
           "options": {
             "sort": "name"
@@ -57,16 +61,16 @@
           "x": 4,
           "y": 5,
           "w": 8,
-          "h": 6,
+          "h": 7,
           "arrangement": "row"
         },
         {
           "id": "p1-stats",
           "kind": "stats",
           "x": 4,
-          "y": 11,
+          "y": 12,
           "w": 8,
-          "h": 4,
+          "h": 3,
           "arrangement": "row"
         },
         {
@@ -75,68 +79,74 @@
           "x": 4,
           "y": 15,
           "w": 8,
-          "h": 7,
+          "h": 9,
           "arrangement": "full"
         },
         {
           "id": "p1-senses",
           "kind": "senses",
           "x": 4,
-          "y": 22,
+          "y": 24,
           "w": 8,
-          "h": 4
+          "h": 5
         },
         {
           "id": "p1-proficiencies",
           "kind": "proficiencies",
           "x": 4,
-          "y": 26,
+          "y": 29,
           "w": 8,
-          "h": 5
+          "h": 7
         },
         {
           "id": "p1-conditions",
           "kind": "conditions",
           "x": 4,
-          "y": 31,
+          "y": 36,
           "w": 8,
-          "h": 5,
+          "h": 6,
           "arrangement": "grid"
         },
         {
           "id": "p1-uses",
           "kind": "uses",
           "x": 4,
-          "y": 36,
+          "y": 42,
           "w": 8,
-          "h": 5
+          "h": 6
         },
         {
           "id": "p1-features",
           "kind": "features",
           "x": 4,
-          "y": 41,
+          "y": 48,
           "w": 8,
-          "h": 5,
-          "arrangement": "names"
+          "h": 4,
+          "arrangement": "names",
+          "options": {
+            "preview": true
+          }
         },
         {
           "id": "p1-personality",
           "kind": "personality",
           "x": 4,
-          "y": 46,
+          "y": 52,
           "w": 4,
-          "h": 12,
+          "h": 6,
           "arrangement": "column"
         },
         {
           "id": "p1-equipment",
           "kind": "equipment",
           "x": 8,
-          "y": 46,
+          "y": 52,
           "w": 4,
-          "h": 12,
-          "arrangement": "list"
+          "h": 6,
+          "arrangement": "classic",
+          "options": {
+            "preview": true
+          }
         }
       ]
     },
@@ -151,58 +161,57 @@
           "x": 0,
           "y": 0,
           "w": 12,
-          "h": 3,
-          "arrangement": "slim"
+          "h": 5,
+          "arrangement": "full"
         },
         {
           "id": "p2-features",
           "kind": "features",
           "x": 0,
-          "y": 3,
-          "w": 8,
-          "h": 55,
-          "arrangement": "full"
+          "y": 5,
+          "w": 6,
+          "h": 53,
+          "arrangement": "full",
+          "title": null
         },
         {
           "id": "p2-appearance",
           "kind": "appearance",
-          "x": 8,
-          "y": 3,
-          "w": 4,
-          "h": 10
+          "x": 6,
+          "y": 5,
+          "w": 6,
+          "h": 12,
+          "arrangement": "fields"
+        },
+        {
+          "id": "p2-personality",
+          "kind": "personality",
+          "x": 6,
+          "y": 17,
+          "w": 6,
+          "h": 9,
+          "arrangement": "column"
         },
         {
           "id": "p2-story",
           "kind": "story",
-          "x": 8,
-          "y": 13,
-          "w": 4,
-          "h": 25,
+          "x": 6,
+          "y": 26,
+          "w": 6,
+          "h": 32,
           "arrangement": "text",
           "options": {
-            "source": "backstory"
+            "sources": [
+              "trinket",
+              "backstory",
+              "organization",
+              "allies",
+              "treasure",
+              "quest",
+              "companion",
+              "notes"
+            ]
           }
-        },
-        {
-          "id": "p2-story-2",
-          "kind": "story",
-          "x": 8,
-          "y": 38,
-          "w": 4,
-          "h": 10,
-          "arrangement": "text",
-          "title": "Allies & organisations",
-          "options": {
-            "source": "allies"
-          }
-        },
-        {
-          "id": "p2-notes",
-          "kind": "notes",
-          "x": 8,
-          "y": 48,
-          "w": 4,
-          "h": 10
         }
       ]
     },
@@ -217,25 +226,16 @@
           "x": 0,
           "y": 0,
           "w": 12,
-          "h": 3,
-          "arrangement": "slim"
-        },
-        {
-          "id": "p3-slots",
-          "kind": "slots",
-          "x": 0,
-          "y": 3,
-          "w": 12,
-          "h": 6,
-          "arrangement": "row"
+          "h": 5,
+          "arrangement": "full"
         },
         {
           "id": "p3-spells",
           "kind": "spells",
           "x": 0,
-          "y": 9,
+          "y": 5,
           "w": 12,
-          "h": 49,
+          "h": 53,
           "arrangement": "full"
         }
       ]
@@ -251,56 +251,47 @@
           "x": 0,
           "y": 0,
           "w": 12,
-          "h": 3,
-          "arrangement": "slim"
+          "h": 5,
+          "arrangement": "full"
         },
         {
           "id": "p4-equipment",
           "kind": "equipment",
           "x": 0,
-          "y": 3,
-          "w": 8,
-          "h": 55,
+          "y": 5,
+          "w": 6,
+          "h": 53,
           "arrangement": "table"
-        },
-        {
-          "id": "p4-coins",
-          "kind": "coins",
-          "x": 8,
-          "y": 3,
-          "w": 4,
-          "h": 6,
-          "arrangement": "row"
         },
         {
           "id": "p4-attunement",
           "kind": "attunement",
-          "x": 8,
-          "y": 9,
-          "w": 4,
-          "h": 4,
+          "x": 6,
+          "y": 5,
+          "w": 6,
+          "h": 7,
           "arrangement": "column"
         },
         {
-          "id": "p4-story",
-          "kind": "story",
-          "x": 8,
-          "y": 13,
-          "w": 4,
-          "h": 20,
-          "arrangement": "text",
-          "title": "Treasure",
-          "options": {
-            "source": "treasure"
-          }
+          "id": "p4-coins",
+          "kind": "coins",
+          "x": 6,
+          "y": 12,
+          "w": 6,
+          "h": 9,
+          "arrangement": "row"
         },
         {
-          "id": "p4-notes",
-          "kind": "notes",
-          "x": 8,
-          "y": 33,
-          "w": 4,
-          "h": 25
+          "id": "p4-gear-notes",
+          "kind": "story",
+          "x": 6,
+          "y": 21,
+          "w": 6,
+          "h": 37,
+          "arrangement": "text",
+          "options": {
+            "source": "equipment_notes"
+          }
         }
       ]
     },
@@ -315,29 +306,22 @@
           "x": 0,
           "y": 0,
           "w": 12,
-          "h": 3,
-          "arrangement": "slim"
-        },
-        {
-          "id": "p5-portrait",
-          "kind": "portrait",
-          "x": 0,
-          "y": 3,
-          "w": 4,
-          "h": 16
+          "h": 5,
+          "arrangement": "full"
         },
         {
           "id": "p5-companion",
           "kind": "companion",
-          "x": 4,
-          "y": 3,
-          "w": 8,
-          "h": 16
+          "x": 0,
+          "y": 5,
+          "w": 12,
+          "h": 53,
+          "arrangement": "stat-block",
+          "options": {
+            "columns": 2
+          }
         }
       ]
     }
-  ],
-  "continuation": {
-    "columns": 2
-  }
+  ]
 }

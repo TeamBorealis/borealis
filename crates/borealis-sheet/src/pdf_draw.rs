@@ -172,7 +172,7 @@ impl Path {
     }
 
     pub fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Path {
-        let r = r.clamp(0.0, w.min(h) / 2.0);
+        let r = r.clamp(0.0, (w.min(h) / 2.0).max(0.0));
         if r <= 0.0 {
             return Path::rect(x, y, w, h);
         }
