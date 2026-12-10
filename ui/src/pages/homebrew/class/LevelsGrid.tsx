@@ -149,7 +149,9 @@ export function LevelsGrid({ editing, featureType = "Class Feature" }: { editing
                 <tr key={level} data-level={level} className={marked.has(level) ? "hb-marked-level" : undefined}>
                   <th scope="row">{level}</th>
                   <td>+{proficiencyBonus(level)}</td>
-                  <td className="hb-level-features">{featuresAt(level)}</td>
+                  {/* GitHub #99: the flex box sits inside the cell, so wrapped chips grow the row (a flex cell keeps the
+                      grid's fixed cell height and spills into the next level) */}
+                  <td><div className="hb-level-features">{featuresAt(level)}</div></td>
                   {counters.map(({ column, index }) => <td key={index} className="hb-counter">{counterAt(column, index, level)}</td>)}
                 </tr>
               ))}
