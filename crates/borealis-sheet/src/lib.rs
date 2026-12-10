@@ -32,6 +32,7 @@ pub mod model_types;
 mod os_font_paths;
 mod os_fonts;
 mod pdf;
+mod pdf_art;
 mod pdf_draw;
 mod pdf_fonts;
 mod pdf_form;

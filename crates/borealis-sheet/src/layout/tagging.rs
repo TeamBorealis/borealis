@@ -171,7 +171,8 @@ impl PageTagger<'_> {
             PageOp::Rect { .. }
             | PageOp::Line { .. }
             | PageOp::Path { .. }
-            | PageOp::Art { .. } => {
+            | PageOp::Art { .. }
+            | PageOp::DesignArt(_) => {
                 self.start_artifact();
                 self.out.push(op);
             }

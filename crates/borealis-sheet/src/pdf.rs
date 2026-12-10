@@ -86,6 +86,9 @@ pub(crate) enum PageOp {
         sx: f32,
         sy: f32,
     },
+    /// A design art layer (#87): a Form XObject with a transparency group, written once per
+    /// document and painted with the layer's alpha (see [`crate::pdf_art`]).
+    DesignArt(crate::pdf_art::FormPlacement),
     /// A form field: a widget (fillable) or its appearance drawn into the page (flatten).
     Field(FormField),
     /// Save the graphics state (`q`); pair with [`PageOp::Restore`].
@@ -354,6 +357,7 @@ pub(crate) fn show_text(
 
 struct PageCtx<'a> {
     art: &'a [&'static ArtPiece],
+    design: &'a crate::pdf_art::DesignForms,
     page_h: f32,
     fonts: &'a EmbeddedFonts,
     mode: FormMode,
@@ -449,6 +453,7 @@ fn page_content(ops: &[PageOp], cx: &PageCtx<'_>) -> String {
                     );
                 }
             }
+            PageOp::DesignArt(p) => cx.design.place(&mut s, p, h),
             PageOp::Field(field) => {
                 s.push_str(&pdf_form::page_ops(field, cx.fonts, h, cx.mode));
             }
@@ -673,6 +678,7 @@ fn alphas(doc: &PdfDocument<'_>) -> BTreeSet<u16> {
             PageOp::Opacity(a) => vec![*a],
             PageOp::Path { paint, .. } => vec![paint.opacity],
             PageOp::Art { piece, .. } => piece.paths.iter().map(|p| p.alpha).collect(),
+            PageOp::DesignArt(p) => p.alphas(),
             _ => Vec::new(),
         })
         .map(alpha_key)
@@ -741,14 +747,17 @@ pub(crate) fn write_document(doc: &PdfDocument<'_>) -> Vec<u8> {
             format!("/Art{n} {id} 0 R ")
         })
         .collect();
+    let design = crate::pdf_art::DesignForms::write(&mut w, &doc.pages, &gstates);
     let resources = format!(
-        "<< /Font << {font_res}>> /XObject << {xobjs}{art_xobjs}>> /ExtGState << {gstates}>> >>"
+        "<< /Font << {font_res}>> /XObject << {xobjs}{art_xobjs}{}>> /ExtGState << {gstates}>> >>",
+        design.resources
     );
     let page_ids: Vec<usize> = doc.pages.iter().map(|_| w.alloc(2)).collect();
     let mut form =
         (doc.mode == FormMode::Fillable).then(|| pdf_form::FormWriter::plan(&doc.pages, &mut w));
     let cx = PageCtx {
         art: &art,
+        design: &design,
         page_h: doc.page_h,
         fonts: &fonts,
         mode: doc.mode,
