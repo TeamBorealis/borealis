@@ -277,7 +277,7 @@ fn coins(c: &mut Canvas, d: &SheetData, (x, top, w): (f32, f32, f32)) {
         let bx = x + i as f32 * (cw + gap);
         c.label(bx + cw / 2.0, top + 5.0 * k, Align::Center, label);
         let r = (bx, top + 7.5 * k, cw, 14.0 * k);
-        c.card(r, 2.5, Some(c.pal.tint));
+        c.card(r, 2.5, c.pal.tint);
         c.text_field(
             id::SUMMARY_COINS[i],
             label,

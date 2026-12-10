@@ -184,7 +184,7 @@ pub(super) fn slot_table(
         let total = slots[level - 1].max(0);
         let cx = x + (level - 1) as f32 * (cw + gap);
         let active = total > 0;
-        let fill = active.then_some(c.pal.tint);
+        let fill = c.pal.tint.filter(|_| active);
         c.card((cx, top, cw, ch), 3.0, fill);
         let col = if active { c.pal.ink } else { c.pal.rule };
         let lt = Txt::new(c.s(8.4), Style::SerifBold, col);

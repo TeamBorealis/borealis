@@ -555,7 +555,7 @@ fn draw_appearance(cx: &mut Cx, kind: AppKind, (x, y, w): (f32, f32, f32)) {
         cx.c.label(cxp + 1.0, cyp + 5.0, Align::Start, label);
         let r = (cxp, cyp + 7.0, cw, 15.0);
         if fid.is_empty() {
-            cx.c.card(r, 2.5, Some(cx.c.pal.tint));
+            cx.c.card(r, 2.5, cx.c.pal.tint);
             cx.c.put(cxp + 3.0, cyp + 17.6, &t.within(cw - 6.0), value);
         } else {
             let fid = cx.ids.make(fid, cx.ordinal);

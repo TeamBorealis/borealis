@@ -62,7 +62,7 @@ fn strip(c: &mut Canvas, x: f32, y: f32, w: f32, caster: &CasterData) {
     let tint = c.pal.tint;
     for (i, (label, value)) in cells.iter().enumerate() {
         let cx = x + i as f32 * (cw + CELL_GAP);
-        c.card((cx, y, cw, STRIP_H * k), 3.0, Some(tint));
+        c.card((cx, y, cw, STRIP_H * k), 3.0, tint);
         c.label(cx + cw / 2.0, y + 8.5 * k, Align::Center, label);
         let t = Txt::new(11.0 * k, Style::SerifBold, c.pal.ink)
             .align(Align::Center)

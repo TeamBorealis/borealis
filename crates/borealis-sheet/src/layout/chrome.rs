@@ -1,4 +1,4 @@
-//! Page chrome: paper, frame, corners, header ribbon, name and meta cells, divider, footer.
+//! Page chrome: frame, corners, header ribbon, name and meta cells, divider, footer.
 
 use super::art_place::{place, place_clipped};
 use super::grid::{Align, Canvas, Grid, Txt, MARGIN_X};
@@ -8,7 +8,6 @@ use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
 use crate::model_types::{Edition, EditionFields, SheetData};
 use crate::pdf::{PageOp, PdfPage};
-use crate::pdf_draw::{Paint, Path};
 use crate::Paper;
 
 const INK_RIBBON_H: f32 = 20.0;
@@ -28,12 +27,10 @@ const DIVIDER_CLEAR: f32 = 4.0;
 /// Gap between the XP value and its "next" note.
 const XP_NEXT_W: f32 = 40.0;
 
-/// Paper tone, ribbon, frame and corners: all artifacts (the header draws the divider).
+/// Ribbon, frame and corners: all artifacts (the header draws the divider). The paper itself is
+/// never filled: sheets print on white paper (S14).
 pub(crate) fn furniture(c: &mut Canvas, g: &Grid, o: &LayoutOptions) {
     c.artifact(|c| {
-        if !o.ink {
-            c.path(Path::rect(0.0, 0.0, g.w, g.h), Paint::fill(c.pal.paper));
-        }
         let (rx, ry, _, mut rh) = RIBBON_BOX;
         if o.ink {
             rh = INK_RIBBON_H;

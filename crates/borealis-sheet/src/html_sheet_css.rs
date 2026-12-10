@@ -1,9 +1,9 @@
 //! Stylesheet of the HTML sheet preview. Tokens differ for colour and ink; everything else is shared.
 
-/// Colour tokens (light paper).
-const COLOUR: &str = "--paper:#FBF9F4;--ink:#1F272B;--ink-2:#4E585D;--ink-3:#6F736F;--rule:#CFC9BC;--field:#F3EFE6;--gold:#B38000;--wash:#305754;";
-/// Ink tokens: greys only.
-const INK: &str = "--paper:#FFFFFF;--ink:#000000;--ink-2:#404040;--ink-3:#6B6B6B;--rule:#BFBFBF;--field:#F0F0F0;--gold:#555555;--wash:#404040;";
+/// Colour tokens: white paper, and field boxes outlined instead of tinted (S14).
+const COLOUR: &str = "--paper:#FFFFFF;--ink:#1F272B;--ink-2:#4E585D;--ink-3:#6F736F;--rule:#CFC9BC;--field:transparent;--field-edge:#CFC9BC;--gold:#B38000;--wash:#305754;";
+/// Ink tokens: greys only; field boxes keep their light grey tint and no outline.
+const INK: &str = "--paper:#FFFFFF;--ink:#000000;--ink-2:#404040;--ink-3:#6B6B6B;--rule:#BFBFBF;--field:#F0F0F0;--field-edge:transparent;--gold:#555555;--wash:#404040;";
 
 /// The `:root` token block.
 pub(super) fn tokens(ink: bool) -> String {
@@ -41,9 +41,9 @@ body.compact{font-size:6.6pt;line-height:1.25}
 .fv:empty.hide,.opt:empty{display:none}
 .paren:not(:empty)::before{content:"("}.paren:not(:empty)::after{content:")"}
 .ms:not(:empty)::before{content:"mastery "}
-.f{display:block;background:var(--field);border-radius:2pt;min-height:13pt;padding:1.5pt 4pt}
+.f{display:block;background:var(--field);box-shadow:inset 0 0 0 .6pt var(--field-edge);border-radius:2pt;min-height:13pt;padding:1.5pt 4pt}
 .calc{font-weight:700}
-.blank{background:var(--field);border:.6pt dashed var(--rule)}
+.blank{background:var(--field);box-shadow:none;border:.6pt dashed var(--rule)}
 h2{margin:0 0 3pt;font-weight:700;font-size:8.6pt;line-height:1.2;letter-spacing:.03em;display:flex;align-items:center;gap:5pt}
 h2 svg.hr{flex:1;min-width:0;width:0;height:12pt;color:var(--ink-3);overflow:hidden}
 h2 .aside{font:400 6pt "Noto Sans",sans-serif;color:var(--ink-3);letter-spacing:0}
@@ -106,7 +106,7 @@ tr.empty td{height:12pt}
 .slots .lv{display:flex;justify-content:center;gap:2pt;font-weight:700;font-size:7pt;color:var(--wash)}
 .cast{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:5pt}.cast .box{text-align:center}.cast .box.l{text-align:left}
 td.sp{font-weight:700}.book td.sp{font-weight:400;color:var(--ink-2)}
-tr.lvhead td{background:var(--field);font-weight:700;font-size:6.3pt;letter-spacing:.05em;padding:1.4pt 3pt}
+tr.lvhead td{background:var(--field);box-shadow:inset 0 0 0 .6pt var(--field-edge);font-weight:700;font-size:6.3pt;letter-spacing:.05em;padding:1.4pt 3pt}
 .lg{display:grid;grid-template-columns:repeat(3,1fr);gap:10pt;margin-top:6pt}.lg h3{display:flex;justify-content:space-between;font:700 8.4pt var(--serif,serif);border-bottom:.6pt solid var(--ink-2);margin:6pt 0 0;padding-bottom:1pt}.lg h3 span{font:italic 400 6.2pt var(--sans,sans-serif);color:var(--ink-2)}.lgr{display:flex;align-items:center;gap:3pt;height:14pt;border-bottom:.5pt solid var(--rule)}.lgr .fv{flex:1;min-height:9pt}.lgn{text-align:right;font-style:italic;font-size:6.6pt}
 .lined{background:repeating-linear-gradient(to bottom,transparent 0 10.5pt,var(--rule) 10.5pt 11pt);line-height:11pt;white-space:pre-wrap;min-height:44pt;flex:1}
 .lined.sm{min-height:24pt}

@@ -107,7 +107,9 @@ pub(crate) struct Palette {
     pub ink: Rgb,
     pub ink2: Rgb,
     pub rule: Rgb,
-    pub tint: Rgb,
+    /// Fill of field boxes. Ink mode only: colour sheets print on white paper with outlined
+    /// boxes and no tone fills (S14).
+    pub tint: Option<Rgb>,
     pub gold: Rgb,
     pub teal: Rgb,
 }
@@ -130,18 +132,19 @@ impl Palette {
                 ink: grey(0.1),
                 ink2: grey(0.33),
                 rule: grey(0.72),
-                tint: grey(0.95),
+                tint: Some(grey(0.95)),
                 gold: grey(0.3),
                 teal: grey(0.55),
             }
         } else {
             Palette {
                 ink_mode: false,
-                paper: hex(0xFBF9F4),
+                // White paper (S14): the page is never filled with a tone.
+                paper: grey(1.0),
                 ink: hex(0x1F272B),
                 ink2: hex(0x4E585D),
                 rule: hex(0xCFC9BC),
-                tint: hex(0xF3EFE6),
+                tint: None,
                 gold: hex(0xB38000),
                 teal: hex(0x305754),
             }
@@ -571,10 +574,20 @@ impl Canvas {
     pub fn frame_write(&self) -> FieldFrame {
         FieldFrame {
             shape: Shape::Square,
-            paint: Paint::fill(self.pal.tint)
-                .with_stroke(self.pal.ink2, 0.6)
-                .dashed(2.0, 1.6),
+            paint: Paint {
+                fill: self.pal.tint,
+                ..Paint::stroke(self.pal.ink2, 0.6)
+            }
+            .dashed(2.0, 1.6),
             radius: 2.5,
+        }
+    }
+
+    /// The frame of a computed value: the tint in ink mode, a rule outline on white paper.
+    fn frame_value(&self) -> Paint {
+        match self.pal.tint {
+            Some(tint) => Paint::fill(tint),
+            None => Paint::stroke(self.pal.rule, 0.6),
         }
     }
 
@@ -614,7 +627,7 @@ impl Canvas {
     pub fn tinted_field(&mut self, id: &str, tip: &str, r: Rect, base: f32, value: &str, t: &Txt) {
         let mut frame = self.frame_write();
         if !value.is_empty() {
-            frame.paint = Paint::fill(self.pal.tint);
+            frame.paint = self.frame_value();
         }
         let f = self
             .single_line(id, tip, r, base, value, t)

@@ -174,9 +174,10 @@ pub(super) fn level_header(
         y,
         w,
         h: LEVEL_H,
-        fill: Some(c.pal.tint),
-        stroke: None,
-        width: 0.0,
+        fill: c.pal.tint,
+        // On white paper the band is outlined instead of tinted (S14).
+        stroke: c.pal.tint.is_none().then_some(c.pal.rule),
+        width: if c.pal.tint.is_none() { 0.6 } else { 0.0 },
     });
     let title = if level == 0 {
         "Cantrips".to_string()
