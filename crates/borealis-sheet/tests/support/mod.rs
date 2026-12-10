@@ -5,6 +5,9 @@ use lopdf::{Dictionary, Document, Object};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+pub mod raster;
+pub mod summary;
+
 pub const UPDATE_VAR: &str = "BOREALIS_UPDATE_GOLDEN";
 
 pub fn golden_dir() -> PathBuf {
