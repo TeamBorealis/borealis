@@ -3,6 +3,7 @@ import type { BundleShare, LinkPackChoice, LinkSelection } from "../../api/contr
 import { Alert, Button, Dialog, GuideLink, MessageBox } from "../../components";
 import { useApi } from "../../state/ApiContext";
 import { useCharacter } from "../../state/CharacterContext";
+import { useSettings } from "../../state/SettingsContext";
 import { usePlatform } from "../../state/platform";
 import { setStatus } from "../../state/status";
 import { errorMessage, useAsync } from "../../state/useAsync";
@@ -61,6 +62,11 @@ export function TransferDialog({ role: mode, initialIds, onClose }: { role: Tran
   const [ready, setReady] = useState<BundleShare | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(initialIds.length ? initialIds : snapshot ? [snapshot.id] : []));
   const [packs, setPacks] = useState<LinkPackChoice>("required");
+  // #87: a file carries the sheet layouts only when asked (Send to device asks the other app instead).
+  const { settings } = useSettings();
+  const offerLayouts = exporting && settings.features.sheetLayouts;
+  const [layouts, setLayouts] = useState(false);
+  const withLayouts = offerLayouts && layouts ? { layouts: true } : {};
   const [code, setCode] = useState("");
   const [host, setHost] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -95,14 +101,14 @@ export function TransferDialog({ role: mode, initialIds, onClose }: { role: Tran
 
   /** Desktop: the backend asks where to save the `.borealis` file; a cancelled dialog keeps this one open. */
   const exportFile = () => call(async () => {
-    const r = await api.bundleExport({ selection });
+    const r = await api.bundleExport({ selection, ...withLayouts });
     if (!r.path) return;
     setStatus(bundleExportedLine(r.fileName, r.characters, r.packs));
     onClose();
   });
   /** Phones: Android opens the share sheet from the backend; elsewhere the bytes wait for a fresh tap (share needs a user gesture). */
   const shareFile = () => call(async () => {
-    const r = await api.bundleShare({ selection });
+    const r = await api.bundleShare({ selection, ...withLayouts });
     if (r.shared) { setStatus(bundleSharedLine(r.fileName)); onClose(); return; }
     setReady(r);
   });
@@ -191,7 +197,8 @@ export function TransferDialog({ role: mode, initialIds, onClose }: { role: Tran
       <>
         {error && <Alert tone="danger" role="alert">{error}</Alert>}
         <PickView characters={characters.data} chosen={chosen} onChosen={setChosen} packs={packs} onPacks={setPacks} intro={exporting ? EXPORT_INTRO : undefined}
-          unsavedName={snapshot?.dirty && chosen.has(snapshot.id) ? snapshot.name : null} />
+          unsavedName={snapshot?.dirty && chosen.has(snapshot.id) ? snapshot.name : null}
+          layouts={offerLayouts ? { on: layouts, onChange: setLayouts } : undefined} />
       </>
     );
     footer = exporting

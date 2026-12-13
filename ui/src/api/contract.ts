@@ -643,10 +643,12 @@ export interface ApiMethods {
   linkForgetDevice(args: { deviceId: string }): Promise<LinkDevice[]>;
 
   /* Bundles as files (Stage 0, no network): the same `borealis-bundle/1` a device transfer sends. */
-  /** Desktop: build a bundle of `selection` and save it where the native save dialog says; `path` is null when cancelled. */
-  bundleExport(args: { selection: LinkSelection }): Promise<BundleExport>;
+  /** Desktop: build a bundle of `selection` and save it where the native save dialog says; `path` is null when cancelled.
+   * `layouts` adds every user sheet layout (#87; only with sheet layouts on). A file has no handshake and Borealis 1.5.2 and
+   * older refuse a whole bundle with a layout in it, so files carry layouts only when the user asks. */
+  bundleExport(args: { selection: LinkSelection; layouts?: boolean }): Promise<BundleExport>;
   /** Phones: build a bundle and open the system share sheet (Android from the backend; elsewhere `dataBase64` is for the web view's share sheet). */
-  bundleShare(args: { selection: LinkSelection }): Promise<BundleShare>;
+  bundleShare(args: { selection: LinkSelection; layouts?: boolean }): Promise<BundleShare>;
   /** Preview a `.borealis` file (a `bundle-file` token from `pickPath`, a drop or `takeOpenedBundles`). Throws a plain message for a damaged, oversize or foreign file; nothing is written. */
   bundleOpen(args: { token: string }): Promise<BundlePreview>;
   /** Apply a previewed bundle through the same validated path as a device transfer (newest edit wins; replaced copies go to the sync trash for 30 days). */

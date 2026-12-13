@@ -334,6 +334,7 @@
   },
   "bundle_export": {
    "args": {
+    "layouts": true,
     "selection": false
    },
    "method": "bundleExport",
@@ -354,6 +355,7 @@
   },
   "bundle_share": {
    "args": {
+    "layouts": true,
     "selection": false
    },
    "method": "bundleShare",

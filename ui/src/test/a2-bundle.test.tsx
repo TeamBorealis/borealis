@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MockApi } from "../api/mock";
 import { bundleExportedLine, bundleOpenedLine, bundleSharedLine } from "../pages/transfer/messages";
+import { LAYOUTS_HELP, LAYOUTS_LABEL } from "../pages/transfer/TransferViews";
 import { renderApp } from "./utils";
 
 async function openFile(user: ReturnType<typeof userEvent.setup>, entry: string) {
@@ -38,6 +39,38 @@ describe("A2 bundles as files (desktop)", () => {
     expect(exportSpy.mock.calls[0]![0].selection.packs).toBe("none");
     expect(statusBar().textContent).toContain("Exported 1 character to Seraphine Vale.borealis.");
     expect(api.bundles.exported[0]!.path).toBe("/home/me/Documents/Seraphine Vale.borealis");
+  });
+
+  it("#87: sheet layouts go into a bundle file only when ticked, with the older-app warning", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ aiChunkDelayMs: 2, rng: () => 0.5, sheetLayouts: true });
+    const exportSpy = vi.spyOn(api, "bundleExport");
+    renderApp("/characters", { api });
+    await openFile(user, "Export to bundle...");
+    const dlg = await screen.findByRole("dialog", { name: "Export to bundle" });
+    const box = within(dlg).getByRole("checkbox", { name: LAYOUTS_LABEL }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(dlg.textContent).toContain(LAYOUTS_HELP);
+    await user.click(await within(dlg).findByRole("checkbox", { name: "Seraphine Vale" }));
+    await user.click(within(dlg).getByRole("button", { name: "Export..." }));
+    await waitFor(() => expect(exportSpy).toHaveBeenCalledTimes(1));
+    expect(exportSpy.mock.calls[0]![0].layouts).toBeUndefined();
+
+    await openFile(user, "Export to bundle...");
+    const again = await screen.findByRole("dialog", { name: "Export to bundle" });
+    await user.click(await within(again).findByRole("checkbox", { name: "Seraphine Vale" }));
+    await user.click(within(again).getByRole("checkbox", { name: LAYOUTS_LABEL }));
+    await user.click(within(again).getByRole("button", { name: "Export..." }));
+    await waitFor(() => expect(exportSpy).toHaveBeenCalledTimes(2));
+    expect(exportSpy.mock.calls[1]![0].layouts).toBe(true);
+  });
+
+  it("#87: without sheet layouts the export offers no layouts option", async () => {
+    const user = userEvent.setup();
+    renderApp("/characters");
+    await openFile(user, "Export to bundle...");
+    const dlg = await screen.findByRole("dialog", { name: "Export to bundle" });
+    expect(within(dlg).queryByRole("checkbox", { name: LAYOUTS_LABEL })).toBeNull();
   });
 
   it("a cancelled save dialog keeps the export dialog open and writes nothing", async () => {

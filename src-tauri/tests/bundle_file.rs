@@ -35,6 +35,11 @@ struct Dev {
 }
 
 fn dev(name: &str) -> Dev {
+    dev_with(name, false)
+}
+
+/// A device; `sheet_layouts` is the #87 switch.
+fn dev_with(name: &str, sheet_layouts: bool) -> Dev {
     let data = tempfile::tempdir().unwrap();
     let paths = AppPaths {
         content_root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../content"),
@@ -46,7 +51,7 @@ fn dev(name: &str) -> Dev {
         bind_ip: Some(IpAddr::V4(Ipv4Addr::LOCALHOST)),
         device_name: name.into(),
         discovery: false,
-        sheet_layouts: false,
+        sheet_layouts,
     };
     let sync = DeviceSync::new(
         Arc::clone(&state) as Arc<dyn StateRef>,
@@ -589,4 +594,52 @@ fn the_dtos_match_the_ts_contract() {
         let errs = contract.def(name, &value);
         assert!(errs.is_empty(), "{name}: {errs:?}\n{value:#}");
     }
+}
+
+fn layout_items(built: &borealis_lib::device_sync::OutgoingBundle) -> usize {
+    built
+        .manifest
+        .items
+        .iter()
+        .filter(|i| i.kind == borealis_bundle::ItemKind::Layout)
+        .count()
+}
+
+/// #87: a bundle file has no handshake, and an app from before #87 refuses a whole bundle that holds
+/// a layout item. So a file carries the user's layouts only when asked, and only from an app with
+/// sheet layouts; the file then opens in an app that has them.
+#[test]
+fn bundle_files_carry_sheet_layouts_only_on_request() {
+    let (a, b) = (dev_with("Mac", true), dev_with("Phone", true));
+    put_character(&a, "Mira", Duration::from_secs(60));
+    let base = borealis_sheet::sheet_layout::builtin_layouts()
+        .into_iter()
+        .next()
+        .expect("a built-in layout");
+    a.state.save_layout(&base, true).expect("save layout");
+
+    let plain = a.sync.build_bundle_file(&selection()).unwrap();
+    assert_eq!(layout_items(&plain), 0, "no layouts unless asked");
+    let declined = a.sync.build_bundle_file_with(&selection(), false).unwrap();
+    assert_eq!(layout_items(&declined), 0);
+    let asked = a.sync.build_bundle_file_with(&selection(), true).unwrap();
+    assert_eq!(layout_items(&asked), 1, "the user's layout when asked");
+
+    let files = tempfile::tempdir().unwrap();
+    let dest = files.path().join("Mira.borealis");
+    DeviceSync::save_bundle(&asked, &dest).unwrap();
+    let preview = open(&b, &dest);
+    b.sync.accept_bundle(&preview.bundle_id).unwrap();
+    let dir = borealis_lib::sheet_layout_store::layouts_dir(&b.state.paths.data);
+    assert_eq!(borealis_lib::sheet_layout_store::list(&dir).len(), 1);
+
+    let off = dev_with("Old", false);
+    put_character(&off, "Mira", Duration::from_secs(60));
+    off.state.save_layout(&base, true).expect("save layout");
+    let without = off.sync.build_bundle_file_with(&selection(), true).unwrap();
+    assert_eq!(
+        layout_items(&without),
+        0,
+        "an app without sheet layouts never sends them"
+    );
 }

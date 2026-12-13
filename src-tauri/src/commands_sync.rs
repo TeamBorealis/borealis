@@ -114,9 +114,10 @@ pub fn bundle_export(
     app: AppHandle,
     sync: S<'_>,
     selection: LinkSelection,
+    layouts: Option<bool>,
 ) -> ApiResult<BundleExport> {
     use tauri_plugin_dialog::DialogExt;
-    let built = sync.build_bundle_file(&selection)?;
+    let built = sync.build_bundle_file_with(&selection, layouts.unwrap_or(false))?;
     let name = crate::device_sync::suggested_file_name(&built);
     let picked = app
         .dialog()
@@ -139,8 +140,12 @@ pub fn bundle_export(
 /// Phones have no save dialog: sharing is the export (`bundle_share`).
 #[cfg(not(desktop))]
 #[tauri::command(async)]
-pub fn bundle_export(_sync: S<'_>, selection: LinkSelection) -> ApiResult<BundleExport> {
-    drop(selection);
+pub fn bundle_export(
+    _sync: S<'_>,
+    selection: LinkSelection,
+    layouts: Option<bool>,
+) -> ApiResult<BundleExport> {
+    drop((selection, layouts));
     Err(ApiError::invalid("Use Share as a file on this device."))
 }
 
@@ -154,10 +159,11 @@ pub fn bundle_share(
     app: AppHandle,
     sync: S<'_>,
     selection: LinkSelection,
+    layouts: Option<bool>,
 ) -> ApiResult<BundleShare> {
     use base64::engine::general_purpose::STANDARD;
     use base64::Engine as _;
-    let built = sync.build_bundle_file(&selection)?;
+    let built = sync.build_bundle_file_with(&selection, layouts.unwrap_or(false))?;
     let info = crate::device_sync::export_dto(&built, None);
     let path = built.file.path().to_string_lossy().into_owned();
     let shared = crate::native_share::share_file(

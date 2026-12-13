@@ -13,11 +13,13 @@ const PACK_OPTIONS: { value: LinkPackChoice; label: string }[] = [
 ];
 
 /** Send, step 1: tick characters, choose which packs travel. */
-export function PickView({ characters, chosen, onChosen, packs, onPacks, unsavedName, intro }: {
+export function PickView({ characters, chosen, onChosen, packs, onPacks, unsavedName, intro, layouts }: {
   characters: CharacterSummary[] | null; chosen: ReadonlySet<string>; onChosen: (next: Set<string>) => void;
   packs: LinkPackChoice; onPacks: (p: LinkPackChoice) => void; unsavedName: string | null;
   /** The sentence above the list (Send explains the other device's preview; export explains the file). */
   intro?: string;
+  /** #87, files only: put the user's sheet layouts in the file too (off by default). */
+  layouts?: { on: boolean; onChange: (on: boolean) => void };
 }) {
   const packsId = useId();
   const list = characters ?? [];
@@ -50,9 +52,20 @@ export function PickView({ characters, chosen, onChosen, packs, onPacks, unsaved
       <FieldLabel htmlFor={packsId}>CONTENT PACKS</FieldLabel>
       <ComboBox id={packsId} value={packs} onChange={(v) => onPacks(v as LinkPackChoice)} options={PACK_OPTIONS} />
       <Help>Homebrew and imported packs travel only between your own devices.</Help>
+      {layouts && <>
+        <label className="xfer-pick-row xfer-layouts">
+          <CheckBox checked={layouts.on} onChange={(e) => layouts.onChange(e.target.checked)} aria-label={LAYOUTS_LABEL} />
+          <span className="xfer-pick-name">{LAYOUTS_LABEL}</span>
+        </label>
+        <Help>{LAYOUTS_HELP}</Help>
+      </>}
     </>
   );
 }
+
+export const LAYOUTS_LABEL = "Include my sheet layouts";
+/** A file has no handshake: an app from before sheet layouts refuses the whole file (#87). */
+export const LAYOUTS_HELP = "Borealis 1.5.2 and older cannot open a file with sheet layouts in it.";
 
 /** Phones: how to connect (scan is the primary path, spec 4). */
 export function MethodView({ role, onScan, onShow, onType }: { role: TransferRole; onScan: () => void; onShow: () => void; onType: () => void }) {

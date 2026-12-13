@@ -105,16 +105,32 @@ impl DeviceSync {
         }
     }
 
-    /// Build the bundle for `selection` (a temp file under `<data>/sync/outgoing`).
+    /// Build the bundle file for `selection` (a temp file under `<data>/sync/outgoing`), without
+    /// sheet layouts: see [`Self::build_bundle_file_with`].
     ///
     /// # Errors
     /// Invalid selection, `io_error`.
     pub fn build_bundle_file(&self, selection: &LinkSelection) -> ApiResult<OutgoingBundle> {
+        self.build_bundle_file_with(selection, false)
+    }
+
+    /// Build the bundle file for `selection`, with every user sheet layout only when the user asked
+    /// for them (`with_layouts`) and the app has sheet layouts (#87). A file has no handshake: an
+    /// app from before #87 (1.5.2 and older) refuses a whole bundle that holds a layout item, so a
+    /// file carries layouts only on request. Send to device asks the peer instead (ALPN).
+    ///
+    /// # Errors
+    /// Invalid selection, `io_error`.
+    pub fn build_bundle_file_with(
+        &self,
+        selection: &LinkSelection,
+        with_layouts: bool,
+    ) -> ApiResult<OutgoingBundle> {
         build_outgoing(
             self.state.state(),
             selection,
             &self.config.device_name,
-            self.config.sheet_layouts,
+            self.config.sheet_layouts && with_layouts,
         )
     }
 

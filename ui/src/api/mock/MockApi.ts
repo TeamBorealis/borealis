@@ -957,8 +957,8 @@ export class MockApi implements Api {
   private characterNames(selection: LinkSelection): string[] {
     return selection.characterIds.map((id) => this.chars.get(id)?.name ?? "Character");
   }
-  async bundleExport({ selection }: { selection: LinkSelection }) { await this.tick(); return this.bundles.export(selection, this.characterNames(selection)); }
-  async bundleShare({ selection }: { selection: LinkSelection }) { await this.tick(); return this.bundles.share(selection, this.characterNames(selection)); }
+  async bundleExport({ selection }: Parameters<Api["bundleExport"]>[0]) { await this.tick(); return this.bundles.export(selection, this.characterNames(selection)); }
+  async bundleShare({ selection }: Parameters<Api["bundleShare"]>[0]) { await this.tick(); return this.bundles.share(selection, this.characterNames(selection)); }
   async bundleOpen({ token }: { token: string }) { await this.tick(); return this.bundles.openFile(token); }
   async bundleAccept({ bundleId }: { bundleId: string }) { await this.tick(); return this.bundles.accept(bundleId); }
   async bundleDiscard({ bundleId }: { bundleId: string }) { await this.tick(); this.bundles.discard(bundleId); }
