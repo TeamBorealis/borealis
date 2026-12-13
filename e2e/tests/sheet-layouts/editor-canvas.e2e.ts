@@ -4,9 +4,9 @@ import { bootToHome, expectEqual } from '../../support/index.js';
 import { openCharacterTile } from '../../support/flows-b.js';
 
 // #87 layout editor canvas (§11, §20) on the web mock at desktop size, hidden switch `?sheetLayouts=1`. Brannoc is a 2014
-// character, so the editor opens the Borealis 2014 layout. The mock's compose preview and swap are the provisional
-// stand-ins (frames only; a swap exchanges the two rectangles exactly and keeps both arrangements), so assertions about an
-// arrangement switching run only when the preview is not provisional (the status bar then has no "Fit measurements" note).
+// character, so the editor opens the Borealis 2014 layout. The web mock's engine (ui/src/api/mock/sheet-engine-mock.ts)
+// draws frames only and estimates fit from comfortable sizes; a swap exchanges the two rectangles exactly. How the real
+// engine adapts arrangements is tested in Rust (src-tauri/src/sheet_compose_tests.rs).
 // The Borealis pages are packed edge to edge, so the move, resize and delete tests build their own page: a new page with a
 // Portrait (3 x 8) and a Companion (6 x 16) added from the palette at the first free spots, column 1 and column 4 of row 4.
 // Pointer drags are sent as PointerEvents from the page so they do not depend on the runner's mouse API.
@@ -79,7 +79,6 @@ async function pointerUp(ctx: Ctx): Promise<void> {
 }
 
 const ghostText = (ctx: Ctx, tone: string) => ctx.browser.evaluate((t: string) => document.querySelector(`.le-ghost[data-ghost="${t}"] .le-glb`)?.textContent ?? '', tone);
-const isProvisional = async (ctx: Ctx) => /Fit measurements arrive/.test(await ctx.browser.evaluate((_: null) => document.querySelector('.le-status')?.textContent ?? '', null));
 
 describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () => {
   test('adds a block from the palette with Enter and by dragging it onto a new page', async (ctx) => {
@@ -155,8 +154,8 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 6, 8 by 7 cells/)).toBeVisible();
     const toast = ctx.screen.getByTestId('le-toast');
     await expect(toast).toHaveText(/^Swapped Vitals \(.+\) and Combat stats \(.+\)\./);
-    // Only the real engine adapts arrangements (§11.2.4); the provisional stand-in keeps them, so skip this then.
-    if (!(await isProvisional(ctx))) await expect(toast).toHaveText(/→/);
+    // Each side says how it fits in its new place (the engine's badge text, §11.2.4).
+    await expect(toast).toHaveText(/^Swapped Vitals \(.*fits\) and Combat stats \(.*fits\)\./);
     await toast.getByRole('button', 'Undo').tap();
     await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6, 8 by 7 cells/)).toBeVisible();
   });
