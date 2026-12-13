@@ -6,6 +6,7 @@
 
 mod builtin;
 mod catalogue;
+mod catalogue_info;
 mod coverage;
 mod geometry;
 mod model;
@@ -21,6 +22,10 @@ pub use builtin::{
     CLASSIC_ID,
 };
 pub use catalogue::{block_kind, Arrangement, BlockFit, BlockGroup, BlockKind, Frame, CATALOGUE};
+pub use catalogue_info::{
+    catalogue_json, fit_id, group_id, layout_catalogue, ArrangementInfo, BlockKindInfo, GridInfo,
+    LayoutCatalogue,
+};
 pub use coverage::core_kinds_left_out;
 pub use geometry::{GridGeometry, RectPt, GUTTER_PT};
 pub use model::{

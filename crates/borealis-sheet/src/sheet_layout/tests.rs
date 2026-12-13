@@ -334,3 +334,35 @@ fn effective_values_fall_back_to_the_kind_defaults() {
     assert_eq!(odd.effective_arrangement(), Some("lines"));
     assert_eq!(odd.effective_frame(), Frame::Open);
 }
+
+#[test]
+fn the_catalogue_json_has_the_editor_shape_and_every_comfortable_size() {
+    let v: serde_json::Value = serde_json::from_str(&catalogue_json()).expect("json");
+    let kinds = v["kinds"].as_array().expect("kinds");
+    assert_eq!(kinds.len(), CATALOGUE.len());
+    for (k, j) in CATALOGUE.iter().zip(kinds) {
+        assert_eq!(j["id"], k.id);
+        assert_eq!(j["group"], group_id(k.group));
+        assert_eq!(j["fit"], fit_id(k.fit));
+        assert_eq!(j["frame"], k.frame.id());
+        assert_eq!(j["title"].as_str(), k.title);
+        let arr = j["arrangements"].as_array().expect("arrangements");
+        assert_eq!(arr.len(), k.arrangements.len(), "{}", k.id);
+        for (a, ja) in k.arrangements.iter().zip(arr) {
+            assert_eq!(ja["id"], a.id);
+            assert_eq!(ja["name"], a.name);
+            assert_eq!(ja["w"], a.w);
+            assert_eq!(ja["h"], a.h);
+            assert_eq!(ja["classic"], a.is_classic());
+        }
+    }
+    let g = &v["grid"];
+    assert_eq!(g["columns"], GRID_COLUMNS);
+    assert_eq!(g["rows"], GRID_ROWS);
+    assert_eq!(g["floor"], BLOCK_FLOOR);
+    assert_eq!(g["textFloor"], 5.5);
+    assert_eq!(g["textWarn"], 6.0);
+    assert_eq!(g["baseRange"], serde_json::json!([6.0, 10.0]));
+    assert_eq!(g["minRange"], serde_json::json!([5.5, 8.0]));
+    assert!(catalogue_json().ends_with("}\n"));
+}
