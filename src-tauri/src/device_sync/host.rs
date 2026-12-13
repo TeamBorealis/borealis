@@ -31,6 +31,21 @@ pub struct OutgoingBundle {
     pub manifest: Manifest,
     /// Character display names by key.
     pub labels: BTreeMap<String, String>,
+    /// What it was built from (to build it again without layouts for a peer that takes none).
+    pub selection: LinkSelection,
+    /// The device name in its meta.
+    pub device_name: String,
+}
+
+impl OutgoingBundle {
+    /// It carries user sheet layouts (#87).
+    #[must_use]
+    pub fn has_layouts(&self) -> bool {
+        self.manifest
+            .items
+            .iter()
+            .any(|i| i.kind == ItemKind::Layout)
+    }
 }
 
 fn character_label(path: &std::path::Path) -> Option<String> {
@@ -39,7 +54,8 @@ fn character_label(path: &std::path::Path) -> Option<String> {
     v.pointer("/meta/name")?.as_str().map(str::to_string)
 }
 
-/// Build the bundle for `selection` into `<data>/sync/outgoing`.
+/// Build the bundle for `selection` into `<data>/sync/outgoing`, with every user sheet layout when `with_layouts`
+/// (#87, S9: an app from before #87 refuses a bundle with layouts in it, an unknown item kind).
 ///
 /// # Errors
 /// `invalid_argument` for unknown or unsafe ids, `io_error`.
@@ -47,6 +63,7 @@ pub fn build_outgoing(
     state: &AppState,
     selection: &LinkSelection,
     device_name: &str,
+    with_layouts: bool,
 ) -> ApiResult<OutgoingBundle> {
     if let Some(bad) = selection.character_ids.iter().find(|id| !is_plain_key(id)) {
         return Err(ApiError::invalid(format!(
@@ -81,9 +98,7 @@ pub fn build_outgoing(
             LinkPackChoice::All => PackSelection::All,
             LinkPackChoice::None => PackSelection::None,
         },
-        // #87 (S9): every user sheet layout travels, but only while the hidden switch is on: an app
-        // from before #87 refuses a bundle with layouts in it (an unknown item kind).
-        layouts_dir: crate::sheet_features::sheet_layouts().then_some(layouts_dir.as_path()),
+        layouts_dir: with_layouts.then_some(layouts_dir.as_path()),
         bundled_index: PackIndex::new(),
         limits: Limits::default(),
     };
@@ -112,6 +127,8 @@ pub fn build_outgoing(
         file,
         manifest,
         labels,
+        selection: selection.clone(),
+        device_name: device_name.to_string(),
     })
 }
 

@@ -126,6 +126,7 @@ fn gate() -> Gate {
             bind_ip: Some(IpAddr::V4(Ipv4Addr::LOCALHOST)),
             device_name: "Mac".into(),
             discovery: false,
+            sheet_layouts: false,
         },
         move || Ok(Arc::clone(&store) as Arc<dyn SecureStore>),
     );

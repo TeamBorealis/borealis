@@ -56,6 +56,7 @@ pub fn install(handle: &AppHandle) {
         bind_ip: None,
         device_name: device_name(),
         discovery: cfg!(not(any(target_os = "android", target_os = "ios"))),
+        sheet_layouts: crate::sheet_features::sheet_layouts(),
     };
     let sync = DeviceSync::new(Arc::new(handle.clone()), events, config, || {
         borealis_link::store::PlatformStore::open()

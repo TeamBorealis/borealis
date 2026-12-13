@@ -46,6 +46,7 @@ fn dev(name: &str) -> Dev {
         bind_ip: Some(IpAddr::V4(Ipv4Addr::LOCALHOST)),
         device_name: name.into(),
         discovery: false,
+        sheet_layouts: false,
     };
     let sync = DeviceSync::new(
         Arc::clone(&state) as Arc<dyn StateRef>,

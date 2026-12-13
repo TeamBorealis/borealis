@@ -63,6 +63,7 @@ fn peer(data: &Path) -> (Arc<AppState>, Arc<DeviceSync>) {
         bind_ip: None,
         device_name: "Borealis LAN peer".into(),
         discovery: false,
+        sheet_layouts: false,
     };
     let sync = DeviceSync::new(
         Arc::clone(&state) as Arc<dyn StateRef>,

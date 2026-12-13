@@ -179,3 +179,56 @@ async fn idle_peers_time_out() {
     let _keep = server.await.unwrap();
     assert!(matches!(conn.recv().await, Err(LinkError::Timeout(_))));
 }
+
+/// A capability offered as an extra ALPN protocol ahead of the base one: both sides must offer it to get it, and a peer
+/// that offers only the base protocol still connects (the app's #87 sheet-layouts handshake).
+#[tokio::test]
+async fn an_extra_alpn_protocol_is_used_only_when_both_sides_offer_it() {
+    const EXTRA: &[u8] = b"borealis-link/1+test-capability";
+    let with = |extra: bool| TcpConfig {
+        handshake_timeout: Duration::from_secs(5),
+        protocols: if extra {
+            vec![EXTRA.to_vec(), borealis_link::transport::ALPN.to_vec()]
+        } else {
+            TcpConfig::default().protocols
+        },
+        ..TcpConfig::default()
+    };
+    for (server_extra, client_extra) in [(true, true), (true, false), (false, true), (false, false)]
+    {
+        let (server_id, client_id) = (
+            TlsIdentity::generate("s").unwrap(),
+            TlsIdentity::generate("c").unwrap(),
+        );
+        let server = TcpTransport::new(server_id.clone(), with(server_extra));
+        let client = TcpTransport::new(client_id.clone(), with(client_extra));
+        let mut listener = server
+            .listen(addr(), PeerPolicy::Pinned(client_id.fingerprint()))
+            .await
+            .unwrap();
+        let to = listener.local_addr();
+        let accepted = tokio::spawn(async move {
+            listener
+                .accept()
+                .await
+                .unwrap()
+                .alpn_protocol()
+                .map(<[u8]>::to_vec)
+        });
+        let conn = client
+            .connect(to, PeerPolicy::Pinned(server_id.fingerprint()))
+            .await
+            .unwrap();
+        let want: &[u8] = if server_extra && client_extra {
+            EXTRA
+        } else {
+            borealis_link::transport::ALPN
+        };
+        assert_eq!(
+            conn.alpn_protocol(),
+            Some(want),
+            "server {server_extra}, client {client_extra}"
+        );
+        assert_eq!(accepted.await.unwrap().as_deref(), Some(want));
+    }
+}

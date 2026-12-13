@@ -1,7 +1,7 @@
 //! B2/B3 through the app service: two app states on localhost play PC and phone. Covers the four
 //! directions (PC -> phone and phone -> PC by QR, phone -> phone by QR, PC -> PC by typed code),
-//! pairing memory (registry + key in the secure store), a wrong typed code, and an invalid
-//! character refused by the real character parser.
+//! pairing memory (registry + key in the secure store), a wrong typed code, an invalid
+//! character refused by the real character parser, and the #87 sheet-layouts capability handshake.
 #![cfg(feature = "device-link")]
 
 mod contract_support;
@@ -42,6 +42,15 @@ fn dev(name: &str) -> Dev {
 }
 
 fn dev_on(name: &str, bind_ip: IpAddr) -> Dev {
+    dev_with(name, bind_ip, true)
+}
+
+/// An app that takes no sheet layouts: one from before #87, or with the switch off (it offers only `borealis-link/1`).
+fn old_dev(name: &str) -> Dev {
+    dev_with(name, IpAddr::V4(Ipv4Addr::LOCALHOST), false)
+}
+
+fn dev_with(name: &str, bind_ip: IpAddr, sheet_layouts: bool) -> Dev {
     let data = tempfile::tempdir().unwrap();
     let paths = AppPaths {
         content_root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../content"),
@@ -54,6 +63,7 @@ fn dev_on(name: &str, bind_ip: IpAddr) -> Dev {
         bind_ip: Some(bind_ip),
         device_name: name.into(),
         discovery: false,
+        sheet_layouts,
     };
     let sync = DeviceSync::new(
         Arc::clone(&state) as Arc<dyn StateRef>,
@@ -432,4 +442,94 @@ async fn devices_lists_paired_peers_and_remove_forgets_them() {
         .unwrap()
         .devices
         .is_empty());
+}
+
+/// A user sheet layout on `d` (#87), saved as the editor saves one.
+fn put_layout(d: &Dev) -> String {
+    let base = borealis_sheet::sheet_layout::builtin_layouts()
+        .into_iter()
+        .next()
+        .expect("a built-in layout");
+    d.state
+        .save_layout(&base, true)
+        .expect("save layout")
+        .layout
+        .id
+}
+
+fn layout_files(d: &Dev) -> Vec<String> {
+    let dir = borealis_lib::sheet_layout_store::layouts_dir(&d.state.paths.data);
+    std::fs::read_dir(dir)
+        .map(|it| {
+            it.filter_map(|e| e.ok()?.file_name().into_string().ok())
+                .filter(|n| n.ends_with(".sheet-layout.json"))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// One transfer of the character and a layout from `sender` to `receiver`; the rows the receiver previewed.
+async fn send_with_layout(sender: &Dev, receiver: &Dev, sender_listens: bool) -> Vec<String> {
+    put_character(sender, "Mira");
+    put_layout(sender);
+    let dialer = if sender_listens { receiver } else { sender };
+    let shown = if sender_listens {
+        sender.sync.start_send(selection()).await.unwrap()
+    } else {
+        receiver.sync.start_receive().await.unwrap()
+    };
+    let qr = shown.qr_payload.clone().unwrap();
+    let sel = (!sender_listens).then(selection);
+    let dial = dialer.sync.connect(&qr, None, sel).await.unwrap();
+    let (rx_id, tx_id) = if sender_listens {
+        (dial.session_id.clone(), shown.session_id.clone())
+    } else {
+        (shown.session_id.clone(), dial.session_id.clone())
+    };
+    let preview = wait(receiver, &rx_id, LinkPhase::Preview).await;
+    receiver.sync.decide(&rx_id, true).unwrap();
+    wait(receiver, &rx_id, LinkPhase::Done).await;
+    wait(sender, &tx_id, LinkPhase::Done).await;
+    assert_eq!(received(receiver).meta.name, "Mira");
+    preview
+        .preview
+        .unwrap()
+        .items
+        .into_iter()
+        .map(|i| i.kind)
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sheet_layouts_travel_between_apps_that_take_them() {
+    for sender_listens in [true, false] {
+        let (sender, receiver) = (dev("PC"), dev("Phone"));
+        let kinds = send_with_layout(&sender, &receiver, sender_listens).await;
+        assert_eq!(
+            kinds,
+            ["character", "layout"],
+            "sender listens: {sender_listens}"
+        );
+        assert_eq!(layout_files(&receiver).len(), 1);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_app_without_sheet_layouts_is_sent_none() {
+    for sender_listens in [true, false] {
+        let (sender, receiver) = (dev("PC"), old_dev("Old phone"));
+        let kinds = send_with_layout(&sender, &receiver, sender_listens).await;
+        assert_eq!(kinds, ["character"], "sender listens: {sender_listens}");
+        assert!(layout_files(&receiver).is_empty());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_app_without_sheet_layouts_sends_none() {
+    for sender_listens in [true, false] {
+        let (sender, receiver) = (old_dev("Old PC"), dev("Phone"));
+        let kinds = send_with_layout(&sender, &receiver, sender_listens).await;
+        assert_eq!(kinds, ["character"], "sender listens: {sender_listens}");
+        assert!(layout_files(&receiver).is_empty());
+    }
 }

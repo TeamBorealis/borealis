@@ -22,7 +22,7 @@ use borealis_transfer::{
 use tokio::sync::oneshot;
 
 use super::host::{AppReceiver, OutgoingBundle};
-use super::{lock, DeviceSync, SessionCtl};
+use super::{lock, DeviceSync, SessionCtl, SHEET_LAYOUTS_ALPN};
 use crate::error::{ApiError, ApiResult};
 use crate::sync_dto::{LinkPhase, LinkPreview, LinkPreviewItem, LinkStatus, LinkSummary};
 
@@ -112,7 +112,40 @@ fn transport(sync: &DeviceSync) -> ApiResult<(TcpTransport, borealis_link::CertF
     let identity = load_or_create_device_identity(store.as_ref())
         .map_err(|e| ApiError::io("load this device's identity", e))?;
     let fp = identity.fingerprint();
-    Ok((TcpTransport::new(identity, TcpConfig::default()), fp))
+    Ok((
+        TcpTransport::new(identity, tcp_config(sync.config.sheet_layouts)),
+        fp,
+    ))
+}
+
+/// The link config: an app that takes sheet layouts offers [`SHEET_LAYOUTS_ALPN`] first (#87).
+fn tcp_config(sheet_layouts: bool) -> TcpConfig {
+    let base = TcpConfig::default();
+    if !sheet_layouts {
+        return base;
+    }
+    let protocols = std::iter::once(SHEET_LAYOUTS_ALPN.to_vec())
+        .chain(base.protocols.iter().cloned())
+        .collect();
+    TcpConfig { protocols, ..base }
+}
+
+/// #87: what to send this peer. Layouts go only to a peer that offered [`SHEET_LAYOUTS_ALPN`] in the handshake;
+/// for any other peer the bundle is built again without them.
+fn for_peer(
+    sync: &DeviceSync,
+    conn: &TcpConnection,
+    outgoing: OutgoingBundle,
+) -> ApiResult<OutgoingBundle> {
+    if !outgoing.has_layouts() || conn.alpn_protocol() == Some(SHEET_LAYOUTS_ALPN) {
+        return Ok(outgoing);
+    }
+    super::host::build_outgoing(
+        sync.state.state(),
+        &outgoing.selection,
+        &outgoing.device_name,
+        false,
+    )
 }
 
 fn bind_ip(sync: &DeviceSync) -> ApiResult<IpAddr> {
@@ -506,6 +539,13 @@ async fn transfer(
         platform: Platform::current(),
     };
     let limits = TransferLimits::default();
+    let outgoing = match outgoing.map(|o| for_peer(sync, &conn, o)).transpose() {
+        Ok(o) => o,
+        Err(e) => {
+            let _ = conn.close().await;
+            return fail(sync, ctl, "bundle", e.message);
+        }
+    };
     let result = match &outgoing {
         Some(out) => {
             let o = Outgoing {

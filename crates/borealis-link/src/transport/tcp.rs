@@ -1,5 +1,6 @@
 //! [`Transport`] over tokio TCP + rustls: TLS 1.3 only, mutual certificate authentication
-//! against a [`PeerPolicy`], ALPN `borealis-link/1`, length-prefixed frames.
+//! against a [`PeerPolicy`], ALPN `borealis-link/1` (plus any capability protocols in [`TcpConfig::protocols`]),
+//! length-prefixed frames.
 //!
 //! The listener accepts TCP connections in a background task and runs handshakes concurrently
 //! (bounded, with a timeout), so a slow or hostile peer cannot block others.
@@ -52,6 +53,10 @@ pub struct TcpConfig {
     pub max_pending_handshakes: usize,
     /// Concurrent handshakes from one source IP.
     pub max_handshakes_per_ip: usize,
+    /// ALPN protocols offered, most preferred first (default: [`ALPN`] alone). The connection uses the server's first
+    /// protocol the client also offers ([`TcpConnection::alpn_protocol`]); a capability is offered as an extra protocol
+    /// ahead of [`ALPN`], so a peer without it still connects on [`ALPN`].
+    pub protocols: Vec<Vec<u8>>,
 }
 
 impl Default for TcpConfig {
@@ -63,6 +68,7 @@ impl Default for TcpConfig {
             max_frame: DEFAULT_MAX_FRAME,
             max_pending_handshakes: 8,
             max_handshakes_per_ip: 4,
+            protocols: vec![ALPN.to_vec()],
         }
     }
 }
@@ -79,6 +85,10 @@ impl TcpTransport {
     pub fn new(identity: TlsIdentity, config: TcpConfig) -> Self {
         Self { identity, config }
     }
+
+    fn protocols(&self) -> Vec<&[u8]> {
+        self.config.protocols.iter().map(Vec::as_slice).collect()
+    }
 }
 
 /// An established, authenticated TCP + TLS connection.
@@ -87,6 +97,7 @@ pub struct TcpConnection {
     peer: PeerIdentity,
     max_frame: usize,
     idle_timeout: Duration,
+    protocol: Option<Vec<u8>>,
 }
 
 impl std::fmt::Debug for TcpConnection {
@@ -114,12 +125,20 @@ fn tls(e: impl std::fmt::Display) -> LinkError {
 
 impl TcpConnection {
     fn new(stream: TlsStream<TcpStream>, config: &TcpConfig) -> Result<Self, LinkError> {
+        let protocol = stream.get_ref().1.alpn_protocol().map(<[u8]>::to_vec);
         Ok(Self {
             peer: peer_of(&stream)?,
+            protocol,
             stream,
             max_frame: config.max_frame,
             idle_timeout: config.idle_timeout,
         })
+    }
+
+    /// The ALPN protocol both sides agreed on (see [`TcpConfig::protocols`]).
+    #[must_use]
+    pub fn alpn_protocol(&self) -> Option<&[u8]> {
+        self.protocol.as_deref()
     }
 
     /// The remote socket address.
@@ -190,7 +209,7 @@ impl Transport for TcpTransport {
         addr: SocketAddr,
         policy: PeerPolicy,
     ) -> Result<TcpConnection, LinkError> {
-        let (cfg, mismatch) = mutual_client_config(&self.identity, policy, &[ALPN])?;
+        let (cfg, mismatch) = mutual_client_config(&self.identity, policy, &self.protocols())?;
         let tcp = tokio::time::timeout(self.config.connect_timeout, TcpStream::connect(addr))
             .await
             .map_err(|_| LinkError::Timeout("connecting"))??;
@@ -212,7 +231,7 @@ impl Transport for TcpTransport {
         policy: PeerPolicy,
     ) -> Result<TcpLinkListener, LinkError> {
         let policy: SharedPolicy = Arc::new(RwLock::new(policy));
-        let cfg = mutual_server_config(&self.identity, Arc::clone(&policy), &[ALPN])?;
+        let cfg = mutual_server_config(&self.identity, Arc::clone(&policy), &self.protocols())?;
         let socket = TcpListener::bind(bind).await?;
         let local = socket.local_addr()?;
         let (tx, rx) = mpsc::channel(ACCEPT_QUEUE);
