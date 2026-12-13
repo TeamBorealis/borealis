@@ -68,7 +68,7 @@ export function LayoutDesignScreen({ look, characterName, onClose }: { look: She
         <h3 className="sl-phone-sec" id={`${designId}-art`}>Art amount</h3>
         {list?.classic
           ? <p className="sl-classic-art">{CLASSIC_ART_TEXT}</p>
-          : <ArtSlider value={look.art} inkUse={info?.inkUse ?? null} onChange={look.previewArt} onCommit={(v) => void look.commitArt(v)} label="Art amount" />}
+          : <ArtSlider value={look.art} inkUse={info?.inkUse ?? null} onChange={look.previewArt} onCommit={(v) => void look.commitArt(v)} label="Art amount" hideLabel />}
       </section>
       <div className="sl-phone-row">
         <span>Classic sheet (all characters)</span>

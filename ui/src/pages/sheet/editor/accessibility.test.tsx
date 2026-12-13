@@ -93,6 +93,24 @@ describe("#87 reduced motion and focus (§15)", () => {
   });
 });
 
+describe("#87 editor frame", () => {
+  it("gives the toolbar, error banner, page and status bar a row each, so the status bar keeps its row without an error", () => {
+    expect(editorCss).toContain("grid-template-rows: auto auto 1fr 26px");
+    [".le-bar", ".le-error", ".le-main", ".le-status"].forEach((sel, i) => expect(rule(sel)).toContain(`grid-row: ${i + 1};`));
+  });
+});
+
+describe("#87 phone Layout & design colours", () => {
+  const phone = css("../../../styles/phone/manage-sheet.css");
+  it("draws the Sheet page row and the layout cards in the phone colour roles (light, dark and high contrast)", () => {
+    for (const sel of ["html.phone .v4-sheet-row {", "html.phone .sl-phone-card {"]) {
+      const line = phone.split("\n").find((l) => l.startsWith(sel)) ?? "";
+      expect(line).toMatch(/background: var\(--ph-[\w-]+\)/);
+      expect(line).toContain("color: var(--ph-text)");
+    }
+  });
+});
+
 describe("#87 toasts and announcements", () => {
   it("toasts are not live regions (the live region speaks their text once)", () => {
     render(<EditorToasts toasts={[{ id: 1, text: "Removed Skills.", tone: "info", undo: vi.fn() }, { id: 2, text: "Failed.", tone: "error" }]} onDismiss={vi.fn()} />);

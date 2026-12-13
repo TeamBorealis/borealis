@@ -112,3 +112,13 @@ html.phone .v4-sheet-pane { margin: 0 var(--ph-gutter) 16px; padding: 8px; borde
 html.phone .v4-sheet-pane iframe { margin: 0; border-radius: var(--ph-r-md); background: var(--ph-surface); }
 html.phone .v4-sheet-empty { font: 400 var(--ph-t-sub)/1.45 var(--ph-font-ui); color: var(--ph-text-2); }
 html.phone .v4-sheet-empty.err { color: var(--ph-danger); }
+/* #87 Layout & design (§12): the Sheet page row and the full-screen screen take the phone colour roles, so every name reads
+   in the light, dark and high-contrast themes (the desktop pickers' greys are dark-theme colours). */
+html.phone .v4-sheet-row { min-height: var(--ph-hit); border-radius: var(--ph-r-md); background: var(--ph-fill); color: var(--ph-text); font: 600 var(--ph-t-sub)/1.25 var(--ph-font-ui); }
+html.phone .v4-sheet-row small { color: var(--ph-text-2); font: 400 var(--ph-t-foot)/1.3 var(--ph-font-ui); }
+html.phone .sl-phone .sl-phone-sec, html.phone .sl-phone .sl-phone-row, html.phone .sl-phone .sl-art-value, html.phone .sl-phone .sl-classic-art { color: var(--ph-text); }
+html.phone .sl-phone .sl-hint, html.phone .sl-phone .sl-art-ticks, html.phone .sl-phone .sl-pop-text small { color: var(--ph-text-2); }
+html.phone .sl-phone .sl-art input[type="range"] { accent-color: var(--ph-accent); }
+html.phone .sl-phone-card { border: 1px solid var(--ph-line); border-radius: var(--ph-r-md); background: var(--ph-surface); color: var(--ph-text); }
+html.phone .sl-phone-card[aria-checked="true"] { border-color: var(--ph-accent); background: var(--ph-accent-soft); }
+html.phone .sl-phone .sl-badge { background: var(--ph-gold); color: var(--ph-on-gold); }

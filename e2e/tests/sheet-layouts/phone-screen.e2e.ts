@@ -72,4 +72,37 @@ describe('#87 phone Layout & design screen (web mock)', { tags: ['sheet-layouts'
     await axe.check(ctx, 'phone Layout & design');
     axe.assertClean();
   });
+
+  test('the row and the screen read in the light and dark themes, and Art amount is said once', async (ctx) => {
+    await openScreen(ctx);
+    await expect(ctx.screen.getByRole('dialog', 'Layout & design').getByRole('slider', 'Art amount')).toBeVisible();
+    for (const theme of ['light', 'dark'] as const) {
+      const low = await ctx.browser.evaluate((t: string) => {
+        document.documentElement.setAttribute('data-theme', t);
+        const rgb = (c: string): number[] => (c.match(/[\d.]+/g) ?? []).map(Number);
+        const lum = ([r, g, b]: number[]) => [r!, g!, b!].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+        /** The colour behind an element: its backgrounds from the page up, alpha blended. */
+        const behind = (el: Element): number[] => {
+          const layers: number[][] = [];
+          for (let e: Element | null = el; e; e = e.parentElement) {
+            const c = rgb(getComputedStyle(e).backgroundColor);
+            const a = c.length > 3 ? c[3]! : 1;
+            if (a > 0) layers.push([c[0]!, c[1]!, c[2]!, a]);
+            if (a >= 1) break;
+          }
+          return layers.reverse().reduce((acc, [r, g, b, a]) => [acc[0]! * (1 - a!) + r! * a!, acc[1]! * (1 - a!) + g! * a!, acc[2]! * (1 - a!) + b! * a!], [255, 255, 255]);
+        };
+        const texts = [...document.querySelectorAll<HTMLElement>('.v4-sheet-row, .v4-sheet-row small, .sl-phone-sec, .sl-phone-card b, .sl-phone-card small, .sl-phone .sl-hint')];
+        return texts.filter((e) => e.offsetParent !== null && e.textContent?.trim()).map((e) => {
+          const [hi, lo] = [lum(rgb(getComputedStyle(e).color)), lum(behind(e))].sort((x, y) => y - x);
+          return { text: e.textContent!.trim().slice(0, 30), ratio: Math.round(((hi! + 0.05) / (lo! + 0.05)) * 10) / 10 };
+        }).filter((x) => x.ratio < 4.5);
+      }, theme);
+      if (low.length) throw new Error(`${theme} theme: text under 4.5:1 ${JSON.stringify(low)}`);
+    }
+    const shown = await ctx.browser.evaluate((_: null) => [...document.querySelectorAll<HTMLElement>('[role="dialog"] *')]
+      .filter((e) => e.children.length === 0 && e.textContent?.trim() === 'Art amount' && e.offsetWidth > 1).length, null);
+    if (shown !== 1) throw new Error(`"Art amount" is shown ${shown} times`);
+  });
 });

@@ -13,6 +13,8 @@ export interface ArtSliderProps {
   /** Add the PDF size to the hint (the editor only, U22). */
   showPdfKb?: boolean;
   label?: string;
+  /** A heading next to the slider already says what it is: keep the label for screen readers only. */
+  hideLabel?: boolean;
   id?: string;
 }
 
@@ -36,7 +38,7 @@ export function artValueText(value: number, inkUse: InkUse | null): string {
 }
 
 /** Art amount (§9.9): a smooth 0-100 slider with ticks Plain / Today's look / Rich and the ink-use line. */
-export function ArtSlider({ value, onChange, onCommit, inkUse, showPdfKb, label = "Art amount", id }: ArtSliderProps) {
+export function ArtSlider({ value, onChange, onCommit, inkUse, showPdfKb, label = "Art amount", hideLabel, id }: ArtSliderProps) {
   const auto = useId();
   const inputId = id ?? `${auto}-art`;
   const hintId = `${inputId}-ink`;
@@ -53,7 +55,7 @@ export function ArtSlider({ value, onChange, onCommit, inkUse, showPdfKb, label 
   const commit = (v: number) => onCommit?.(clampArt(v));
   return (
     <div className="sl-art">
-      <label className="sl-label" htmlFor={inputId}>{label}</label>
+      <label className={hideLabel ? "sr-only" : "sl-label"} htmlFor={inputId}>{label}</label>
       <div className="sl-art-row">
         <input
           id={inputId}

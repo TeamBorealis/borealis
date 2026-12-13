@@ -6,6 +6,12 @@
   position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto auto 1fr 26px;
   background: var(--le-win); color: var(--le-text); font: 12px/1.35 "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif; color-scheme: dark;
 }
+/* Each part has its own row: the error banner renders only on errors, and auto-placement would then move the status bar
+   into the 1fr row and the page into its 26 px row. */
+.le-bar { grid-row: 1; }
+.le-error { grid-row: 2; }
+.le-main { grid-row: 3; }
+.le-status { grid-row: 4; }
 .le-root button, .le-root select, .le-root input, .le-root textarea { font: inherit; color: inherit; }
 .le-root :focus-visible { outline: 2px solid var(--le-gold); outline-offset: 1px; }
 /* Text on the panels is --le-muted or lighter (at least 4.5:1); --le-dim is only for disabled controls. */

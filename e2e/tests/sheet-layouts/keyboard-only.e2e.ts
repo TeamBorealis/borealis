@@ -1,6 +1,6 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { bootToHome } from '../../support/index.js';
+import { bootToHome, expectEqual } from '../../support/index.js';
 import { openCharacterTile } from '../../support/flows-b.js';
 import { AxeReport } from '../../support/axe.js';
 
@@ -54,6 +54,13 @@ describe('#87 layout editor keyboard-only script (web mock)', { tags: ['sheet-la
     await press(ctx, 'Enter');
     await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6/)).toBeVisible();
     await axe.check(ctx, 'editor', '.le-root');
+    // The status bar keeps its own row at the bottom (it was squashed to 1 px when no error banner showed).
+    const bar = await ctx.browser.evaluate((_: null) => {
+      const r = document.querySelector('.le-status')!.getBoundingClientRect();
+      return { h: Math.round(r.height), gap: Math.round(window.innerHeight - r.bottom) };
+    }, null);
+    expectEqual('the status bar is 26 px high at the bottom', '26/0', `${bar.h}/${bar.gap}`);
+    await expect(ctx.browser.locator('.le-status')).toHaveText(/Prints \d+ pages?/);
 
     // Refuse, swap, undo.
     await tabTo(ctx, /^Vitals, column 5, row 6/);
