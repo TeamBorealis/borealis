@@ -89,6 +89,7 @@ const COMMANDS: &[&str] = &[
     "design_info",
     "compose_preview",
     "adapt_swap",
+    "nearest_neighbour",
     "search_compendium",
     "get_element",
     "compendium_facets",

@@ -1,10 +1,10 @@
-// Sheet layouts for the web mock (#87, spec §8, §10, §10.1, §11.2, §13): the built-in layouts the app ships
-// (crates/borealis-sheet/layouts), the user's layouts in memory, import checks, the Classic switch, and the same TEMPORARY
-// compose-preview and swap stand-ins as the backend until the engine's `compose_preview` / `adapt_swap` land.
-import type { ExportResult, SheetPaper, SheetSettings } from "../types/settings";
+// Sheet layouts for the web mock (#87, spec §8, §10, §10.1): the built-in layouts the app ships
+// (crates/borealis-sheet/layouts), the user's layouts in memory, import checks and the Classic switch. The editor's engine
+// seams (compose preview, swap, neighbour) are mocked in `sheet-engine-mock.ts`.
+import type { ExportResult, SheetSettings } from "../types/settings";
 import type {
-  BlockReport, ComposedPreview, DesignInfo, LayoutBlock, LayoutConflict, LayoutImportResult, LayoutList, LayoutProblemInfo,
-  LayoutSaved, LayoutSummary, SheetLayout, SwapOutcome, SwapSide, UnplacedBlockInfo,
+  LayoutBlock, LayoutConflict, LayoutImportResult, LayoutList, LayoutProblemInfo, LayoutSaved, LayoutSummary, SheetLayout,
+  UnplacedBlockInfo,
 } from "../types/sheetLayout";
 import { apiError } from "./errors";
 import { kindInfo, MOCK_BLOCK_KINDS } from "./sheet-catalogue";
@@ -30,14 +30,6 @@ export function builtinLayout(id: string, edition: "2014" | "2024" = "2024"): Sh
   const want = id === BOREALIS_ID ? `builtin:borealis-${edition}` : id;
   const l = BUILTINS.find((x) => x.id === want);
   return l ? clone(l) : null;
-}
-
-/** Letter / A4 grid (§5): left 42, top 40, right 570 / 553, bottom 736 / 794, 6 pt gutters. */
-export function cellRect(paper: SheetPaper, b: Pick<LayoutBlock, "x" | "y" | "w" | "h">) {
-  const [right, bottom] = paper === "a4" ? [553, 794] : [570, 736];
-  const col = (right - 42 + 6) / 12;
-  const row = (bottom - 40) / 58;
-  return { x: 42 + b.x * col, y: 40 + b.y * row, w: b.w * col - 6, h: b.h * row - 6 };
 }
 
 /** A block's arrangement: the stored one when its kind knows it, else the kind's default (the first). */
@@ -223,35 +215,4 @@ export function parseLayout(bytesBase64: string): { layout: SheetLayout; problem
     grid: o.grid ?? { columns: 12, rows: 58 }, text: o.text ?? { base: 7.4, min: 5.8 }, continuation: o.continuation ?? { columns: 2 },
   };
   return { layout, problems: [...problems, ...checkLayout(layout)] };
-}
-
-/* ---------- TEMPORARY engine stand-ins (same as the backend until compose_preview / adapt_swap land) ---------- */
-
-/** One empty page per designed page, one report per block with its rectangle and no fit data. */
-export function provisionalPreview(layout: SheetLayout, paper: SheetPaper, info: DesignInfo): ComposedPreview {
-  const blocks: BlockReport[] = layout.pages.flatMap((p, pi) => p.blocks.map((b) => ({
-    page: pi, blockId: b.id, rect: cellRect(paper, b), arrangement: b.arrangement ?? kindInfo(b.kind)?.arrangements[0]?.id ?? "",
-    fittedSize: b.fit?.base ?? layout.text.base, placed: 0, overflow: 0, continuesOn: null, printedWholeOn: null, warnings: [],
-  })));
-  return {
-    pages: layout.pages.map((_, i) => ({ html: "", kind: "designed", index: i, number: i + 1 })), blocks, notOnSheet: leavesOut(layout),
-    pageCount: layout.pages.length, design: { id: info.design.id, name: info.design.label, reason: info.reason }, inkUse: info.inkUse, provisional: true,
-  };
-}
-
-/** Exchange two blocks' rectangles exactly and keep their arrangements. */
-export function provisionalSwap(layout: SheetLayout, page: number, a: string, b: string): SwapOutcome {
-  const pg = layout.pages[page];
-  const ba = pg?.blocks.find((x) => x.id === a);
-  const bb = pg?.blocks.find((x) => x.id === b);
-  if (!pg || !ba || !bb || a === b) throw apiError("invalid_argument", "Choose two different blocks of the same page to swap.");
-  const rect = (x: LayoutBlock) => ({ x: x.x, y: x.y, w: x.w, h: x.h });
-  const next: SheetLayout = { ...clone(layout), pages: layout.pages.map((p, i) => (i !== page ? clone(p) : {
-    ...clone(p), blocks: p.blocks.map((x) => (x.id === a ? { ...clone(x), ...rect(bb) } : x.id === b ? { ...clone(x), ...rect(ba) } : clone(x))),
-  })) };
-  const side = (x: LayoutBlock): SwapSide => {
-    const arr = x.arrangement ?? kindInfo(x.kind)?.arrangements[0]?.id ?? "";
-    return { blockId: x.id, arrangement: arr, arrangementName: kindInfo(x.kind)?.arrangements.find((r) => r.id === arr)?.name ?? arr, changed: false, fits: null, fittedSize: null, overflow: 0 };
-  };
-  return { layout: next, a: side(ba), b: side(bb), provisional: true };
 }

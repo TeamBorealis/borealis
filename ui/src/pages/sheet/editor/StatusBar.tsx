@@ -15,7 +15,7 @@ export function statusParts(preview: ComposedPreview | null, notOnSheet: string[
     out.push({ text: `Prints ${n} ${n === 1 ? "page" : "pages"}`, tone: "ok" });
     const over = preview.blocks.filter((b) => b.overflow > 0 || b.printedWholeOn !== null);
     if (over.length) out.push({ text: `${over.length} ${over.length === 1 ? "block continues" : "blocks continue"} on another page`, tone: "warn" });
-    else if (!preview.provisional) out.push({ text: "Everything fits", tone: "ok" });
+    else out.push({ text: "Everything fits", tone: "ok" });
   }
   if (notOnSheet.length) out.push({ text: `Not on the sheet: ${notOnSheet.join(", ")}`, tone: "warn" });
   return out;
@@ -34,7 +34,6 @@ export function StatusBar({ preview, info, notOnSheet, classic }: StatusBarProps
   return (
     <footer className="le-status" aria-label="Layout status">
       {statusParts(preview, notOnSheet).map((x) => <span key={x.text} className={x.tone}>{x.text}</span>)}
-      {preview?.provisional && <span className="le-muted">Fit measurements arrive with the next engine update</span>}
       <span className="le-grow" />
       {design && <span>{design}</span>}
     </footer>

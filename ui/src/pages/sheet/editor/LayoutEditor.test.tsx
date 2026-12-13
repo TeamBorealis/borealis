@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { MockApi } from "../../../api/mock";
 import { renderApp, seededId } from "../../../test/utils";
 
-// #87 layout editor (§11, §15) against the mock Api with the hidden switch on. The mock's compose preview and swap are the
-// same provisional stand-ins as the backend: frames only, swaps exchange rectangles and keep arrangements.
+// #87 layout editor (§11, §15) against the mock Api with the hidden switch on. The mock engine (api/mock/sheet-engine-mock.ts)
+// measures no text: frames only, and a swap exchanges the rectangles and adapts by comfortable sizes.
 
 const EDITOR_LOAD_MS = 20_000;
 
@@ -43,11 +43,11 @@ describe("#87 layout editor: keyboard and announcements", () => {
     const { user } = await openEditor();
     act(() => block(/^Vitals,/).focus());
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-    await said("Swapped Vitals (one row) and Combat stats (row).");
+    await said("Swapped Vitals (fits) and Combat stats (fits).");
     expect(block(/^Vitals, column 5, row 13, 8 by 3 cells/)).toBeTruthy();
     expect(block(/^Combat stats, column 5, row 6, 8 by 7 cells/)).toBeTruthy();
     const toast = screen.getByTestId("le-toast");
-    expect(toast.textContent).toContain("Swapped Vitals (one row) and Combat stats (row).");
+    expect(toast.textContent).toContain("Swapped Vitals (fits) and Combat stats (fits).");
     await user.click(within(toast).getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(block(/^Vitals, column 5, row 6, 8 by 7 cells/)).toBeTruthy());
   });

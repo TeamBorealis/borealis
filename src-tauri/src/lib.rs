@@ -182,7 +182,7 @@ pub mod session;
 pub mod settings;
 pub mod settings_dto;
 pub mod sheet_api;
-pub mod sheet_compose_temp;
+pub mod sheet_compose;
 pub mod sheet_design_api;
 pub mod sheet_features;
 pub mod sheet_layout_api;
@@ -487,6 +487,7 @@ pub fn run() {
             commands_sheet_layout::design_info,
             commands_sheet_layout::compose_preview,
             commands_sheet_layout::adapt_swap,
+            commands_sheet_layout::nearest_neighbour,
             commands_gear::search_compendium,
             commands_gear::get_element,
             commands_gear::compendium_facets,

@@ -1,17 +1,18 @@
 //! #87 Tauri commands of sheet layouts and designs (thin: the rules live in `sheet_layout_api`,
-//! `sheet_design_api` and, until the engine lands, `sheet_compose_temp`). Registered always; the UI
-//! shows them only while `features.sheetLayouts` is on.
+//! `sheet_layout_state`, `sheet_design_api` and `sheet_compose`). Registered always; the UI shows
+//! them only while `features.sheetLayouts` is on.
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use borealis_sheet::design::DesignSummary;
 use borealis_sheet::sheet_layout::Layout;
+use borealis_sheet::{ComposedPreview, Direction, SwapOutcome};
 use tauri::State;
 
 use crate::dto::{CharacterSnapshot, ExportResult};
 use crate::error::{ApiError, ApiResult};
 use crate::settings::SheetPaperSetting;
-use crate::sheet_compose_temp::{swap_exact, ComposedPreview, SheetLookDto, SwapOutcome};
+use crate::sheet_compose::{neighbour_of, PreviewView, SheetLookDto, SwapPair};
 use crate::sheet_design_api::{DesignInfo, LookOverrides};
 use crate::sheet_layout_api::{
     catalogue, LayoutCatalogue, LayoutConflict, LayoutImportResult, LayoutList, LayoutSaved,
@@ -168,7 +169,7 @@ pub fn design_info(
     state.design_info(&character_id, LookOverrides { amount, ink, paper })
 }
 
-/// TEMPORARY body until the engine's `compose_preview` is on main (`sheet_compose_temp`).
+/// The editor's preview of a layout for a character (§11.1, §13).
 #[tauri::command(async)]
 pub fn compose_preview(
     state: S<'_>,
@@ -178,11 +179,40 @@ pub fn compose_preview(
     paper: SheetPaperSetting,
     ink: bool,
 ) -> ApiResult<ComposedPreview> {
-    state.compose_preview(&character_id, &layout, &look, paper, ink)
+    state.compose_preview(&character_id, &layout, &look, PreviewView { paper, ink })
 }
 
-/// TEMPORARY body until the engine's `adapt_swap` is on main (`sheet_compose_temp`).
+/// Swap two blocks of one designed page (§11.2): rectangles exchanged exactly, each block adapted.
 #[tauri::command(async)]
-pub fn adapt_swap(layout: Layout, page: usize, a: String, b: String) -> ApiResult<SwapOutcome> {
-    swap_exact(&layout, page, &a, &b)
+#[allow(clippy::too_many_arguments)]
+pub fn adapt_swap(
+    state: S<'_>,
+    character_id: String,
+    layout: Layout,
+    look: SheetLookDto,
+    paper: SheetPaperSetting,
+    ink: bool,
+    page: usize,
+    a: String,
+    b: String,
+) -> ApiResult<SwapOutcome> {
+    let pair = SwapPair { page, a: &a, b: &b };
+    state.adapt_swap(
+        &character_id,
+        &layout,
+        &look,
+        PreviewView { paper, ink },
+        pair,
+    )
+}
+
+/// The block Alt+arrow swaps with (§11.2.7); null when nothing lies that way.
+#[tauri::command]
+pub fn nearest_neighbour(
+    layout: Layout,
+    page: usize,
+    block: String,
+    direction: Direction,
+) -> Option<String> {
+    neighbour_of(&layout, page, &block, direction)
 }

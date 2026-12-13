@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
-  ComposedPreview, LayoutCatalogue, SheetLayout, SheetPaper, SwapOutcome, UnplacedBlockInfo,
+  ComposedPreview, LayoutCatalogue, SheetLayout, SheetPaper, SwapDirection, SwapOutcome, UnplacedBlockInfo,
 } from "../../../api/contract";
 import { useApi } from "../../../state/ApiContext";
 import { errorMessage } from "../../../state/useAsync";
@@ -43,7 +43,10 @@ export interface LayoutDoc {
   canRedo: boolean;
   markSaved(sourceId: string, layout: SheetLayout): void;
   setUnplaced(u: UnplacedBlockInfo[]): void;
+  /** Drop `a` on `b` (§11.2): the engine's swap for this character and look. */
   swap(page: number, a: string, b: string): Promise<SwapOutcome | null>;
+  /** The block Alt+arrow swaps with (§11.2.7), from the engine; null when none. */
+  neighbour(page: number, block: string, direction: SwapDirection): Promise<string | null>;
 }
 
 export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
@@ -125,7 +128,16 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   const swap = useCallback(async (page: number, a: string, b: string) => {
     if (!layout) return null;
     try {
-      return await api.adaptSwap({ layout, page, a, b });
+      return await api.adaptSwap({ characterId, layout, look: { design, artAmount }, paper, ink, page, a, b });
+    } catch (e) {
+      setError(errorMessage(e));
+      return null;
+    }
+  }, [api, characterId, layout, design, artAmount, paper, ink]);
+  const neighbour = useCallback(async (page: number, block: string, direction: SwapDirection) => {
+    if (!layout) return null;
+    try {
+      return await api.nearestNeighbour({ layout, page, block, direction });
     } catch (e) {
       setError(errorMessage(e));
       return null;
@@ -137,6 +149,6 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
     dirty: !!layout && layoutKey(layout) !== savedKey,
     load, adopt, commit, view, undo: doUndo, redo: doRedo,
     canUndo: !!history && canUndo(history), canRedo: !!history && canRedo(history),
-    markSaved, setUnplaced, swap,
+    markSaved, setUnplaced, swap, neighbour,
   };
 }

@@ -2,12 +2,14 @@
 //! `ui/src/api/types/sheetLayout.ts`.
 
 mod contract_support;
+use borealis_lib::dto::{AbilityMethodDto, NewCharacterRequest, OptionsPatch, Ruleset};
 use borealis_lib::settings::{SheetPaperSetting, SheetSettings};
-use borealis_lib::sheet_compose_temp::{geometry_reports, swap_exact};
+use borealis_lib::sheet_compose::{PreviewView, SheetLookDto, SwapPair};
 use borealis_lib::sheet_design_api::{design_info, LookOverrides};
 use borealis_lib::sheet_layout_api::{
     catalogue, layout_list, prepare_import, summary, DefaultChoice, LayoutImportResult, Library,
 };
+use borealis_lib::state::{AppPaths, AppState};
 use borealis_sheet::sheet_layout::builtin_layouts;
 use contract_support::Contract;
 use serde::Serialize;
@@ -87,14 +89,52 @@ fn designs_and_the_editor_seams_match_the_ui_types() {
         LookOverrides::default(),
     );
     check(&c, "DesignInfo", &info);
+}
+
+#[test]
+fn the_engines_preview_and_swap_match_the_ui_types() {
+    let c = Contract::load();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let app = AppState::new(AppPaths {
+        content_root: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../content"),
+        data: dir.path().join("data"),
+    })
+    .expect("app");
+    let request = NewCharacterRequest {
+        name: "Contract".into(),
+        ruleset: Ruleset::Dnd2014,
+        starting_level: 1,
+        gender: String::new(),
+        ability_method: AbilityMethodDto::Manual,
+        options: OptionsPatch::default(),
+        portrait: None,
+        group: None,
+    };
+    let id = app
+        .create_character(Ruleset::Dnd2014, &request)
+        .expect("create")
+        .id;
+    let look = SheetLookDto {
+        design: "auto".into(),
+        art_amount: 45,
+    };
+    let view = PreviewView {
+        paper: SheetPaperSetting::A4,
+        ink: false,
+    };
+    for l in builtin_layouts() {
+        let preview = app.compose_preview(&id, &l, &look, view).expect("preview");
+        check(&c, "ComposedPreview", &preview);
+    }
     let l = builtin_layouts()
         .into_iter()
-        .find(|l| l.id == "builtin:compact")
-        .expect("compact");
-    for r in geometry_reports(&l, SheetPaperSetting::A4) {
-        check(&c, "BlockReport", &r);
-    }
-    let p = &l.pages[0];
-    let swap = swap_exact(&l, 0, &p.blocks[0].id, &p.blocks[1].id).expect("swap");
+        .find(|l| l.id == "builtin:borealis-2014")
+        .expect("borealis");
+    let pair = SwapPair {
+        page: 0,
+        a: "p1-attacks",
+        b: "p1-skills",
+    };
+    let swap = app.adapt_swap(&id, &l, &look, view, pair).expect("swap");
     check(&c, "SwapOutcome", &swap);
 }

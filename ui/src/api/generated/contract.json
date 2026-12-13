@@ -14,8 +14,12 @@
    "args": {
     "a": false,
     "b": false,
+    "characterId": false,
+    "ink": false,
     "layout": false,
-    "page": false
+    "look": false,
+    "page": false,
+    "paper": false
    },
    "method": "adaptSwap",
    "response": {
@@ -1579,6 +1583,18 @@
    "response": {
     "k": "ref",
     "name": "CharacterSnapshot"
+   }
+  },
+  "nearest_neighbour": {
+   "args": {
+    "block": false,
+    "direction": false,
+    "layout": false,
+    "page": false
+   },
+   "method": "nearestNeighbour",
+   "response": {
+    "k": "prim"
    }
   },
   "open_app_folder": {
@@ -4496,6 +4512,12 @@
       "k": "prim"
      }
     },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "overflow": {
      "opt": false,
      "t": {
@@ -4503,6 +4525,12 @@
      }
     },
     "page": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "pageId": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -6031,27 +6059,8 @@
     "design": {
      "opt": false,
      "t": {
-      "k": "object",
-      "props": {
-       "id": {
-        "opt": false,
-        "t": {
-         "k": "prim"
-        }
-       },
-       "name": {
-        "opt": false,
-        "t": {
-         "k": "prim"
-        }
-       },
-       "reason": {
-        "opt": false,
-        "t": {
-         "k": "prim"
-        }
-       }
-      }
+      "k": "ref",
+      "name": "DesignReport"
      }
     },
     "inkUse": {
@@ -6084,12 +6093,6 @@
        "k": "ref",
        "name": "PreviewPage"
       }
-     }
-    },
-    "provisional": {
-     "opt": false,
-     "t": {
-      "k": "prim"
      }
     }
    }
@@ -6532,7 +6535,7 @@
      "t": {
       "k": "array",
       "t": {
-       "k": "any"
+       "k": "prim"
       }
      }
     },
@@ -6727,6 +6730,35 @@
      "t": {
       "k": "ref",
       "name": "InkUse"
+     }
+    },
+    "reason": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "DesignReport": {
+   "k": "object",
+   "props": {
+    "fellBack": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
      }
     },
     "reason": {
@@ -10240,7 +10272,7 @@
      "t": {
       "k": "array",
       "t": {
-       "k": "any"
+       "k": "prim"
       }
      }
     },
@@ -10500,7 +10532,7 @@
         "t": {
          "k": "array",
          "t": {
-          "k": "any"
+          "k": "prim"
          }
         }
        },
@@ -10521,7 +10553,7 @@
         "t": {
          "k": "array",
          "t": {
-          "k": "any"
+          "k": "prim"
          }
         }
        },
@@ -12966,16 +12998,40 @@
       "k": "prim"
      }
     },
-    "index": {
-     "opt": false,
-     "t": {
-      "k": "prim"
-     }
-    },
     "kind": {
      "opt": false,
      "t": {
-      "k": "prim"
+      "k": "union",
+      "variants": [
+       {
+        "k": "object",
+        "props": {
+         "index": {
+          "opt": false,
+          "t": {
+           "k": "prim"
+          }
+         },
+         "type": {
+          "opt": false,
+          "t": {
+           "k": "prim"
+          }
+         }
+        }
+       },
+       {
+        "k": "object",
+        "props": {
+         "type": {
+          "opt": false,
+          "t": {
+           "k": "prim"
+          }
+         }
+        }
+       }
+      ]
      }
     },
     "number": {
@@ -13329,7 +13385,7 @@
       "t": {
        "k": "array",
        "t": {
-        "k": "any"
+        "k": "prim"
        }
       }
      }
@@ -15117,42 +15173,16 @@
     }
    }
   },
-  "SwapOutcome": {
+  "SwapBlock": {
    "k": "object",
    "props": {
-    "a": {
-     "opt": false,
-     "t": {
-      "k": "ref",
-      "name": "SwapSide"
-     }
-    },
-    "b": {
-     "opt": false,
-     "t": {
-      "k": "ref",
-      "name": "SwapSide"
-     }
-    },
-    "layout": {
-     "opt": false,
-     "t": {
-      "k": "ref",
-      "name": "SheetLayout"
-     }
-    },
-    "provisional": {
+    "arrangement": {
      "opt": false,
      "t": {
       "k": "prim"
      }
-    }
-   }
-  },
-  "SwapSide": {
-   "k": "object",
-   "props": {
-    "arrangement": {
+    },
+    "arrangementChanged": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -15164,19 +15194,34 @@
       "k": "prim"
      }
     },
+    "badge": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "blockId": {
      "opt": false,
      "t": {
       "k": "prim"
      }
     },
-    "changed": {
+    "cells": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "continuesOn": {
      "opt": false,
      "t": {
       "k": "prim"
      }
     },
-    "fits": {
+    "detail": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -15188,7 +15233,47 @@
       "k": "prim"
      }
     },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "overflow": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "printedWholeOn": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "SwapOutcome": {
+   "k": "object",
+   "props": {
+    "blocks": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "SwapBlock"
+      }
+     }
+    },
+    "layout": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "SheetLayout"
+     }
+    },
+    "toast": {
      "opt": false,
      "t": {
       "k": "prim"

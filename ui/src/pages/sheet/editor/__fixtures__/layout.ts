@@ -1,5 +1,5 @@
 /** Small catalogue and layout for the editor's unit tests. */
-import type { BlockKindInfo, LayoutBlock, LayoutCatalogue, SheetLayout, SwapOutcome, SwapSide } from "../../../../api/contract";
+import type { BlockKindInfo, LayoutBlock, LayoutCatalogue, SheetLayout, SwapBlock, SwapOutcome } from "../../../../api/contract";
 
 const kind = (id: string, name: string, extra: Partial<BlockKindInfo> = {}): BlockKindInfo => ({
   id, name, group: "core", fit: "flow", repeat: false, core: false, frame: "open", title: name,
@@ -34,10 +34,15 @@ export function makeLayout(blocks: LayoutBlock[] = [
   };
 }
 
-export const side = (blockId: string, extra: Partial<SwapSide> = {}): SwapSide => ({
-  blockId, arrangement: "list", arrangementName: "List", changed: false, fits: null, fittedSize: null, overflow: 0, ...extra,
-});
+export const side = (blockId: string, extra: Partial<SwapBlock> = {}): SwapBlock => {
+  const b: SwapBlock = {
+    blockId, name: blockId, cells: [0, 0, 2, 2], arrangement: "list", arrangementName: "List", arrangementChanged: false, fittedSize: 7.5,
+    overflow: 0, continuesOn: null, printedWholeOn: null, detail: "fits", badge: "", ...extra,
+  };
+  return { ...b, badge: extra.badge ?? `${b.name}: ${b.detail}` };
+};
 
-export function swapOutcome(layout: SheetLayout, a: string, b: string, sa: Partial<SwapSide> = {}, sb: Partial<SwapSide> = {}): SwapOutcome {
-  return { layout, a: side(a, sa), b: side(b, sb), provisional: false };
+export function swapOutcome(layout: SheetLayout, a: string, b: string, sa: Partial<SwapBlock> = {}, sb: Partial<SwapBlock> = {}): SwapOutcome {
+  const blocks: [SwapBlock, SwapBlock] = [side(a, sa), side(b, sb)];
+  return { layout, blocks, toast: `Swapped ${blocks[0].name} (${blocks[0].detail}) and ${blocks[1].name} (${blocks[1].detail}).` };
 }

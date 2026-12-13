@@ -4,7 +4,7 @@ import { CAT, blk, makeLayout } from "./__fixtures__/layout";
 import { betterArrangement, clamp, fitLine, fitValues, kindOptions, optionValue, readout, smallTextWarning } from "./inspectorState";
 
 const report = (extra: Partial<BlockReport> = {}): BlockReport => ({
-  page: 0, blockId: "b", rect: { x: 0, y: 0, w: 10, h: 10 }, arrangement: "list", fittedSize: 7.5, placed: 10, overflow: 0,
+  page: 1, pageId: "p1", blockId: "b", name: "Skills", rect: { x: 0, y: 0, w: 10, h: 10 }, arrangement: "list", fittedSize: 7.5, placed: 10, overflow: 0,
   continuesOn: null, printedWholeOn: null, warnings: [], ...extra,
 });
 
@@ -26,13 +26,13 @@ describe("inspector values", () => {
     expect(readout(blk("b", "skills", 0, 0, 3, 18), CAT)).toBe("Column 1, row 1 · 3 × 18 cells · comfortable 3 × 18");
   });
 
-  test("fit line: nothing while provisional; fits, shrunk, continues, printed whole", () => {
+  test("fit line: nothing before the first preview; fits, shrunk, continues, printed whole", () => {
     const fit = { shrink: true, base: 7.5, min: 6 };
-    expect(fitLine(report(), fit, true)).toBeNull();
-    expect(fitLine(report(), fit, false)).toEqual({ text: "Fits at 7.5 pt.", tone: "ok" });
-    expect(fitLine(report({ fittedSize: 6.4 }), fit, false)).toEqual({ text: "Fits. Text shrunk to 6.4 pt.", tone: "ok" });
-    expect(fitLine(report({ overflow: 3, continuesOn: 4, fittedSize: 6 }), fit, false)?.text).toBe("3 entries continue on page 4. Text is at 6.0 pt. Make the block bigger or lower the smallest size.");
-    expect(fitLine(report({ printedWholeOn: 5 }), fit, false)?.tone).toBe("bad");
+    expect(fitLine(undefined, fit)).toBeNull();
+    expect(fitLine(report(), fit)).toEqual({ text: "Fits at 7.5 pt.", tone: "ok" });
+    expect(fitLine(report({ fittedSize: 6.4 }), fit)).toEqual({ text: "Fits. Text shrunk to 6.4 pt.", tone: "ok" });
+    expect(fitLine(report({ overflow: 3, continuesOn: 4, fittedSize: 6 }), fit)?.text).toBe("3 entries continue on page 4. Text is at 6.0 pt. Make the block bigger or lower the smallest size.");
+    expect(fitLine(report({ printedWholeOn: 5 }), fit)?.tone).toBe("bad");
   });
 
   test("a better arrangement is offered only when the block is below comfortable size", () => {

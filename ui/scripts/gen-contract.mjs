@@ -37,7 +37,9 @@ export function generate() {
     }
     if (checker.isArrayType(type) || checker.isTupleType(type)) {
       const args = checker.getTypeArguments(type);
-      const el = args.length === 1 ? shape(args[0], seen) : { k: "any" };
+      // A tuple of one repeated type ([SwapBlock, SwapBlock]) checks like an array of it.
+      const same = args.length > 0 && args.every((t) => t === args[0]);
+      const el = same ? shape(args[0], seen) : { k: "any" };
       return { k: "array", t: el };
     }
     const idx = type.getStringIndexType?.();

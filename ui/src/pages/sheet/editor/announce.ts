@@ -2,7 +2,7 @@
  * Every text the layout editor shows in toasts and speaks in its live region (spec §11.2, §11.3, §15). Spoken texts say
  * "and" for "&", "point" for "pt" and drop the arrows, so a screen reader reads them naturally.
  */
-import type { DesignInfo, SwapOutcome, SwapSide } from "../../../api/contract";
+import type { DesignInfo, SwapOutcome } from "../../../api/contract";
 import type { CellRect } from "./geometry";
 
 /** A visible text made speakable. */
@@ -53,38 +53,24 @@ export function noNeighbourText(): string {
   return "No block in that direction.";
 }
 
-/**
- * The note on one side of a swap: "→ name, hit, damage, fits" / "→ 3 columns, text 7.2 pt" / "+22 continue on an extra page".
- * Without measurements (the provisional engine) it names the arrangement the block keeps.
- */
-export function swapNote(side: SwapSide, baseSize?: number): string {
-  const parts: string[] = [];
-  if (side.changed) parts.push(`→ ${side.arrangementName.toLowerCase()}`);
-  else if (side.fits === null) parts.push(side.arrangementName.toLowerCase());
-  if (side.overflow > 0) parts.push(`+${side.overflow} continue on an extra page`);
-  else if (side.fittedSize !== null && baseSize !== undefined && side.fittedSize < baseSize - 1e-6) parts.push(`text ${side.fittedSize.toFixed(1)} pt`);
-  else if (side.fits === true) parts.push("fits");
-  else if (side.fits === false) parts.push("too small, printed in full on an extra page");
-  return parts.join(", ");
+/** The ghost label of the dragged block A: "⇄ Weapons & damage cantrips: → name, hit, damage, fits" (the engine's badge). */
+export function swapGhostA(o: SwapOutcome): string {
+  return `⇄ ${o.blocks[0].badge}`;
 }
 
-/** The ghost label of the dragged block A: "⇄ Weapons & damage cantrips: → name, hit, damage, fits". */
-export function swapGhostA(name: string, side: SwapSide, base?: number): string {
-  return `⇄ ${name}: ${swapNote(side, base)}`;
-}
-
-export function swapGhostB(name: string, side: SwapSide, base?: number): string {
-  return `${name}: ${swapNote(side, base)}`;
+/** The ghost label of block B: "Skills: → 3 columns, text 7.2 pt". */
+export function swapGhostB(o: SwapOutcome): string {
+  return o.blocks[1].badge;
 }
 
 /** The toast after a swap: "Swapped Weapons & damage cantrips (→ name, hit, damage, fits) and Skills (→ 3 columns, text 7.2 pt)." */
-export function swappedToast(aName: string, bName: string, o: SwapOutcome, baseA?: number, baseB?: number): string {
-  return `Swapped ${aName} (${swapNote(o.a, baseA)}) and ${bName} (${swapNote(o.b, baseB)}).`;
+export function swappedToast(o: SwapOutcome): string {
+  return o.toast;
 }
 
 /** The spoken form: "Swapped Weapons and damage cantrips (name, hit, damage, fits) and Skills (3 columns, text 7.2 point)." */
-export function swappedText(aName: string, bName: string, o: SwapOutcome, baseA?: number, baseB?: number): string {
-  return spoken(swappedToast(aName, bName, o, baseA, baseB));
+export function swappedText(o: SwapOutcome): string {
+  return spoken(o.toast);
 }
 
 /** "Features and traits removed. Ctrl+Z to undo." */

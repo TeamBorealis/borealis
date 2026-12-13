@@ -42,9 +42,9 @@ export function readout(b: LayoutBlock, cat: LayoutCatalogue | null): string {
   return `${base} · comfortable ${c.w} × ${c.h}${small ? " (smaller: text shrinks, then continues)" : ""}`;
 }
 
-/** The fit line from the engine's report; null while the engine gives no measurements. */
-export function fitLine(r: BlockReport | undefined, fit: FitValues, provisional: boolean): { text: string; tone: "ok" | "warn" | "bad" } | null {
-  if (!r || provisional) return null;
+/** The fit line from the engine's report; null before the first preview. */
+export function fitLine(r: BlockReport | undefined, fit: FitValues): { text: string; tone: "ok" | "warn" | "bad" } | null {
+  if (!r) return null;
   if (r.printedWholeOn !== null) return { text: `Too small even at ${fit.min.toFixed(1)} pt, so it prints in full on page ${r.printedWholeOn}. Make it bigger or try another arrangement.`, tone: "bad" };
   if (r.overflow > 0) {
     const n = r.overflow;

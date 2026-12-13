@@ -18,17 +18,16 @@ export interface BlockInspectorProps {
   block: LayoutBlock;
   cat: LayoutCatalogue | null;
   report: BlockReport | undefined;
-  provisional: boolean;
   headingRef: RefObject<HTMLHeadingElement>;
   onChange(patch: Partial<LayoutBlock>, message?: string): void;
   onRemove(): void;
 }
 
 /** The inspector for the selected block (§11.1). */
-export function BlockInspector({ layout, block: b, cat, report, provisional, headingRef, onChange, onRemove }: BlockInspectorProps) {
+export function BlockInspector({ layout, block: b, cat, report, headingRef, onChange, onRemove }: BlockInspectorProps) {
   const kind = kindOf(cat, b.kind);
   const fit = fitValues(layout, b, cat);
-  const line = fitLine(report, fit, provisional);
+  const line = fitLine(report, fit);
   const better = betterArrangement(layout, b, cat);
   const warn = smallTextWarning(fit.min, cat);
   const title = titleOf(cat, b);

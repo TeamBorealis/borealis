@@ -244,24 +244,39 @@ export interface RectPt {
   h: number;
 }
 
+/** What a printed page is (`{"type":"designed","index":0}`). */
+export type PageKind =
+  /** Designed page `index` of the pages that printed (pages a print rule skipped are not counted). */
+  | { type: "designed"; index: number }
+  /** A continuation page after designed page `index`. */
+  | { type: "continuation"; index: number }
+  /** A page of generated cards (after the layout's pages). */
+  | { type: "cards" };
+
+/** One page of the preview: a complete HTML document holding only this page. */
 export interface PreviewPage {
   html: string;
-  kind: "designed" | "continuation";
-  /** Designed: the layout page index; continuation: the designed page it follows. */
-  index: number;
+  kind: PageKind;
   /** Printed page number (1-based). */
   number: number;
 }
 
+/** What became of one placed block (§11.2, build contract). */
 export interface BlockReport {
-  /** Printed page index (0-based). */
+  /** Printed page number (1-based) of the block's designed page. */
   page: number;
+  /** Id of the designed page (`LayoutPage.id`). */
+  pageId: string;
   blockId: string;
+  /** The block's name as the editor shows it: its title, else its kind's name. */
+  name: string;
   rect: RectPt;
   arrangement: string;
   /** Body text size used (pt). */
   fittedSize: number;
+  /** Content entries (rows, features, sections) printed in the block. */
   placed: number;
+  /** Entries that went on in a later block or on a continuation page. */
   overflow: number;
   /** Printed page number where the rest continues. */
   continuesOn: number | null;
@@ -270,37 +285,60 @@ export interface BlockReport {
   warnings: string[];
 }
 
-export interface ComposedPreview {
-  pages: PreviewPage[];
-  blocks: BlockReport[];
-  /** Kind names of core content on no page. */
-  notOnSheet: string[];
-  pageCount: number;
-  design: { id: string; name: string; reason: string };
-  inkUse: InkUse;
-  /** True while the engine's compose_preview is not on main (frames and titles only, no fit data). */
-  provisional: boolean;
+/** Which design a composed sheet drew and why (§9.2). */
+export interface DesignReport {
+  id: string;
+  name: string;
+  reason: string;
+  /** The chosen design is missing on this device and Auto was used. */
+  fellBack: boolean;
 }
 
-export interface SwapSide {
+export interface ComposedPreview {
+  /** Every page, cards included, each as its own document. */
+  pages: PreviewPage[];
+  blocks: BlockReport[];
+  /** Names of core kinds with content for this character that no block shows (§11.3). */
+  notOnSheet: string[];
+  pageCount: number;
+  design: DesignReport;
+  /** The art's print cost (no art in a Classic-style layout). */
+  inkUse: InkUse;
+}
+
+/** What became of one of the two swapped blocks. */
+export interface SwapBlock {
   blockId: string;
+  /** "Weapons & damage cantrips". */
+  name: string;
+  /** Its new rectangle in cells: x, y, w, h. */
+  cells: [number, number, number, number];
+  /** The arrangement it takes there. */
   arrangement: string;
   arrangementName: string;
-  /** The arrangement changed to fit the new rectangle. */
-  changed: boolean;
-  /** Everything fits (null = not measured). */
-  fits: boolean | null;
-  fittedSize: number | null;
+  arrangementChanged: boolean;
+  /** Text size it prints at there (pt). */
+  fittedSize: number;
   overflow: number;
+  continuesOn: number | null;
+  printedWholeOn: number | null;
+  /** What changed, for the ghost and the toast: "→ 3 columns, text 7.2 pt", "fits". */
+  detail: string;
+  /** The ghost's label: "Skills: → 3 columns, text 7.2 pt". */
+  badge: string;
 }
 
 export interface SwapOutcome {
-  /** The layout with both blocks exchanged and adapted. */
+  /** The layout with both blocks exchanged and adapted (one undo step restores the old one). */
   layout: SheetLayout;
-  a: SwapSide;
-  b: SwapSide;
-  provisional: boolean;
+  /** Block `a`, then block `b`. */
+  blocks: [SwapBlock, SwapBlock];
+  /** "Swapped Weapons & damage cantrips (→ name, hit, damage, fits) and Skills (→ 3 columns, text 7.2 pt)." */
+  toast: string;
 }
+
+/** An Alt+arrow direction (§11.2.7). */
+export type SwapDirection = "left" | "right" | "up" | "down";
 
 export interface ComposePreviewRequest {
   characterId: string;
@@ -308,4 +346,11 @@ export interface ComposePreviewRequest {
   look: SheetLook;
   paper: SheetPaper;
   ink: boolean;
+}
+
+/** Drop block `a` on block `b` of designed page `page` (an index into `layout.pages`). */
+export interface AdaptSwapRequest extends ComposePreviewRequest {
+  page: number;
+  a: string;
+  b: string;
 }

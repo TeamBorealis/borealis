@@ -93,6 +93,7 @@
     "allow-design-info",
     "allow-compose-preview",
     "allow-adapt-swap",
+    "allow-nearest-neighbour",
     "allow-search-compendium",
     "allow-search",
     "allow-search-index-status",

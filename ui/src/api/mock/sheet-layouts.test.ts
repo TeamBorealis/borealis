@@ -3,7 +3,8 @@ import type { SheetLayout } from "../types/sheetLayout";
 import { MockApi } from "./MockApi";
 import { MOCK_BLOCK_KINDS } from "./sheet-catalogue";
 import { listMockDesigns, resolveMockDesign } from "./sheet-designs";
-import { builtinLayout, cellRect, classicTransition, defaultTransition, leavesOut, parseLayout, provisionalPreview, provisionalSwap } from "./sheet-layouts";
+import { cellRect, mockAdaptSwap, mockComposePreview, mockNearestNeighbour } from "./sheet-engine-mock";
+import { builtinLayout, classicTransition, defaultTransition, leavesOut, parseLayout } from "./sheet-layouts";
 
 const b64 = (s: string) => btoa(unescape(encodeURIComponent(s)));
 const api = () => new MockApi({ sheetLayouts: true });
@@ -160,17 +161,37 @@ describe("mock sheet layouts (#87)", () => {
     expect(info.design.id).toBe("class.wizard");
   });
 
-  it("provisional compose and swap: rectangles from the grid, an exact exchange", () => {
-    const l = builtinLayout("builtin:compact")!;
+  it("mock compose preview: engine shapes, rectangles from the grid, overflow only in a crowded block", () => {
+    const l = builtinLayout("builtin:borealis", "2014")!;
     expect(cellRect("letter", { x: 0, y: 0, w: 12, h: 58 })).toEqual({ x: 42, y: 40, w: 528, h: 690 });
     const info = { choice: "auto", design: { id: "general", name: "Borealis", label: "Borealis", accent: "#B38000", kind: "general" as const }, reason: "r", fellBack: false, artAmount: 45, artFollowsDefault: true, inkUse: { tier: "low" as const, percent: 2, pdfKb: 70 } };
-    const p = provisionalPreview(l, "letter", info);
-    expect(p.provisional).toBe(true);
+    const p = mockComposePreview(l, "letter", info, []);
+    expect(p.pages.map((x) => x.kind)).toEqual(l.pages.map((_, i) => ({ type: "designed", index: i })));
     expect(p.blocks).toHaveLength(l.pages.flatMap((x) => x.blocks).length);
-    const [b1, b2] = l.pages[0]!.blocks;
-    const s = provisionalSwap(l, 0, b1!.id, b2!.id);
-    const n1 = s.layout.pages[0]!.blocks.find((b) => b.id === b1!.id)!;
-    expect([n1.x, n1.y, n1.w, n1.h]).toEqual([b2!.x, b2!.y, b2!.w, b2!.h]);
-    expect(s.a.changed).toBe(false);
+    expect(p.blocks.every((r) => r.overflow === 0 && r.printedWholeOn === null)).toBe(true);
+    expect(p.blocks[0]!.pageId).toBe(l.pages[0]!.id);
+    expect(p.design.fellBack).toBe(false);
+    const spells = l.pages[2]!;
+    const crowded = { ...l, pages: l.pages.map((pg, i) => (i !== 2 ? pg : { ...spells, blocks: spells.blocks.map((b) => (b.kind === "spells" ? { ...b, h: 2, w: 2 } : b)) })) };
+    const q = mockComposePreview(crowded, "letter", info, []);
+    const r = q.blocks.find((b) => b.blockId === "p3-spells")!;
+    expect(r.overflow).toBeGreaterThan(0);
+    expect(r.continuesOn).toBe(4);
+    expect(q.pages[3]).toMatchObject({ kind: { type: "continuation", index: 2 }, number: 4 });
+  });
+
+  it("mock swap: an exact exchange, each block adapting by comfortable size; the engine's neighbour rule", () => {
+    const l = builtinLayout("builtin:borealis", "2014")!;
+    const s = mockAdaptSwap(l, 0, "p1-attacks", "p1-skills");
+    const at = (id: string) => s.layout.pages[0]!.blocks.find((b) => b.id === id)!;
+    const before = (id: string) => l.pages[0]!.blocks.find((b) => b.id === id)!;
+    expect([at("p1-attacks").x, at("p1-attacks").y, at("p1-attacks").w, at("p1-attacks").h]).toEqual([before("p1-skills").x, before("p1-skills").y, before("p1-skills").w, before("p1-skills").h]);
+    expect(s.blocks[0]).toMatchObject({ blockId: "p1-attacks", arrangement: "compact", arrangementChanged: true });
+    expect(s.blocks[1]).toMatchObject({ blockId: "p1-skills", arrangement: "three-columns" });
+    expect(s.toast).toBe(`Swapped ${s.blocks[0].name} (${s.blocks[0].detail}) and ${s.blocks[1].name} (${s.blocks[1].detail}).`);
+    expect(s.blocks[0].badge).toMatch(/: → name, hit, damage, fits$/);
+    expect(() => mockAdaptSwap(l, 0, "p1-skills", "p1-skills")).toThrow(/Cannot swap/);
+    expect(mockNearestNeighbour(l, 0, "p1-skills", "up")).toBe("p1-abilities");
+    expect(mockNearestNeighbour(l, 0, "p1-skills", "down")).toBeNull();
   });
 });

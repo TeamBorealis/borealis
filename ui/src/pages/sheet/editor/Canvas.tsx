@@ -1,5 +1,5 @@
 import type { KeyboardEvent, RefObject } from "react";
-import type { BlockReport, ComposedPreview, LayoutCatalogue, LayoutPage, PreviewPage } from "../../../api/contract";
+import type { BlockReport, LayoutCatalogue, LayoutPage, PreviewPage } from "../../../api/contract";
 import { BlockView } from "./BlockView";
 import { cellRectPt, readingOrder, type PaperGeometry } from "./geometry";
 import type { Ghost, useBlockDrag } from "./useBlockDrag";
@@ -12,7 +12,10 @@ export interface CanvasProps {
   cat: LayoutCatalogue | null;
   geometry: PaperGeometry;
   scale: number;
-  preview: ComposedPreview | null;
+  /** The engine's HTML of the page shown ("" before the first preview). */
+  html: string;
+  /** The printed page number a continuation page follows. */
+  continuedFrom: number | null;
   /** Reports of the blocks on this page, by block id. */
   reports: ReadonlyMap<string, BlockReport>;
   baseSize: number;
@@ -37,7 +40,7 @@ function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
   );
 }
 
-/** The engine's HTML of a page (nothing yet from the provisional engine), drawn under the block outlines. */
+/** The engine's HTML of a page, drawn under the block outlines. */
 function PageArt({ html }: { html: string }) {
   if (!html) return null;
   return <iframe className="le-page-art" title="Page preview" sandbox="" srcDoc={html} tabIndex={-1} aria-hidden="true" />;
@@ -49,8 +52,7 @@ function PageArt({ html }: { html: string }) {
  */
 export function Canvas(p: CanvasProps) {
   const g = p.geometry;
-  const designedIndex = p.preview?.pages.findIndex((x) => x.kind === "designed" && x.index === p.pageIndex) ?? -1;
-  const html = p.continuation ? p.continuation.html : designedIndex >= 0 ? p.preview!.pages[designedIndex]!.html : "";
+  const html = p.html;
   const cls = ["le-page", p.classic && "classic", p.ink && "ink", p.continuation && "cont"].filter(Boolean).join(" ");
   const style = { width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-accent" as string]: p.accent };
   return (
@@ -67,7 +69,7 @@ export function Canvas(p: CanvasProps) {
       >
         <PageArt html={html} />
         {p.continuation && (
-          <p className="le-cont-note">This page is made automatically for what does not fit on page {p.continuation.index + 1}. It cannot be edited.</p>
+          <p className="le-cont-note">This page is made automatically for what does not fit on page {p.continuedFrom ?? "?"}. It cannot be edited.</p>
         )}
         {!p.continuation && p.page && readingOrder(p.page.blocks, p.page.order).map((b) => (
           <BlockView

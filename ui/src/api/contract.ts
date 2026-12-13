@@ -118,6 +118,7 @@ import type {
   SheetPreview,
   SheetShare,
   SheetPaper,
+  AdaptSwapRequest,
   ComposedPreview,
   ComposePreviewRequest,
   DesignInfo,
@@ -128,6 +129,7 @@ import type {
   LayoutList,
   LayoutSaved,
   SheetLayout,
+  SwapDirection,
   SwapOutcome,
   StatTrace,
   Ruleset,
@@ -438,8 +440,10 @@ export interface ApiMethods {
   designInfo(args: Cid & { amount?: number; ink?: boolean; paper?: SheetPaper }): Promise<DesignInfo>;
   /** The editor canvas: per-page HTML and a report per block (§13). */
   composePreview(args: ComposePreviewRequest): Promise<ComposedPreview>;
-  /** Swap two blocks of one page (§11.2): rectangles exchanged exactly, each block adapted. */
-  adaptSwap(args: { layout: SheetLayout; page: number; a: string; b: string }): Promise<SwapOutcome>;
+  /** Swap two blocks of one page (§11.2): rectangles exchanged exactly, each block adapted for this character. */
+  adaptSwap(args: AdaptSwapRequest): Promise<SwapOutcome>;
+  /** The block Alt+arrow swaps with (§11.2.7): nearest gap, then largest overlap, then reading order; null when none. */
+  nearestNeighbour(args: { layout: SheetLayout; page: number; block: string; direction: SwapDirection }): Promise<string | null>;
 
   /* Compendium */
   searchCompendium(args: { query: CompendiumQuery }): Promise<Page<ElementSummary>>;
@@ -876,6 +880,7 @@ export const COMMANDS = {
   designInfo: "design_info",
   composePreview: "compose_preview",
   adaptSwap: "adapt_swap",
+  nearestNeighbour: "nearest_neighbour",
   searchCompendium: "search_compendium",
   getElement: "get_element",
   compendiumFacets: "compendium_facets",

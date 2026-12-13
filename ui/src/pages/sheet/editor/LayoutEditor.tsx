@@ -14,6 +14,7 @@ import { historyCommand, isTextTarget } from "./keyboard";
 import { notOnSheet } from "./layoutOps";
 import { PageInspector } from "./PageInspector";
 import { PageStrip } from "./PageStrip";
+import { continuedFrom, designedPage, reportsOf } from "./previewPages";
 import { Palette } from "./Palette";
 import { StatusBar } from "./StatusBar";
 import { UnplacedTray } from "./UnplacedTray";
@@ -62,8 +63,7 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
   const page = Math.min(doc.history?.present.page ?? 0, Math.max(0, (layout?.pages.length ?? 1) - 1));
   const selected = doc.history?.present.selected ?? null;
   const preview = doc.preview;
-  const designedIndex = preview?.pages.findIndex((x) => x.kind === "designed" && x.index === page) ?? -1;
-  const reports = useMemo(() => new Map((preview?.blocks ?? []).filter((r) => r.page === designedIndex).map((r) => [r.blockId, r])), [preview, designedIndex]);
+  const reports = useMemo(() => reportsOf(preview, layout, page), [preview, layout, page]);
 
   // Open the layout in use once the list is here.
   const opened = useRef(false);
@@ -122,7 +122,8 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
   }, []);
 
   const sel = selected ? layout?.pages[page]?.blocks.find((b) => b.id === selected) ?? null : null;
-  const continuation = cont !== null ? preview?.pages.find((x) => x.number === cont && x.kind === "continuation") ?? null : null;
+  const continuation = cont !== null ? preview?.pages.find((x) => x.number === cont && x.kind.type === "continuation") ?? null : null;
+  const pageHtml = continuation ? continuation.html : designedPage(preview, layout, page)?.html ?? "";
   const missing = preview?.notOnSheet ?? (layout ? notOnSheet(layout, cat).map((k) => k.name) : []);
   const accent = classic ? "#000000" : look.info?.design.accent ?? "#7a6a3a";
   const isDefault = !!doc.sourceId && look.list?.defaultId === doc.sourceId && !doc.dirty;
@@ -158,7 +159,7 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
             {layout && (
               <Canvas
                 page={layout.pages[page] ?? null} pageIndex={page} continuation={continuation} cat={cat} geometry={geometry} scale={scale}
-                preview={preview} reports={reports} baseSize={layout.text.base} selected={selected} classic={layout.style === "classic" || classic}
+                html={pageHtml} continuedFrom={continuation ? continuedFrom(preview, continuation) : null} reports={reports} baseSize={layout.text.base} selected={selected} classic={layout.style === "classic" || classic}
                 ink={ink} accent={accent} pageRef={pageRef} drag={drag} extraGhosts={newDrag.ghosts}
                 onBlockKey={acts.onBlockKey} onSelect={(id) => doc.view({ selected: id })} onRemove={acts.remove}
               />
@@ -168,7 +169,7 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
         </section>
         <aside className="le-insp" aria-label="Inspector">
           {layout && sel && (
-            <BlockInspector key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)} provisional={preview?.provisional ?? true}
+            <BlockInspector key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)}
               headingRef={inspectorRef} onChange={(p, m) => acts.patch(sel.id, p, m)} onRemove={() => acts.remove(sel.id)} />
           )}
           {layout && !sel && (

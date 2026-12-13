@@ -81,8 +81,8 @@ export function useBlockDrag(opts: {
     }
     if (i.type !== "swap") return [];
     const o = d.swapFor === i.target.id ? d.outcome : null;
-    const aLabel = o ? swapGhostA(c.name(dragged.kind), o.a, c.baseOf(dragged)) : `⇄ ${c.name(dragged.kind)}`;
-    const bLabel = o ? swapGhostB(c.name(i.target.kind), o.b, c.baseOf(i.target)) : c.name(i.target.kind);
+    const aLabel = o ? swapGhostA(o) : `⇄ ${c.name(dragged.kind)}`;
+    const bLabel = o ? swapGhostB(o) : c.name(i.target.kind);
     return [
       { key: "a", rect: rectOf(i.target), tone: "swap", label: aLabel },
       { key: "b", rect: rectOf(dragged), tone: "swap2", label: bLabel },

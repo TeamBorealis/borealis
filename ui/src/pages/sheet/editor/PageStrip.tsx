@@ -1,5 +1,6 @@
 import type { ComposedPreview, SheetLayout } from "../../../api/contract";
 import { LayoutThumb } from "../pickers";
+import { continuationsOf } from "./previewPages";
 
 export interface PageStripProps {
   layout: SheetLayout;
@@ -26,7 +27,6 @@ export function thumbPages(layout: SheetLayout): { blocks: { kind: string; x: nu
  */
 export function PageStrip(p: PageStripProps) {
   const pages = thumbPages(p.layout);
-  const conts = (p.preview?.pages ?? []).filter((x) => x.kind === "continuation");
   return (
     <div className="le-strip" role="toolbar" aria-label="Pages">
       {p.layout.pages.map((pg, i) => (
@@ -37,7 +37,7 @@ export function PageStrip(p: PageStripProps) {
             <LayoutThumb pages={pages} page={i} width={40} />
             <span>{i + 1}</span>
           </button>
-          {conts.filter((c) => c.index === i).map((c) => (
+          {continuationsOf(p.preview, p.layout, i).map((c) => (
             <button key={c.number} type="button" className={`le-thumb cont${p.continuation === c.number ? " on" : ""}`}
               aria-label={`Page ${c.number}, continuation of page ${i + 1} (automatic, read-only)`}
               title="Made automatically for what does not fit. Read-only." onClick={() => p.onContinuation(c.number)}>

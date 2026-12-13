@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { DesignInfo } from "../../../api/contract";
 import { makeLayout, swapOutcome } from "./__fixtures__/layout";
 import {
-  addedText, cannotText, designText, movedText, refusedGhostText, removedText, removedToast, spoken, swapGhostA, swapGhostB, swapNote,
-  swappedText, swappedToast,
+  addedText, cannotText, designText, movedText, refusedGhostText, removedText, removedToast, spoken, swapGhostA, swapGhostB, swappedText,
+  swappedToast,
 } from "./announce";
 
 describe("live-region wording (§15)", () => {
@@ -34,22 +34,14 @@ describe("live-region wording (§15)", () => {
 
 describe("swap labels (§11.2)", () => {
   const l = makeLayout();
-  test("a changed arrangement, a shrunk size, an overflow", () => {
+  test("ghosts and the toast use the engine's badges and toast; the spoken form reads naturally", () => {
     const o = swapOutcome(l, "p1-attacks", "p1-skills",
-      { changed: true, arrangementName: "Name, hit, damage", fits: true, fittedSize: 7.5 },
-      { changed: true, arrangementName: "3 columns", fits: true, fittedSize: 7.2 });
-    expect(swapGhostA("Weapons & damage cantrips", o.a, 7.5)).toBe("⇄ Weapons & damage cantrips: → name, hit, damage, fits");
-    expect(swapGhostB("Skills", o.b, 7.5)).toBe("Skills: → 3 columns, text 7.2 pt");
-    expect(swappedToast("Weapons & damage cantrips", "Skills", o, 7.5, 7.5))
-      .toBe("Swapped Weapons & damage cantrips (→ name, hit, damage, fits) and Skills (→ 3 columns, text 7.2 pt).");
-    expect(swappedText("Weapons & damage cantrips", "Skills", o, 7.5, 7.5))
-      .toBe("Swapped Weapons and damage cantrips (name, hit, damage, fits) and Skills (3 columns, text 7.2 point).");
-    expect(swapNote({ ...o.a, changed: false, fits: false, overflow: 22 })).toBe("+22 continue on an extra page");
-  });
-
-  test("without measurements (provisional engine) the kept arrangement is named", () => {
-    const o = swapOutcome(l, "a", "b", { arrangementName: "Cards" }, { arrangementName: "List" });
-    expect(swappedToast("Vitals", "Skills", o)).toBe("Swapped Vitals (cards) and Skills (list).");
+      { name: "Weapons & damage cantrips", arrangementChanged: true, arrangementName: "Name, hit, damage", detail: "→ name, hit, damage, fits" },
+      { name: "Skills", arrangementChanged: true, arrangementName: "3 columns", detail: "→ 3 columns, text 7.2 pt" });
+    expect(swapGhostA(o)).toBe("⇄ Weapons & damage cantrips: → name, hit, damage, fits");
+    expect(swapGhostB(o)).toBe("Skills: → 3 columns, text 7.2 pt");
+    expect(swappedToast(o)).toBe("Swapped Weapons & damage cantrips (→ name, hit, damage, fits) and Skills (→ 3 columns, text 7.2 pt).");
+    expect(swappedText(o)).toBe("Swapped Weapons and damage cantrips (name, hit, damage, fits) and Skills (3 columns, text 7.2 point).");
   });
 });
 

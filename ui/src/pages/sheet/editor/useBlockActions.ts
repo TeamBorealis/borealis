@@ -3,8 +3,8 @@
  * changes and keyboard commands. Every change is one undo step; a swap or a removal offers Undo for 7 s.
  */
 import { type KeyboardEvent, type RefObject, useCallback } from "react";
-import type { BlockKindInfo, LayoutBlock, LayoutCatalogue, SwapOutcome } from "../../../api/contract";
-import { removedText, removedToast, spoken, swappedText, swappedToast } from "./announce";
+import type { BlockKindInfo, LayoutBlock, LayoutCatalogue, SwapDirection, SwapOutcome } from "../../../api/contract";
+import { noNeighbourText, removedText, removedToast, spoken, swappedText, swappedToast } from "./announce";
 import { addOutcome, keyOutcome, placeBlock, type Outcome } from "./blockActions";
 import { firstFree, readingOrder, type CellRect } from "./geometry";
 import { blockCommand } from "./keyboard";
@@ -22,6 +22,13 @@ export interface BlockActionDeps {
   toast(text: string, opts?: { undo?: () => void; tone?: "info" | "error" }): void;
   inspectorRef: RefObject<HTMLHeadingElement>;
   pageRef: RefObject<HTMLDivElement>;
+}
+
+/** The arrow of a keyboard step as the engine names it. */
+export function directionOf(dx: number, dy: number): SwapDirection {
+  if (dx < 0) return "left";
+  if (dx > 0) return "right";
+  return dy < 0 ? "up" : "down";
 }
 
 /** Focus a block element by id after React has drawn it. */
@@ -53,15 +60,17 @@ export function useBlockActions(d: BlockActionDeps) {
     if (!layout) return;
     const o = given ?? await doc.swap(page, a, b);
     if (!o) return;
-    const all = layout.pages[page]?.blocks ?? [];
-    const ba = all.find((x) => x.id === a);
-    const bb = all.find((x) => x.id === b);
-    if (!ba || !bb) return;
-    const baseOf = (x: LayoutBlock) => x.fit?.base ?? layout.text.base;
     doc.commit(o.layout, { selected: a });
-    say(swappedText(name(ba.kind), name(bb.kind), o, baseOf(ba), baseOf(bb)));
-    toast(swappedToast(name(ba.kind), name(bb.kind), o, baseOf(ba), baseOf(bb)), { undo: undoLast });
-  }, [doc, name, page, say, toast, undoLast]);
+    say(swappedText(o));
+    toast(swappedToast(o), { undo: undoLast });
+  }, [doc, page, say, toast, undoLast]);
+
+  /** Alt+arrow (§11.2.7): the engine picks the neighbour, then the blocks swap as on a drop. */
+  const swapToward = useCallback(async (id: string, direction: SwapDirection) => {
+    const other = await doc.neighbour(page, id, direction);
+    if (other) await swap(id, other, null);
+    else { const m = noNeighbourText(); say(m); toast(m); }
+  }, [doc, page, say, swap, toast]);
 
   const remove = useCallback((id: string) => {
     const layout = doc.layout;
@@ -120,10 +129,10 @@ export function useBlockActions(d: BlockActionDeps) {
     else if (cmd.type === "redo") { if (doc.redo()) say("Redone."); }
     else {
       const o = keyOutcome(doc.layout, cat, page, id, cmd);
-      if (o.kind === "swap") void swap(o.a, o.b, null);
+      if (o.kind === "swap" && cmd.type === "swap") void swapToward(id, directionOf(cmd.dx, cmd.dy));
       else apply(o);
     }
-  }, [apply, cat, d.inspectorRef, doc, page, remove, say, swap, undoLast]);
+  }, [apply, cat, d.inspectorRef, doc, page, remove, say, swapToward, undoLast]);
 
   return { name, blocks, apply, swap, remove, place, add, placeUnplaced, patch, onBlockKey, undoLast };
 }
