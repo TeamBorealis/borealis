@@ -186,6 +186,7 @@ pub mod sheet_compose_temp;
 pub mod sheet_design_api;
 pub mod sheet_features;
 pub mod sheet_layout_api;
+pub mod sheet_layout_state;
 pub mod sheet_layout_store;
 pub mod sheet_save;
 pub mod snapshot_map;

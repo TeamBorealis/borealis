@@ -3,14 +3,13 @@
 //!
 //! The rules live in pure functions over a [`Library`] (built-ins + the user's files) and a
 //! [`DefaultChoice`] (the two settings), so they are tested without an app; the `AppState` methods
-//! at the bottom load, apply and persist.
+//! in `sheet_layout_state` load, apply and persist.
 
 use std::collections::HashSet;
-use std::path::PathBuf;
 
 use borealis_sheet::sheet_layout::{
-    block_kind, builtin_for, builtin_layouts, core_kinds_left_out, is_builtin_id, parse_layout,
-    Block, BlockFit, BlockGroup, Layout, LayoutEdition, LayoutImport, LayoutStyle, ProblemAction,
+    builtin_for, builtin_layouts, core_kinds_left_out, is_builtin_id, parse_layout, Block,
+    BlockFit, BlockGroup, Layout, LayoutEdition, LayoutImport, LayoutStyle, ProblemAction,
     BLOCK_FLOOR, BOREALIS_ID, CATALOGUE, CLASSIC_ID, GRID_COLUMNS, GRID_ROWS,
     LAYOUT_FILE_EXTENSION, MAX_NAME_CHARS, TEXT_BASE_RANGE, TEXT_FLOOR_PT, TEXT_MIN_RANGE,
     TEXT_WARN_PT,
@@ -19,7 +18,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiError, ApiResult};
 use crate::sheet_layout_store::{self as store, StoredLayout};
-use crate::state::AppState;
 
 /// Shown when the default layout is not on this device (§10 "Missing layout").
 pub const MISSING_NOTE: &str =
@@ -609,166 +607,6 @@ pub fn export_file(layout: &Layout) -> ApiResult<(String, Vec<u8>)> {
     );
     let text = serde_json::to_string_pretty(layout).map_err(ApiError::internal)?;
     Ok((name, text.into_bytes()))
-}
-
-/* ---------- App state ---------- */
-
-impl AppState {
-    fn layouts_dir(&self) -> PathBuf {
-        store::layouts_dir(&self.paths.data)
-    }
-
-    fn layout_library(&self) -> Library {
-        Library::load(&self.layouts_dir())
-    }
-
-    fn default_choice(&self) -> ApiResult<DefaultChoice> {
-        let s = self.settings()?.sheet;
-        Ok(DefaultChoice {
-            layout: s.layout,
-            classic_return: s.classic_return,
-        })
-    }
-
-    fn store_choice(&self, choice: &DefaultChoice) -> ApiResult<()> {
-        self.save_settings(&serde_json::json!({
-            "sheet": { "layout": choice.layout, "classicReturn": choice.classic_return }
-        }))?;
-        Ok(())
-    }
-
-    /// The picker list.
-    ///
-    /// # Errors
-    /// `internal` if the settings lock is poisoned.
-    pub fn list_layouts(&self) -> ApiResult<LayoutList> {
-        Ok(layout_list(&self.layout_library(), &self.default_choice()?))
-    }
-
-    /// One layout; `builtin:borealis` by the character's edition (2024 without one).
-    ///
-    /// # Errors
-    /// `not_found` for an unknown layout or a character that is not open.
-    pub fn read_layout(&self, id: &str, character_id: Option<&str>) -> ApiResult<Layout> {
-        let edition = match character_id {
-            Some(c) => self.read(c, |_, s| {
-                Ok(match s.character.ruleset() {
-                    borealis_content::Ruleset::Dnd2014 => LayoutEdition::Y2014,
-                    _ => LayoutEdition::Y2024,
-                })
-            })?,
-            None => LayoutEdition::Any,
-        };
-        self.layout_library().find(id, edition).ok_or_else(|| {
-            ApiError::new(
-                crate::error::ErrorCode::NotFound,
-                "That layout is not on this device.",
-            )
-        })
-    }
-
-    /// Save (or Save as) a layout.
-    ///
-    /// # Errors
-    /// `invalid_argument` when it breaks the rules, `io_error`.
-    pub fn save_layout(&self, layout: &Layout, save_as: bool) -> ApiResult<LayoutSaved> {
-        let lib = self.layout_library();
-        let (next, copied) = prepare_save(&lib, layout, save_as, env!("CARGO_PKG_VERSION"))?;
-        let stored = store::write(&self.layouts_dir(), &next)?;
-        Ok(LayoutSaved {
-            layout: stored.layout,
-            copied,
-            list: self.list_layouts()?,
-        })
-    }
-
-    /// Import a layout file.
-    ///
-    /// # Errors
-    /// `invalid_argument` for a file that is not a usable layout, `io_error`.
-    pub fn import_layout(
-        &self,
-        bytes: &[u8],
-        on_conflict: Option<LayoutConflict>,
-    ) -> ApiResult<LayoutImportResult> {
-        let plan = prepare_import(&self.layout_library(), bytes, on_conflict)?;
-        let status = if plan.conflict.is_some() {
-            "conflict"
-        } else {
-            store::write(&self.layouts_dir(), &plan.layout)?;
-            "imported"
-        };
-        Ok(LayoutImportResult {
-            status,
-            summary: summary(&plan.layout, None),
-            layout: plan.layout,
-            problems: plan.problems,
-            unplaced: plan.unplaced,
-            existing_name: plan.conflict,
-            list: self.list_layouts()?,
-        })
-    }
-
-    /// Delete a user layout.
-    ///
-    /// # Errors
-    /// `invalid_argument` for a built-in, `not_found` for a missing one, `io_error`.
-    pub fn delete_layout(&self, id: &str) -> ApiResult<LayoutList> {
-        if is_builtin_id(id) {
-            return Err(ApiError::invalid("Built-in layouts cannot be deleted."));
-        }
-        if !store::remove(&self.layouts_dir(), id)? {
-            return Err(ApiError::new(
-                crate::error::ErrorCode::NotFound,
-                "That layout is not on this device.",
-            ));
-        }
-        let current = self.default_choice()?;
-        let next = after_delete(&current, id);
-        if next != current {
-            self.store_choice(&next)?;
-        }
-        self.list_layouts()
-    }
-
-    /// Make a layout the default.
-    ///
-    /// # Errors
-    /// `not_found` for a layout that is not here, `io_error`.
-    pub fn set_default_layout(&self, id: &str) -> ApiResult<LayoutList> {
-        let lib = self.layout_library();
-        let next = after_set_default(&lib, &self.default_choice()?, id)?;
-        self.store_choice(&next)?;
-        Ok(layout_list(&lib, &next))
-    }
-
-    /// The Classic switch.
-    ///
-    /// # Errors
-    /// `io_error` if the settings cannot be written.
-    pub fn set_classic(&self, on: bool) -> ApiResult<LayoutList> {
-        let lib = self.layout_library();
-        let current = self.default_choice()?;
-        let next = after_set_classic(&lib, &current, on);
-        if next != current {
-            self.store_choice(&next)?;
-        }
-        Ok(layout_list(&lib, &next))
-    }
-
-    /// The export file of a layout.
-    ///
-    /// # Errors
-    /// `not_found` for an unknown layout.
-    pub fn layout_file(&self, id: &str) -> ApiResult<(String, Vec<u8>)> {
-        export_file(&self.read_layout(id, None)?)
-    }
-}
-
-/// Whether a kind id is in the catalogue (used by the temporary compose stand-in).
-#[must_use]
-pub fn known_kind(id: &str) -> bool {
-    block_kind(id).is_some()
 }
 
 #[cfg(test)]
