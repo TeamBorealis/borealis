@@ -1,0 +1,115 @@
+pages: 3
+page 1
+  roles: Artifact=136 H2=3 Lbl=45 P=103 TH=3
+  text-ops: 566
+  colours (2): 0.000 0.000 0.000 RG; 0.000 0.000 0.000 rg
+  fields (68):
+    char.alignment
+    char.deity
+    char.player
+    death.failure.1
+    death.failure.2
+    death.failure.3
+    death.success.1
+    death.success.2
+    death.success.3
+    defenses
+    hd.d6.spent.1
+    hd.d6.spent.2
+    hd.d6.spent.3
+    hd.d6.spent.4
+    hd.d6.spent.5
+    hp.current
+    hp.temp
+    insp
+    prof.armor
+    prof.tools
+    save.cha.prof
+    save.con.prof
+    save.dex.prof
+    save.int.prof
+    save.str.prof
+    save.wis.prof
+    senses
+    skill.acrobatics.exp
+    skill.acrobatics.prof
+    skill.animal_handling.exp
+    skill.animal_handling.prof
+    skill.arcana.exp
+    skill.arcana.prof
+    skill.athletics.exp
+    skill.athletics.prof
+    skill.deception.exp
+    skill.deception.prof
+    skill.history.exp
+    skill.history.prof
+    skill.insight.exp
+    skill.insight.prof
+    skill.intimidation.exp
+    skill.intimidation.prof
+    skill.investigation.exp
+    skill.investigation.prof
+    skill.medicine.exp
+    skill.medicine.prof
+    skill.nature.exp
+    skill.nature.prof
+    skill.perception.exp
+    skill.perception.prof
+    skill.performance.exp
+    skill.performance.prof
+    skill.persuasion.exp
+    skill.persuasion.prof
+    skill.religion.exp
+    skill.religion.prof
+    skill.sleight_of_hand.exp
+    skill.sleight_of_hand.prof
+    skill.stealth.exp
+    skill.stealth.prof
+    skill.survival.exp
+    skill.survival.prof
+    story.additional_features
+    story.bonds
+    story.flaws
+    story.ideals
+    story.traits
+page 2
+  roles: Artifact=29 H1=1 Lbl=17 P=4
+  text-ops: 166
+  colours (2): 0.000 0.000 0.000 RG; 0.000 0.000 0.000 rg
+  fields (12):
+    char.deity@2
+    story.age
+    story.allies
+    story.backstory
+    story.eyes
+    story.gender
+    story.hair
+    story.height
+    story.skin
+    story.treasure
+    story.weight
+    use.1.box.1
+page 3
+  roles: Artifact=30 H1=1 Lbl=9 P=30
+  text-ops: 131
+  colours (2): 0.000 0.000 0.000 RG; 0.000 0.000 0.000 rg
+  fields (18):
+    spell.1.list.10.prep
+    spell.1.list.11.prep
+    spell.1.list.12.prep
+    spell.1.list.13.prep
+    spell.1.list.14.prep
+    spell.1.list.15.prep
+    spell.1.list.16.prep
+    spell.1.list.17.prep
+    spell.1.list.18.prep
+    spell.1.list.5.prep
+    spell.1.list.6.prep
+    spell.1.list.7.prep
+    spell.1.list.8.prep
+    spell.1.list.9.prep
+    spell.1.slot.1.used.1
+    spell.1.slot.1.used.2
+    spell.1.slot.1.used.3
+    spell.1.slot.1.used.4
+document fields: 98

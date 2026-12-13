@@ -102,16 +102,23 @@ fn cases() -> Vec<(String, Case, Layout)> {
             }
         }
     }
-    for id in ["compact", "blank"] {
+    let presets = [
+        ("compact", true),
+        ("blank", true),
+        ("classic", true),
+        ("classic", false),
+    ];
+    for (id, y2024) in presets {
         let layout = builtin_for(&format!("builtin:{id}"), LayoutEdition::Any).expect(id);
         let case = Case {
-            y2024: true,
+            y2024,
             a4: false,
             ink: false,
             fill: true,
         };
+        let year = if y2024 { "2024" } else { "2014" };
         out.push((
-            format!("composed_{id}_2024_letter_colour_fillable"),
+            format!("composed_{id}_{year}_letter_colour_fillable"),
             case,
             layout,
         ));
