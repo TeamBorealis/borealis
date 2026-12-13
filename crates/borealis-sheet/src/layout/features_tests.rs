@@ -860,3 +860,60 @@ fn notes_with_text_still_get_their_page() {
         );
     }
 }
+
+/// The summaries as first written (B-156): rebuild the whole queue each round. Kept here as the
+/// reference the measured-once version must match exactly.
+fn naive_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> {
+    use super::features_flow::{feature_piece, height, Piece};
+    let mut chosen = HashSet::new();
+    loop {
+        if super::queue_height(&super::feature_queue(d, &chosen, (k, w)), k, w)
+            <= col_h - super::FIT_SLACK
+        {
+            return chosen;
+        }
+        let best = (0..d.features.len())
+            .filter(|i| !chosen.contains(i) && d.features[*i].summary != d.features[*i].text)
+            .filter(|i| !d.features[*i].summary.is_empty())
+            .map(|i| {
+                let full = height(&Piece::Feature(feature_piece(d, i, false)), k, w);
+                let short = height(&Piece::Feature(feature_piece(d, i, true)), k, w);
+                (i, full - short)
+            })
+            .filter(|(_, saving)| *saving > 0.5)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match best {
+            Some((i, _)) => {
+                chosen.insert(i);
+            }
+            None => return chosen,
+        }
+    }
+}
+
+#[test]
+fn summaries_measured_once_add_up_bit_for_bit_and_choose_the_same_features() {
+    let mut cases: Vec<SheetData> = fixtures();
+    cases.push(overflow(data(&wizard_2024()), 24, 0));
+    cases.push(with_sample_extras(data(&wizard_2014())));
+    for d in &cases {
+        for (k, w) in [(1.0, 268.0), (0.93, 180.0)] {
+            let heights = super::outline_heights(d, k, w);
+            let mut chosen = HashSet::new();
+            for i in (0..d.features.len()).step_by(3) {
+                chosen.insert(i);
+                let fast = super::chosen_height(&heights, &chosen);
+                let slow = super::queue_height(&super::feature_queue(d, &chosen, (k, w)), k, w);
+                assert_eq!(fast.to_bits(), slow.to_bits(), "{} chosen", chosen.len());
+            }
+            let full = super::queue_height(&super::feature_queue(d, &HashSet::new(), (k, w)), k, w);
+            for col_h in [full * 0.3, full * 0.6, full * 0.9, full + 10.0] {
+                assert_eq!(
+                    super::choose_summaries(d, k, w, col_h),
+                    naive_summaries(d, k, w, col_h),
+                    "k {k} w {w} column {col_h}"
+                );
+            }
+        }
+    }
+}

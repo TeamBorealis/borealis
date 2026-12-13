@@ -143,16 +143,18 @@ fn feature_pieces(
     out
 }
 
-/// The feature queue in reading order: class groups, species, feats, background and other, then
-/// the "other features" write-in area. `summary` lists the features shown as a summary; `kw` is
-/// the scale and column width (for the tables of feature text).
-pub(crate) fn feature_queue(
-    d: &SheetData,
-    summary: &HashSet<usize>,
-    kw: (f32, f32),
-) -> VecDeque<Piece> {
-    let mut q = VecDeque::new();
-    let block = |i: usize, group: &str| feature_pieces(d, i, summary.contains(&i), kw, group);
+/// One entry of the feature queue's outline: a piece that never changes, or feature `i` under
+/// the group heading a continuation repeats.
+enum Entry {
+    Fixed(Piece),
+    Feature(usize, String),
+}
+
+/// The feature queue's outline in reading order: class groups, species, feats, background and
+/// other, then the "other features" write-in area. Which features are summarised only changes
+/// the pieces of each `Entry::Feature`.
+fn feature_outline(d: &SheetData) -> Vec<Entry> {
+    let mut q = Vec::new();
     let of = |g: &[FeatureGroup]| -> Vec<usize> {
         (0..d.features.len())
             .filter(|&i| g.contains(&d.features[i].group))
@@ -163,11 +165,15 @@ pub(crate) fn feature_queue(
     let many = classes.len() > 1;
     if classes.is_empty() {
         if !class_idx.is_empty() {
-            q.push_back(Piece::Heading {
+            q.push(Entry::Fixed(Piece::Heading {
                 title: "Class features".into(),
                 hint: None,
-            });
-            q.extend(class_idx.iter().flat_map(|&i| block(i, "Class features")));
+            }));
+            q.extend(
+                class_idx
+                    .iter()
+                    .map(|&i| Entry::Feature(i, "Class features".to_string())),
+            );
         }
     } else {
         for c in classes {
@@ -184,11 +190,11 @@ pub(crate) fn feature_queue(
             } else {
                 "Class features".to_string()
             };
-            q.push_back(Piece::Heading {
+            q.push(Entry::Fixed(Piece::Heading {
                 title: title.clone(),
                 hint: Some(format!("{} {}", c.class, c.level)),
-            });
-            q.extend(own.into_iter().flat_map(|i| block(i, &title)));
+            }));
+            q.extend(own.into_iter().map(|i| Entry::Feature(i, title.clone())));
         }
     }
     let groups: [(&str, &[FeatureGroup], Option<String>); 3] = [
@@ -213,46 +219,123 @@ pub(crate) fn feature_queue(
         if idx.is_empty() {
             continue;
         }
-        q.push_back(Piece::Heading {
+        q.push(Entry::Fixed(Piece::Heading {
             title: title.into(),
             hint,
-        });
-        q.extend(idx.into_iter().flat_map(|i| block(i, title)));
+        }));
+        q.extend(
+            idx.into_iter()
+                .map(|i| Entry::Feature(i, title.to_string())),
+        );
     }
     let title = if d.edition == Edition::Dnd2014 {
         "Additional features"
     } else {
         "Other features"
     };
-    q.push_back(story_regions::region(
+    q.push(Entry::Fixed(story_regions::region(
         d,
         "story.additional_features",
         title,
         OTHER_MIN_LINES,
         true,
-    ));
+    )));
     q
+}
+
+/// The feature queue in reading order (see [`feature_outline`]). `summary` lists the features
+/// shown as a summary; `kw` is the scale and column width (for the tables of feature text).
+pub(crate) fn feature_queue(
+    d: &SheetData,
+    summary: &HashSet<usize>,
+    kw: (f32, f32),
+) -> VecDeque<Piece> {
+    feature_outline(d)
+        .into_iter()
+        .flat_map(|e| match e {
+            Entry::Fixed(p) => vec![p],
+            Entry::Feature(i, group) => feature_pieces(d, i, summary.contains(&i), kw, &group),
+        })
+        .collect()
 }
 
 pub(crate) fn queue_height(q: &VecDeque<Piece>, k: f32, w: f32) -> f32 {
     q.iter().map(|p| height(p, k, w)).sum()
 }
 
+/// Heights of the feature queue's pieces, measured once: a fixed piece's, and each feature's
+/// pieces both in full and as a summary.
+enum EntryHeights {
+    Fixed(f32),
+    Feature {
+        i: usize,
+        full: Vec<f32>,
+        short: Vec<f32>,
+    },
+}
+
+/// The pieces' heights of the outline at scale `k` and width `w`.
+fn outline_heights(d: &SheetData, k: f32, w: f32) -> Vec<EntryHeights> {
+    let measure = |pieces: Vec<Piece>| pieces.iter().map(|p| height(p, k, w)).collect();
+    feature_outline(d)
+        .into_iter()
+        .map(|e| match e {
+            Entry::Fixed(p) => EntryHeights::Fixed(height(&p, k, w)),
+            Entry::Feature(i, group) => EntryHeights::Feature {
+                i,
+                full: measure(feature_pieces(d, i, false, (k, w), &group)),
+                short: measure(feature_pieces(d, i, true, (k, w), &group)),
+            },
+        })
+        .collect()
+}
+
+/// [`queue_height`] of `feature_queue(d, chosen, ..)` from the measured heights: the same
+/// heights summed in the same order, so the total is bit for bit the same.
+fn chosen_height(heights: &[EntryHeights], chosen: &HashSet<usize>) -> f32 {
+    heights
+        .iter()
+        .flat_map(|e| match e {
+            EntryHeights::Fixed(h) => std::slice::from_ref(h),
+            EntryHeights::Feature { i, full, short } => {
+                if chosen.contains(i) {
+                    short.as_slice()
+                } else {
+                    full.as_slice()
+                }
+            }
+        })
+        .copied()
+        .sum()
+}
+
 /// Features to show as a summary so the start column fits on one page: longest savings first.
+/// Every piece is measured once (B-156); each round only adds up the cached heights.
 pub(crate) fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> {
-    let mut chosen = HashSet::new();
-    loop {
-        if queue_height(&feature_queue(d, &chosen, (k, w)), k, w) <= col_h - FIT_SLACK {
-            return chosen;
-        }
-        let best = (0..d.features.len())
-            .filter(|i| !chosen.contains(i) && d.features[*i].summary != d.features[*i].text)
-            .filter(|i| !d.features[*i].summary.is_empty())
-            .map(|i| {
+    let heights = outline_heights(d, k, w);
+    // What summarising each feature saves (`None`: it has no shorter summary).
+    let savings: Vec<Option<f32>> = d
+        .features
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            (f.summary != f.text && !f.summary.is_empty()).then(|| {
                 let full = height(&Piece::Feature(feature_piece(d, i, false)), k, w);
                 let short = height(&Piece::Feature(feature_piece(d, i, true)), k, w);
-                (i, full - short)
+                full - short
             })
+        })
+        .collect();
+    let mut chosen = HashSet::new();
+    loop {
+        if chosen_height(&heights, &chosen) <= col_h - FIT_SLACK {
+            return chosen;
+        }
+        let best = savings
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !chosen.contains(i))
+            .filter_map(|(i, s)| s.map(|s| (i, s)))
             .filter(|(_, saving)| *saving > 0.5)
             .max_by(|a, b| a.1.total_cmp(&b.1));
         match best {
