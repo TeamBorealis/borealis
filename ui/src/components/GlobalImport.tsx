@@ -11,6 +11,7 @@ import { routedMessage, sendToFiveTools } from "../state/fiveToolsInbox";
 import { usePlatform } from "../state/platform";
 import { errorMessage } from "../state/useAsync";
 import { useSettings } from "../state/SettingsContext";
+import { layoutFileTarget } from "../pages/sheet/editor/layoutDrops";
 import { importLayoutFile, isLayoutFileName } from "../pages/sheet/pickers/layoutFiles";
 import { Icon } from "./Icon";
 import { useImportNotice } from "./ImportNotice";
@@ -41,8 +42,14 @@ export function GlobalImport() {
     let target: string | null = null;
     for (const f of files) {
       try {
-        // #87: a sheet layout file opened with Borealis or dropped on the window goes to My layouts.
-        if (sheetLayouts && isLayoutFileName(f.name)) { toast.push(await importLayoutFile(api, f)); continue; }
+        // #87: a sheet layout file opened with Borealis or dropped on the window opens in the layout editor when it
+        // shows, else goes to My layouts.
+        if (sheetLayouts && isLayoutFileName(f.name)) {
+          const editor = layoutFileTarget();
+          if (editor) editor(f);
+          else toast.push(await importLayoutFile(api, f));
+          continue;
+        }
         const kind = await classifyImport(f);
         if (kind === "pack") packs.push(f);
         else if (kind === "fivetools") fiveTools.push(f);

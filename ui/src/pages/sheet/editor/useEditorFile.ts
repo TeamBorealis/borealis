@@ -2,7 +2,7 @@
  * The editor's file actions (§11.1): open another layout, Save / Save as, Set as default, Export, Import (button or a file
  * dropped on the editor), the Classic switch and Close, each asking about unsaved changes first.
  */
-import { type ChangeEvent, type DragEvent, Fragment, createElement, useCallback, useRef, useState } from "react";
+import { type ChangeEvent, type DragEvent, Fragment, createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutImportResult } from "../../../api/contract";
 import { useConfirm } from "../../../components";
 import { downloadBase64 } from "../../../lib/files";
@@ -10,6 +10,7 @@ import { useApi } from "../../../state/ApiContext";
 import { errorMessage } from "../../../state/useAsync";
 import type { SheetLookState } from "../pickers";
 import { useLayoutImport } from "../pickers/useLayoutImport";
+import { claimLayoutFiles } from "./layoutDrops";
 import { NameDialog, defaultSaveAsName } from "./NameDialog";
 import type { LayoutDoc } from "./useLayoutDoc";
 
@@ -112,6 +113,8 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     if (!file || !(await settle())) return;
     await start(file);
   }, [settle, start]);
+  // Layout files dropped on the desktop app (native drop) or opened with Borealis open here while the editor shows.
+  useEffect(() => claimLayoutFiles((f) => void importFile(f)), [importFile]);
   const onImportFile = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";

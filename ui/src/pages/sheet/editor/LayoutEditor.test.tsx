@@ -134,4 +134,15 @@ describe("#87 layout editor: saving", () => {
     await user.click(within(bar).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Layout editor" })).toBeNull());
   });
+
+  it("a layout file the OS drops on the desktop app opens in the open editor, not only in My layouts", async () => {
+    const { api } = await openEditor();
+    const blank = await api.readLayout({ layoutId: "builtin:blank" });
+    const dropped = { ...blank, id: "dropped-layout", name: "Dropped" };
+    const b64 = btoa(JSON.stringify(dropped));
+    act(() => api.dropFiles([{ name: "Dropped.sheet-layout.json", contentBase64: b64 }]));
+    // Only the editor's import says this (it adopts the layout); the window-wide import would only add it to My layouts.
+    await said("Imported Dropped.");
+    expect((await api.listLayouts()).layouts.filter((l) => l.name === "Dropped")).toHaveLength(1);
+  });
 });
