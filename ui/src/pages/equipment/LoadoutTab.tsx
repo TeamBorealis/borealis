@@ -85,6 +85,9 @@ export function WildShapeChooser({ ws }: { ws: PlayWildShape }) {
   );
 }
 
+/** GitHub #102: rules without starting packages (SRD 5.1) point at the catalogue's Add button, on phone and desktop alike (U7). */
+export const ADD_ITEMS_HINT = "Pick an item on the Equipment tab and press Add.";
+
 /**
  * The starting-equipment packages of the class and background: one option each, or (tester B3, TV2) "I'll buy my own". It
  * opens while a package is untaken and folds once every one is taken or declined.
@@ -97,7 +100,7 @@ export function PackageChooser({ packages }: { packages: PlayState["equipmentPac
   return (
     <div role="region" aria-label="Starting equipment" className="eq-start">
     <Expander key={settled ? "settled" : "open"} title="Starting equipment" defaultOpen={!settled || packages.length === 0}>
-      {packages.length === 0 ? <EmptyState title="No starting equipment to choose" /> : (
+      {packages.length === 0 ? <EmptyState title="No starting equipment to choose"><span className="muted small">{ADD_ITEMS_HINT}</span></EmptyState> : (
         <div className="stack">
           {packages.map((p) => {
             const group = `pkg-${p.package}`;

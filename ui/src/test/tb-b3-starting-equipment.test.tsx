@@ -30,6 +30,23 @@ const allPicked = (s: CharacterSnapshot): CharacterSnapshot => ({
   ...s, progress: { ...s.progress, remaining: 0, nextSlotId: null, byTab: Object.fromEntries(Object.keys(s.progress.byTab).map((k) => [k, 0])) as CharacterSnapshot["progress"]["byTab"] },
 });
 
+const NO_PACKAGES = "No starting equipment to choose";
+const ADD_HINT = "Pick an item on the Equipment tab and press Add.";
+
+/** Rules with no starting-equipment packages (SRD 5.1, GitHub #102). */
+class NoPackagesApi extends AllPickedApi {
+  override async createCharacter(args: Parameters<MockApi["createCharacter"]>[0]): Promise<CharacterSnapshot> {
+    return noPackages(await super.createCharacter(args));
+  }
+  override async loadCharacter(args: { characterId: string }): Promise<CharacterSnapshot> {
+    return noPackages(await super.loadCharacter(args));
+  }
+  override async getSnapshot(args: { characterId: string }): Promise<CharacterSnapshot> {
+    return noPackages(await super.getSnapshot(args));
+  }
+}
+const noPackages = (s: CharacterSnapshot): CharacterSnapshot => ({ ...s, play: { ...s.play, equipmentPackages: [] } });
+
 /** jsdom has no matchMedia: answer the narrow-shell query as a phone screen would. */
 function narrowScreen(): () => void {
   const original = window.matchMedia;
@@ -116,6 +133,26 @@ describe("starting equipment on Gear > Equipment (B3)", () => {
     expect(nextSelectionPrompt(s("A"))).toBe("All required selections are made.");
     setPhoneForTests(false);
     expect(nextSelectionPrompt(s(null))).toBe("All required selections are made.");
+  });
+
+  // GitHub #102: SRD 5.1 rules ship no starting packages, and the phone hid the section, so Gear looked broken. Phone and
+  // desktop now both say there is nothing to choose and point at the Add control (U7: the same words on both).
+  it("rules with no starting packages show the note and the Add hint on a phone", async () => {
+    await openPhone("/equipment", new NoPackagesApi());
+    // The first paint may still hold the creation snapshot, so wait for the loaded one.
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Starting equipment" })).getByText(NO_PACKAGES)).toBeTruthy());
+    expect(within(screen.getByRole("region", { name: "Starting equipment" })).getByText(ADD_HINT)).toBeTruthy();
+  });
+
+  it("desktop shows the same note and Add hint when there are no starting packages", async () => {
+    const user = userEvent.setup();
+    const api = new NoPackagesApi();
+    const id = await seededId(api, "Seraphine");
+    renderApp("/equipment", { api, openCharacterId: id });
+    await user.click(await screen.findByRole("tab", { name: "Additional treasure" }));
+    const box = await chooser();
+    expect(within(box).getByText(NO_PACKAGES)).toBeTruthy();
+    expect(within(box).getByText(ADD_HINT)).toBeTruthy();
   });
 
   it("desktop keeps the chooser under Additional treasure", async () => {

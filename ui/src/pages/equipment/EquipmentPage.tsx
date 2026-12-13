@@ -55,8 +55,9 @@ function Body() {
       <TabPanel active={active} idPrefix="equip">
         {active === "treasure" ? <div className="eq-page"><TreasureTab /><LoadoutTab /></div> : (
           <>
-            {/* Tester B3 (B-129): on a phone the starting equipment sits on top of the catalogue, where a new character equips. */}
-            {phone && active === "equipment" && packages.length > 0 && <div className="eq-start-wrap"><PackageChooser packages={packages} /></div>}
+            {/* Tester B3 (B-129): on a phone the starting equipment sits on top of the catalogue, where a new character equips.
+                GitHub #102: shown with no packages too, so rules without any (SRD 5.1) say so as desktop does. */}
+            {phone && active === "equipment" && <div className="eq-start-wrap"><PackageChooser packages={packages} /></div>}
             <EquipmentTab view={gearView(phone, active)} />
           </>
         )}
