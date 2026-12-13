@@ -52,3 +52,22 @@ describe("Open with: a file Android did not open (H5wn8)", () => {
     expect(importCharacter).not.toHaveBeenCalled();
   });
 });
+
+describe("Open with: a sheet layout file that starts the app (#87)", () => {
+  it("is imported to My layouts, not read as a character, when it was parked before the settings arrived", async () => {
+    // Arrange: a cold start. The OS parked the file before the app mounted, so it is drained on the first render.
+    const api = mock({ mobile: true, sheetLayouts: true });
+    const importCharacter = vi.spyOn(api, "importCharacter");
+    const importLayout = vi.spyOn(api, "importLayout");
+    const file = await api.exportLayout({ layoutId: "builtin:compact" });
+    api.openedFiles = [{ fileName: file.fileName, contentBase64: file.dataBase64 ?? "" }];
+
+    // Act
+    renderApp("/characters", { api });
+
+    // Assert
+    expect(await screen.findByText(/^Imported "Compact \(one page\)" to My layouts\./)).toBeTruthy();
+    expect(importLayout).toHaveBeenCalledTimes(1);
+    expect(importCharacter).not.toHaveBeenCalled();
+  });
+});

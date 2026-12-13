@@ -33,7 +33,8 @@ export function GlobalImport() {
   const { aiEnabled, aiAvailable } = usePlatform();
   const pickRef = useRef<HTMLInputElement>(null);
   const onImport = pathname === "/import";
-  const sheetLayouts = useSettings().settings.features?.sheetLayouts === true;
+  const { settings, loaded: settingsLoaded } = useSettings();
+  const sheetLayouts = settings.features?.sheetLayouts === true;
 
   const route = useCallback(async (files: File[]) => {
     const others: File[] = [];
@@ -83,7 +84,10 @@ export function GlobalImport() {
 
   // Files the OS opened with Borealis ("Open with" / share), drained on mount and when nudged: Tauri queues them
   // (macOS, iOS: `content:open-file`); Android's activity parks them for the backend and fires `borealis-open-file`.
+  // #87: nothing is drained before the settings arrive, so a file that started the app is routed with the real feature
+  // switches (a sheet layout file was read as a character while `features` still held the defaults).
   useEffect(() => {
+    if (!settingsLoaded) return;
     const drain = async () => {
       const taken = await api.takeOpenedFiles().catch(() => []);
       // a file the OS handed over that was not opened says why (H5wn8), it is never dropped silently
@@ -98,7 +102,7 @@ export function GlobalImport() {
     const onOpen = () => void drain();
     window.addEventListener("borealis-open-file", onOpen);
     return () => { off(); window.removeEventListener("borealis-open-file", onOpen); };
-  }, [api, route, toast]);
+  }, [api, route, toast, settingsLoaded]);
 
   // Files dropped from the OS on the desktop app: the backend handles the native drop and sends tokens and names only.
   useEffect(() => api.subscribe("files:dropped", (drop) => {
