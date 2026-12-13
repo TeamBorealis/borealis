@@ -85,6 +85,7 @@ pub(crate) const LABELS: &[(&str, &str)] = &[
     ("EFFECT", "EFF."),
     ("SOURCE", "SRC"),
     ("C R M", "CRM"),
+    ("CONTINUED", "CONT."),
     // Story
     ("PORTRAIT", "PORTR."),
     ("GENDER", "GENDER"),

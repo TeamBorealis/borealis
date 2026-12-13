@@ -32,6 +32,8 @@ mod tests;
 #[cfg(test)]
 mod tests_m5;
 #[cfg(test)]
+mod tests_m8;
+#[cfg(test)]
 mod tests_props;
 #[cfg(test)]
 mod tests_seams;

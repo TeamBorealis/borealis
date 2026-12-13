@@ -6,6 +6,7 @@ use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
 use crate::model_types::{Edition, EditionFields, FeatureData, LimitedUse, SheetData};
 use crate::pdf_form::{Mark, Shape};
+use crate::sheet_layout::TEXT_FLOOR_PT;
 
 /// Attack rows printed on page 1.
 pub(crate) const ATTACK_CAPACITY: usize = 6;
@@ -285,8 +286,17 @@ fn join(list: &[String]) -> String {
 }
 
 const ARMOR_TIP: &str = "Armor proficiencies";
-/// Smallest scale the armor note shrinks to before it moves to its own line.
+/// Smallest scale today's pages let the armor note shrink to before it moves to its own line.
 const ARMOR_NOTE_MIN_FIT: f32 = 0.78;
+
+/// Whether a single-line field `w` wide would cut `value` set in `t` (it shrinks to the legible
+/// size first).
+fn field_cuts(value: &str, t: &Txt, w: f32) -> bool {
+    let value = crate::pdf_draw::typographic_minus(value);
+    let avail = w - 2.0 * super::grid::FIELD_PAD;
+    let size = fit_size(t.style, &value, t.size, t.size.min(LEGIBLE_MIN), avail);
+    text_width(t.style, &value, size) > avail
+}
 
 /// Training and proficiencies (2024) / proficiencies and languages (2014).
 pub(crate) fn training(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
@@ -323,18 +333,32 @@ pub(crate) fn training(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData
         }
         let nt = Txt::new(c.s(6.0), Style::SansItalic, c.pal.ink2);
         let armor = join(&p.armor);
-        let fits = text_width(nt.style, &armor, nt.size * ARMOR_NOTE_MIN_FIT) <= x + w - cx - 2.0;
+        let rest = (x + w - cx).max(20.0);
+        // Today's pages keep the note beside the ticks while it fits at 78% (the field then
+        // cuts it at the legible size); composed pages move it as soon as it would be cut.
+        let fits = if c.uncut {
+            !field_cuts(&armor, &nt, rest)
+        } else {
+            text_width(nt.style, &armor, nt.size * ARMOR_NOTE_MIN_FIT) <= x + w - cx - 2.0
+        };
         if fits || armor.is_empty() {
-            let rest = (x + w - cx).max(20.0);
             let field = (cx, y, rest, 9.5);
             c.text_field(id::PROF_ARMOR, ARMOR_TIP, field, y + 6.6, &armor, &nt);
             y += 12.5;
         } else {
-            // The note would be cut ("Shie..."): give it its own line under the ticks.
+            // The note would be cut ("Shie..."): give it its own line under the ticks, or its
+            // own lines in a narrow block.
             y += 10.5;
-            let field = (x + LABEL_COL, y, w - LABEL_COL, 9.5);
-            c.text_field(id::PROF_ARMOR, ARMOR_TIP, field, y + 6.6, &armor, &nt);
-            y += 12.0;
+            let room = w - LABEL_COL;
+            if c.uncut && field_cuts(&armor, &nt, room) {
+                let lines = crate::pdf_form::wrap(&armor, nt.style, nt.size, room - 2.0).len();
+                let field = (x + LABEL_COL, y, room);
+                y += c.multiline_field(id::PROF_ARMOR, ARMOR_TIP, field, &armor, &nt, lines) + 2.5;
+            } else {
+                let field = (x + LABEL_COL, y, room, 9.5);
+                c.text_field(id::PROF_ARMOR, ARMOR_TIP, field, y + 6.6, &armor, &nt);
+                y += 12.0;
+            }
         }
         y += labelled(
             c,
@@ -564,11 +588,27 @@ fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n:
             true,
         );
     }
-    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2)
-        .align(Align::End)
-        .within(rw);
-    c.put(x + w, top + 7.0, &rt, &u.note());
-    let y = top + 9.5 + (rows - 1) as f32 * 9.0;
+    let mut y = top + 9.5 + (rows - 1) as f32 * 9.0;
+    // The recharge note takes the room the boxes leave, shrinking to the text floor; a note
+    // still too long goes on its own lines under the boxes (never cut, spec §7 rule 11).
+    let note = u.note();
+    let boxes_end = x + 1.0 + drawn.clamp(0, per_row) as f32 * 9.2;
+    let room = (x + w - boxes_end - 4.0).max(rw);
+    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).align(Align::End);
+    let size = fit_size(rt.style, &note, rt.size, TEXT_FLOOR_PT, room);
+    if !c.uncut {
+        let rt = rt.within(rw);
+        c.put(x + w, top + 7.0, &rt, &note);
+    } else if text_width(rt.style, &note, size) <= room {
+        c.put(x + w, top + 7.0, &rt.sized(size).within(room), &note);
+    } else {
+        let lead = rt.size * 1.25;
+        for line in wrap_lines(rt.style, rt.size, w - 2.0, &note) {
+            y += lead;
+            c.put(x + w, y - 2.0, &rt.within(w - 2.0), &line);
+        }
+        y += 1.5;
+    }
     c.hline(x, x + w, y, c.pal.rule, 0.5);
     c.close_group();
     y

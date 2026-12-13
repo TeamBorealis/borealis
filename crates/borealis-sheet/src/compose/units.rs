@@ -123,14 +123,17 @@ pub(crate) enum Unit {
     PersonalityBox(&'static str),
     /// The Classic casting headers of every caster, side by side.
     ClassicCasting,
-    /// A Classic spell level head and spell row.
+    /// A Classic spell level head (`cont`: repeated at the top of a column the level runs
+    /// into, without the slot fields) and spell row.
     ClassicLevel {
         caster: usize,
         level: u32,
+        cont: bool,
     },
     ClassicSpell {
         caster: usize,
         index: usize,
+        level: u32,
     },
     /// The equipment summary with coins (Classic: coins + list); the page of the full list.
     SummaryEquipment(Option<u32>),

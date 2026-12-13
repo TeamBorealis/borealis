@@ -4,12 +4,16 @@
 //! score boxes, inspiration and proficiency pills, save, skill and passive lists).
 
 use super::labels::fit_label;
-use crate::fonts::Style;
-use crate::layout::grid::{Align, Canvas, Txt, LABEL_SIZE};
+use crate::fonts::{text_width, Style};
+use crate::layout::grid::{fit_size, Align, Canvas, Txt, FIELD_PAD, LABEL_SIZE, LEGIBLE_MIN};
 use crate::model_ids as id;
 use crate::model_types::{EditionFields, SheetData, SkillData};
+use crate::pdf::PageOp;
+use crate::pdf_draw::typographic_minus;
 use crate::pdf_draw::{signed, Paint, Path};
+use crate::pdf_form::{FieldKind, FormField, TextField};
 use crate::pdf_form::{Mark, Shape};
+use crate::sheet_layout::TEXT_FLOOR_PT;
 
 /// Line weight and corner radius of a Classic box.
 pub(crate) const BOX_W: f32 = 1.0;
@@ -43,7 +47,73 @@ pub(crate) fn caption(c: &mut Canvas, (cx, base, w): (f32, f32, f32), text: &str
     c.label(cx, base, Align::Center, &label);
 }
 
-/// A boxed value with its caption under it (armour class, save DC...).
+/// Most lines a Classic value wraps to.
+const VALUE_MAX_LINES: usize = 3;
+/// Leading of a wrapped value, in em.
+const VALUE_LEAD: f32 = 1.2;
+/// Points a fitted value stays inside its room (float rounding of scaled widths).
+pub(crate) const FIT_SLACK: f32 = 0.05;
+
+/// How a value is set in `room` points at design size `size`: on one line, shrunk no smaller
+/// than the legible size; else wrapped between words (at most three lines) at the design size,
+/// the legible size or the text floor; as a last resort one line at the floor, where the field
+/// shortens a single word too long for any line (spec §7 rule 11: values wrap, never cut).
+/// Returns the size and the line count.
+pub(crate) fn value_fit(style: Style, size: f32, text: &str, room: f32) -> (f32, usize) {
+    let text = typographic_minus(text);
+    // Fit a hair inside the room: a size scaled to the exact width can measure a rounding over.
+    let one = fit_size(style, &text, size, size.min(LEGIBLE_MIN), room - FIT_SLACK);
+    if text_width(style, &text, one) <= room {
+        return (one, 1);
+    }
+    for s in [size, size.min(LEGIBLE_MIN), TEXT_FLOOR_PT] {
+        let words_fit = text
+            .split_whitespace()
+            .all(|word| text_width(style, word, s) <= room);
+        let lines = crate::pdf_form::wrap(&text, style, s, room).len();
+        if words_fit && lines <= VALUE_MAX_LINES {
+            return (s, lines);
+        }
+    }
+    (fit_size(style, &text, size, TEXT_FLOOR_PT, room), 1)
+}
+
+/// Height a value set as `(size, lines)` takes below its first baseline: the further lines and
+/// the descender.
+pub(crate) fn value_depth((size, lines): (f32, usize)) -> f32 {
+    (lines.max(1) - 1) as f32 * size * VALUE_LEAD + size * 0.3
+}
+
+/// A value field set as [`value_fit`] decided, its first baseline at `base`: one line in
+/// `(x, w)` (the field `h` tall from `top`), or wrapped lines from `top` down.
+pub(crate) fn value_field(
+    c: &mut Canvas,
+    (fid, tip, value): (&str, &str, &str),
+    (x, top, w, h): (f32, f32, f32, f32),
+    base: f32,
+    (t, (size, lines)): (&Txt, (f32, usize)),
+) {
+    let t = t.sized(size);
+    if lines <= 1 {
+        c.text_field(fid, tip, (x, top, w, h), base, value, &t);
+        return;
+    }
+    let lead = size * VALUE_LEAD;
+    let fh = (base - top) + value_depth((size, lines)) + 0.5;
+    let mut tf = TextField::new(&typographic_minus(value), size);
+    tf.style = t.style;
+    tf.color = t.color;
+    tf.align = t.align.into();
+    tf.multiline = true;
+    tf.leading = Some(lead);
+    tf.pad = FIELD_PAD;
+    tf.baseline = Some(base - top);
+    let f = FormField::new(fid, x, top, w, fh.max(h), FieldKind::Text(tf)).with_tooltip(tip);
+    c.push(PageOp::Field(f));
+}
+
+/// A boxed value with its caption under it (armour class, save DC...). A value too long for
+/// one line wraps, centred in the box.
 pub(crate) fn value_box(
     c: &mut Canvas,
     (x, y, w, h): (f32, f32, f32, f32),
@@ -53,14 +123,19 @@ pub(crate) fn value_box(
     rounded(c, (x, y, w, h));
     let size = c.s(12.0).min((h - CAPTION_H) * 0.75);
     let t = Txt::new(size, Style::SerifBold, c.pal.ink).align(Align::Center);
-    let base = y + (h - CAPTION_H) / 2.0 + size * 0.36 + 1.0;
-    c.text_field(
-        fid,
-        tip,
-        (x + 2.0, base - size, w - 4.0, size * 1.25),
+    let room = w - 4.0 - 2.0 * FIELD_PAD;
+    let fit = value_fit(t.style, size, value, room);
+    let (fs, lines) = fit;
+    let shift = (lines - 1) as f32 * fs * VALUE_LEAD / 2.0;
+    let base_size = if lines > 1 { fs } else { size };
+    let base = y + (h - CAPTION_H) / 2.0 + base_size * 0.36 + 1.0 - shift;
+    let top = base - if lines > 1 { fs * 1.05 } else { size };
+    value_field(
+        c,
+        (fid, tip, value),
+        (x + 2.0, top, w - 4.0, size * 1.25),
         base,
-        value,
-        &t,
+        (&t, fit),
     );
     caption(c, (x + w / 2.0, y + h - 2.5, w - 4.0), label);
 }

@@ -317,6 +317,9 @@ pub(crate) struct Canvas {
     /// A one-shot change to the next [`Canvas::heading`]: a composed block's own title (or none)
     /// in place of the heading its drawer has built in. Today's pages never set it.
     pub next_heading: Option<NextHeading>,
+    /// A composed page: today's drawers wrap, move or shrink a value to the text floor where
+    /// today's pages cut it with an ellipsis (spec §7 rule 11). Today's pages never set it.
+    pub uncut: bool,
 }
 
 /// A change to the next section heading a drawer draws.
@@ -340,6 +343,7 @@ impl Canvas {
             table_open: false,
             label_role: "Lbl",
             next_heading: None,
+            uncut: false,
         }
     }
 

@@ -92,6 +92,7 @@ impl<'e> Run<'e> {
         let o = &self.env.o.lopts;
         let g = Grid::new(o.paper);
         let mut c = Canvas::new(Palette::new(o.ink), false, g.w);
+        c.uncut = true;
         let Some(look) = &self.env.o.art else {
             c.artifact(|c| chrome::frame_and_corners(c, &g, o));
             return c;

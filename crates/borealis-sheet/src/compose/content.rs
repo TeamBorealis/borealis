@@ -625,10 +625,15 @@ fn classic_spell_queue(env: &Env) -> VecDeque<Item> {
                 q.push_back(Item::U(Unit::ClassicLevel {
                     caster: n,
                     level: row.level,
+                    cont: false,
                 }));
                 current = Some(row.level);
             }
-            q.push_back(Item::U(Unit::ClassicSpell { caster: n, index }));
+            q.push_back(Item::U(Unit::ClassicSpell {
+                caster: n,
+                index,
+                level: row.level,
+            }));
         }
     }
     q

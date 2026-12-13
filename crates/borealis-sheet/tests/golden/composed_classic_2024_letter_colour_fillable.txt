@@ -1,7 +1,7 @@
 pages: 3
 page 1
   roles: Artifact=134 H2=1 Lbl=44 P=106 TH=3
-  text-ops: 609
+  text-ops: 613
   colours (2): 0.000 0.000 0.000 RG; 0.000 0.000 0.000 rg
   fields (71):
     armor.heavy
@@ -94,8 +94,8 @@ page 2
     use.1.box.1
     use.2.box.1
 page 3
-  roles: Artifact=45 H1=1 Lbl=16 P=36
-  text-ops: 142
+  roles: Artifact=49 H1=1 Lbl=18 P=38
+  text-ops: 162
   colours (2): 0.000 0.000 0.000 RG; 0.000 0.000 0.000 rg
   fields (24):
     spell.1.list.10.prep

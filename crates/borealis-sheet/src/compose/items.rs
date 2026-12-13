@@ -124,6 +124,7 @@ impl Scratch {
     pub fn new(env: &Env, k: f32) -> Scratch {
         let mut c = Canvas::new(Palette::new(env.o.lopts.ink), false, f32::MAX);
         c.k = k;
+        c.uncut = true;
         Scratch {
             c,
             ids: Ids::default(),
@@ -264,7 +265,8 @@ fn draw_filler(dx: &mut Dx, f: &Filler, (x, y, w): (f32, f32, f32), avail: f32) 
 
 /// Prepare a queue to resume at the top of a new block or column: a table continues under its
 /// column labels, a feature group under "Group (continued)", a caster's spells under its
-/// continued head and the level's "(cont.)" band.
+/// continued head and the level's "(cont.)" band, a Classic spell list under its level box
+/// marked "continued".
 pub(crate) fn restart(q: &mut VecDeque<Item>) {
     let front = match q.front() {
         Some(f) => f.clone(),
@@ -296,6 +298,13 @@ pub(crate) fn restart(q: &mut VecDeque<Item>) {
                 cont: true,
             }));
             q.push_front(Item::U(Unit::SpellContHead(caster)));
+        }
+        Item::U(Unit::ClassicSpell { caster, level, .. }) => {
+            q.push_front(Item::U(Unit::ClassicLevel {
+                caster,
+                level,
+                cont: true,
+            }));
         }
         Item::U(Unit::SpellLevel { caster, .. } | Unit::SpellEmpty(caster)) => {
             q.push_front(Item::U(Unit::SpellContHead(caster)));

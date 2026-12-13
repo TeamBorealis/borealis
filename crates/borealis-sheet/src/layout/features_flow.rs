@@ -5,12 +5,13 @@
 use super::features_tables::{self as tables, TablePiece};
 use super::features_text::{line_count, split_text, Ids};
 use crate::fonts::{text_width, Style};
-use crate::layout::grid::{Align, Canvas, Txt, FIELD_PAD};
+use crate::layout::grid::{fit_size, tracked_width, Align, Canvas, Txt, FIELD_PAD, LEGIBLE_MIN};
 use crate::model_ids as id;
 use crate::model_types::SheetData;
 use crate::pdf::PageOp;
 use crate::pdf_draw::{Paint, Path};
 use crate::pdf_form::{FieldKind, FormField, TextField};
+use crate::sheet_layout::TEXT_FLOOR_PT;
 use std::collections::VecDeque;
 
 pub(crate) const HEAD_H: f32 = 17.5;
@@ -343,6 +344,41 @@ pub(crate) fn feature_piece(d: &SheetData, i: usize, summary: bool) -> Feat {
     }
 }
 
+/// The type and width of a feature's name. The name keeps up to 62% of the row while it fits
+/// there at the legible size; a longer name (a narrow column) takes the room the tag and pips
+/// leave and shrinks to the text floor rather than being cut (spec §7 rule 11).
+/// Today's pages (`uncut` false) keep the 62% cap and let the field cut the name.
+fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb, uncut: bool) -> (Txt, f32) {
+    let t = Txt::new(8.2 * k, Style::SansBold, ink);
+    let natural = text_width(t.style, &f.name, t.size) + 3.0;
+    let nw = natural.min(w * 0.62);
+    // As the field sets it: shrunk to `min` to fit `room`, or `None` when it would be cut.
+    let fits = |room: f32, min: f32, slack: f32| {
+        let size = fit_size(t.style, &f.name, t.size, min, room - slack);
+        (text_width(t.style, &f.name, size) <= room).then_some(size)
+    };
+    if !uncut || fits(nw - 2.0 * FIELD_PAD, t.size.min(LEGIBLE_MIN), 0.0).is_some() {
+        return (t, nw);
+    }
+    let tag = if f.tag.is_empty() {
+        0.0
+    } else {
+        tracked_width(Style::SansBold, &f.tag, 5.2 * k) + 5.0
+    };
+    let note = if f.summarised {
+        text_width(Style::SansItalic, "full text on page 99", 5.8 * k) + 4.0
+    } else {
+        0.0
+    };
+    let reserved = 4.0 + tag + f.pips as f32 * 6.4 + note;
+    let nw = natural.min((w - reserved).max(nw));
+    // A hair inside the room: a size scaled to the exact width can measure a rounding over.
+    match fits(nw - 2.0 * FIELD_PAD, TEXT_FLOOR_PT, 0.05) {
+        Some(size) => (t.sized(size), nw),
+        None => (t, nw),
+    }
+}
+
 fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
     let (ord, base_name, base_text) = (cx.ordinal, id::feat(f.n, "name"), id::feat(f.n, "text"));
@@ -355,8 +391,7 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
     } else if f.after_table {
         y_text = y;
     } else {
-        let t = Txt::new(8.2 * k, Style::SansBold, ink);
-        let nw = (text_width(Style::SansBold, &f.name, 8.2 * k) + 3.0).min(w * 0.62);
+        let (t, nw) = name_cell(f, (k, w), ink, cx.c.uncut);
         if f.detail {
             cx.landed.push((f.n, cx.page_idx));
             cx.c.put(x, y + 8.2 * k, &t.within(nw), &f.name);

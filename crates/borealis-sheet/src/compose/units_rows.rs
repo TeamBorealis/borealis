@@ -50,7 +50,9 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
     let c = &mut *dx.cx.c;
     let rect = (x, y, w);
     match u {
-        Unit::AtkHead(title, Atk::Classic) => classic_more::attack_head(c, rect, title.as_deref()),
+        Unit::AtkHead(title, Atk::Classic) => {
+            classic_more::attack_head(c, d, rect, title.as_deref())
+        }
         Unit::AtkRow(i, Atk::Classic) => classic_more::attack_row(c, d, rect, *i),
         Unit::AtkNotes => classic_more::attack_notes(c, rect),
         Unit::AtkHead(title, style) if narrow(*style, w) => narrow_head(c, rect, title.as_deref()),
@@ -89,17 +91,25 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
             None => 0.0,
         },
         Unit::ClassicCasting => classic_casting(c, d, rect, &sfx),
-        Unit::ClassicLevel { caster: n, level } => c.group("TR", |c| {
-            classic_more::spell_level(c, d, rect, (*n, *level), &sfx)
-        }),
-        Unit::ClassicSpell { caster: n, index } => {
-            match caster(d, *n).and_then(|k| spell_row(k, *index)) {
-                Some(row) => c.group("TR", |c| {
-                    classic_more::spell(c, rect, (*n, *index), row, &sfx)
-                }),
-                None => 0.0,
+        Unit::ClassicLevel {
+            caster: n,
+            level,
+            cont,
+        } => c.group("TR", |c| {
+            if *cont {
+                classic_more::spell_level_continued(c, rect, *level)
+            } else {
+                classic_more::spell_level(c, d, rect, (*n, *level), &sfx)
             }
-        }
+        }),
+        Unit::ClassicSpell {
+            caster: n, index, ..
+        } => match caster(d, *n).and_then(|k| spell_row(k, *index)) {
+            Some(row) => c.group("TR", |c| {
+                classic_more::spell(c, rect, (*n, *index), row, &sfx)
+            }),
+            None => 0.0,
+        },
         Unit::SpellContHead(n) => match caster(d, *n) {
             Some(k) => spells_table::continued_head(c, rect, &k.class),
             None => 0.0,

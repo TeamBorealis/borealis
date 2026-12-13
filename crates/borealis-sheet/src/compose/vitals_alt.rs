@@ -4,12 +4,13 @@
 
 use super::classic::{caption, rounded, value_box, CAPTION_H};
 use super::labels::fit_label;
-use crate::fonts::Style;
-use crate::layout::grid::{Align, Canvas, Txt, LABEL_SIZE};
+use crate::fonts::{text_width, Style};
+use crate::layout::grid::{fit_size, tracked_width, Align, Canvas, Txt, LABEL_SIZE, LEGIBLE_MIN};
 use crate::model_ids as id;
 use crate::model_types::{Edition, SheetData};
 use crate::pdf_draw::signed;
 use crate::pdf_form::{Mark, Shape};
+use crate::sheet_layout::TEXT_FLOOR_PT;
 
 const DICE_PER_ROW: u32 = 8;
 const DIE_STEP: f32 = 7.6;
@@ -45,15 +46,17 @@ fn hit_dice(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
         .map(|h| format!("{}d{}", h.count, h.die))
         .collect::<Vec<_>>()
         .join(" + ");
-    label(c, (x, y + 7.0, w * 0.5), "HIT DICE");
     let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink).align(Align::End);
+    let (lw, tx, tw) = total_room(c, &total, tt.size, w);
+    label(c, (x, y + 7.0, lw), "HIT DICE");
+    let size = fit_size(tt.style, &total, tt.size, TEXT_FLOOR_PT, tw - 2.0 - 0.05);
     c.text_field(
         id::HD_TOTAL,
         "Hit dice",
-        (x + w * 0.45, y + 0.5, w * 0.55, 8.5),
+        (x + tx, y + 0.5, tw, 8.5),
         y + 7.0,
         &total,
-        &tt,
+        &tt.sized(size),
     );
     let n = per_row(w);
     let mut ry = y + 11.0;
@@ -88,6 +91,29 @@ fn hit_dice(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
     ry - y
 }
 
+/// Room for the hit dice label and total in a row `w` wide: the label's width, then the total
+/// field's start and width. The total keeps today's place while it fits there at the legible
+/// size; otherwise the label shortens ("HD") when that is what lets the total fit whole.
+fn total_room(c: &Canvas, total: &str, size: f32, w: f32) -> (f32, f32, f32) {
+    // As the field sets it: shrunk to `min` (a hair inside `room` with `slack`), not cut.
+    let fits = |room: f32, min: f32, slack: f32| {
+        let s = fit_size(Style::SansBold, total, size, min, room - slack);
+        text_width(Style::SansBold, total, s) <= room
+    };
+    if fits(w * 0.55 - 2.0, LEGIBLE_MIN, 0.0) {
+        return (w * 0.5, w * 0.45, w * 0.55);
+    }
+    let caps = LABEL_SIZE * c.k;
+    let full = tracked_width(Style::SansBold, "HIT DICE", caps);
+    let short = tracked_width(Style::SansBold, "HD", caps);
+    let label_w = if fits(w - full - 5.0, TEXT_FLOOR_PT, 0.05) {
+        full
+    } else {
+        short
+    };
+    (label_w, label_w + 3.0, w - label_w - 3.0)
+}
+
 /// Death saves: successes and failures, three circles each; returns the height used.
 fn death_saves(c: &mut Canvas, (x, y, w): (f32, f32, f32), with_label: bool) -> f32 {
     let mut top = y;
@@ -98,13 +124,21 @@ fn death_saves(c: &mut Canvas, (x, y, w): (f32, f32, f32), with_label: bool) -> 
     let lt = Txt::new(c.s(6.2), Style::Sans, c.pal.ink2);
     let step = 9.0;
     let marks_w = 2.0 * step + 7.0;
-    for (row, (text, ok)) in [("Successes", true), ("Failures", false)]
+    let lw = (w - marks_w - 3.0).max(6.0);
+    // Shrink to the text floor, then both rows take their short forms; never cut (spec §7
+    // rule 11).
+    let use_short = ["Successes", "Failures"].iter().any(|full| {
+        let size = fit_size(lt.style, full, lt.size, TEXT_FLOOR_PT, lw);
+        text_width(lt.style, full, size) > lw
+    });
+    for (row, (full, short, ok)) in [("Successes", "Succ.", true), ("Failures", "Fail.", false)]
         .into_iter()
         .enumerate()
     {
         let by = top + row as f32 * 9.4;
-        let lw = (w - marks_w - 3.0).max(6.0);
-        c.put(x, by + 6.0, &lt.within(lw), text);
+        let text = if use_short { short } else { full };
+        let size = fit_size(lt.style, text, lt.size, TEXT_FLOOR_PT, lw);
+        c.put(x, by + 6.0, &lt.sized(size).within(lw), text);
         for n in 1..=3u32 {
             let fid = if ok {
                 id::death_success(n)
@@ -113,7 +147,7 @@ fn death_saves(c: &mut Canvas, (x, y, w): (f32, f32, f32), with_label: bool) -> 
             };
             c.check(
                 &fid,
-                text,
+                full,
                 (x + w - marks_w + (n - 1) as f32 * step, by, 7.0),
                 Shape::Circle,
                 Mark::Fill,
