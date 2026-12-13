@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Button, ComboBox, Modal, ToggleSwitch, useToast } from "../../components";
 import { ArtSlider, CLASSIC_ART_TEXT, LayoutThumb, Swatch, type SheetLookState } from "./pickers";
 import { LAYOUT_FILE_ACCEPT } from "./pickers/layoutFiles";
@@ -17,6 +17,21 @@ export function designOptions(designs: DesignSummary[], autoLabel: string | null
     ...designs.filter((d) => d.kind === "class").map((d) => ({ value: d.id, label: d.name })),
     ...designs.filter((d) => d.kind === "expansion").map((d) => ({ value: d.id, label: `${byId.get(d.classId ?? "")?.name ?? ""} · ${d.name}` })),
   ];
+}
+
+const RADIO_STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+/** A radio group's keys (ARIA radio pattern, §15): one tab stop; arrows move to the next or previous radio and pick it. */
+export function radioKey(e: KeyboardEvent<HTMLElement>, pick: (value: string) => void): void {
+  const step = RADIO_STEP[e.key];
+  if (!step) return;
+  const radios = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
+  const at = radios.indexOf(document.activeElement as HTMLElement);
+  const next = radios[(at + step + radios.length) % radios.length];
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
+  pick(next.dataset.value ?? "");
 }
 
 /**
@@ -49,8 +64,8 @@ export function LayoutDesignScreen({ look, characterName, onClose }: { look: She
         {info && <p className="sl-hint">{info.reason}.</p>}
         <p className="sl-hint">Characters made before Borealis 1.6 keep the general Borealis design until you change it.</p>
       </section>
-      <section>
-        <h3 className="sl-phone-sec">Art amount</h3>
+      <section aria-labelledby={`${designId}-art`}>
+        <h3 className="sl-phone-sec" id={`${designId}-art`}>Art amount</h3>
         {list?.classic
           ? <p className="sl-classic-art">{CLASSIC_ART_TEXT}</p>
           : <ArtSlider value={look.art} inkUse={info?.inkUse ?? null} onChange={look.previewArt} onCommit={(v) => void look.commitArt(v)} label="Art amount" />}
@@ -59,12 +74,13 @@ export function LayoutDesignScreen({ look, characterName, onClose }: { look: She
         <span>Classic sheet (all characters)</span>
         <ToggleSwitch checked={list?.classic ?? false} onChange={(on) => void look.setClassic(on)} label="Classic sheet (all characters)" />
       </div>
-      <section>
-        <h3 className="sl-phone-sec">Layout for all characters</h3>
+      <section aria-labelledby={`${designId}-lay`}>
+        <h3 className="sl-phone-sec" id={`${designId}-lay`}>Layout for all characters</h3>
         {list?.note && <p className="sl-hint" role="status">{list.note}</p>}
-        <div role="radiogroup" aria-label="Layouts" className="sl-phone-cards">
-          {list?.layouts.map((l) => (
-            <button key={l.id} type="button" role="radio" aria-checked={l.id === chosen} className="sl-phone-card" onClick={() => setPick(l.id)}>
+        <div role="radiogroup" aria-label="Layouts" className="sl-phone-cards" onKeyDown={(e) => radioKey(e, setPick)}>
+          {list?.layouts.map((l, i) => (
+            <button key={l.id} type="button" role="radio" aria-checked={l.id === chosen} className="sl-phone-card" data-value={l.id}
+              tabIndex={l.id === chosen || (!chosen && i === 0) ? 0 : -1} onClick={() => setPick(l.id)}>
               <LayoutThumb pages={l.thumbnail} width={44} />
               <span className="sl-pop-text">
                 <b>{l.name}{l.id === list.effectiveId ? <span className="sl-badge">In use</span> : null}</b>

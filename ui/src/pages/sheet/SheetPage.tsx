@@ -24,6 +24,7 @@ import { attunementWarnings } from "../equipment/attunement";
 import { useSheetLook } from "./pickers";
 import { LeavesOutLine, SheetLookPanel } from "./SheetLookPanel";
 import { LAYOUT_SCREEN_TITLE, LayoutDesignScreen } from "./LayoutDesignScreen";
+import { scrollBehavior } from "../../lib/motion";
 
 /** #87: the layout editor (desktop only), loaded when first opened. */
 const LayoutEditor = lazy(() => import("./editor/LayoutEditor").then((m) => ({ default: m.LayoutEditor })));
@@ -72,7 +73,7 @@ function Body() {
   const generateNow = async () => {
     if (phone) setPhoneOpen(true);
     const ok = await generate();
-    if (ok && narrow && !phone) pane.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (ok && narrow && !phone) pane.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   };
 
   // B-143: the status bar's View sheet (`?preview=1`) opens the sheet with its preview generated, as Generate Preview does.

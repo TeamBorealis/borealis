@@ -65,9 +65,9 @@ export function LayoutPicker({ list, value, onChange, dirty, label = "Layout" }:
         <div ref={box} id={`${id}-pop`} className="sl-pop sl-layout-pop" role="listbox" aria-label={label} onKeyDown={onKey}>
           {layoutSections(list).map((s) => (
             <div key={s.title} role="group" aria-label={s.title}>
-              <div className="sl-pop-sec" role="presentation">{s.title}</div>
+              <div className="sl-pop-sec" aria-hidden="true">{s.title}</div>
               {s.layouts.map((l) => (
-                <div key={l.id} role="option" tabIndex={-1} aria-selected={l.id === value} className="sl-pop-item"
+                <div key={l.id} role="option" tabIndex={l.id === value ? 0 : -1} aria-selected={l.id === value} className="sl-pop-item"
                   onClick={() => pick(l.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(l.id); } }}>
                   <LayoutThumb pages={l.thumbnail} width={34} />
                   <span className="sl-pop-text">

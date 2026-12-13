@@ -78,10 +78,23 @@ describe("#87 phone Layout & design screen (§12)", () => {
     expect(within(dlg).getByText(PHONE_LAYOUT_NOTE)).toBeTruthy();
     expect(within(dlg).getByText(/keep the general Borealis design until you change it/)).toBeTruthy();
     await within(dlg).findByRole("slider", { name: "Art amount" });
+    // The section heading says "Art amount"; the slider's own label is for screen readers only.
+    expect(within(dlg).getAllByText("Art amount").filter((e) => !e.classList.contains("sr-only"))).toHaveLength(1);
 
     const cards = within(dlg).getByRole("radiogroup", { name: "Layouts" });
     const inUse = within(cards).getByRole("radio", { checked: true });
     expect(inUse.textContent).toContain("In use");
+    // §15: the radio group is one tab stop, and the arrows move to the next layout and pick it.
+    const radios = within(cards).getAllByRole("radio");
+    expect(radios.filter((r) => r.tabIndex === 0)).toEqual([inUse]);
+    inUse.focus();
+    await user.keyboard("{ArrowDown}");
+    const next = radios[(radios.indexOf(inUse) + 1) % radios.length]!;
+    expect(document.activeElement).toBe(next);
+    expect(next.getAttribute("aria-checked")).toBe("true");
+    expect(next.tabIndex).toBe(0);
+    await user.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(inUse);
     const use = within(dlg).getByRole("button", { name: "Use this layout" }) as HTMLButtonElement;
     expect(use.disabled).toBe(true);
     await user.click(within(cards).getByRole("radio", { name: /^Compact/ }));

@@ -54,7 +54,7 @@ export function Canvas(p: CanvasProps) {
   const g = p.geometry;
   const html = p.html;
   const cls = ["le-page", p.classic && "classic", p.ink && "ink", p.continuation && "cont"].filter(Boolean).join(" ");
-  const style = { width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-accent" as string]: p.accent };
+  const style = { width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-accent" as string]: p.accent, ["--le-scale" as string]: String(p.scale) };
   return (
     <div className="le-stage" style={{ width: `${g.width * p.scale}pt`, height: `${g.height * p.scale}pt` }}>
       <div

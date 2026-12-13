@@ -40,6 +40,17 @@ export function focusBlock(pageEl: HTMLElement | null, id: string | null): void 
   });
 }
 
+/** How many frames to wait for the inspector to be drawn before giving up. */
+const INSPECTOR_FRAMES = 10;
+
+/** Focus an element once React has drawn it (the inspector of a block just selected may take a few frames). */
+export function focusWhenDrawn(ref: RefObject<HTMLElement>, frames = INSPECTOR_FRAMES): void {
+  requestAnimationFrame(() => {
+    if (ref.current) ref.current.focus();
+    else if (frames > 0) focusWhenDrawn(ref, frames - 1);
+  });
+}
+
 export function useBlockActions(d: BlockActionDeps) {
   const { doc, cat, page, say, toast } = d;
   const name = useCallback((kind: string) => kindName(cat, kind), [cat]);
@@ -123,7 +134,7 @@ export function useBlockActions(d: BlockActionDeps) {
     e.preventDefault();
     e.stopPropagation();
     if (cmd.type === "remove") remove(id);
-    else if (cmd.type === "options") { doc.view({ selected: id }); requestAnimationFrame(() => d.inspectorRef.current?.focus()); }
+    else if (cmd.type === "options") { doc.view({ selected: id }); focusWhenDrawn(d.inspectorRef); }
     else if (cmd.type === "cancel") doc.view({ selected: null });
     else if (cmd.type === "undo") undoLast();
     else if (cmd.type === "redo") { if (doc.redo()) say("Redone."); }

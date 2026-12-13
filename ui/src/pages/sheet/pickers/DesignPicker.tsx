@@ -43,6 +43,17 @@ export function designRows(designs: DesignSummary[], value: string, info: Design
   return rows;
 }
 
+/** The rows split at their section headings: the rows before the first heading have no title. */
+export function designSections(rows: DesignRow[]): { title: string | null; rows: DesignRow[] }[] {
+  const out: { title: string | null; rows: DesignRow[] }[] = [];
+  for (const r of rows) {
+    const last = out[out.length - 1];
+    if (r.section !== null || !last) out.push({ title: r.section, rows: [r] });
+    else last.rows.push(r);
+  }
+  return out;
+}
+
 /** The label of the current choice on the button. */
 export function designButtonLabel(designs: DesignSummary[], value: string, info: DesignInfo | null): string {
   if (value === "auto") return info ? `Auto · ${info.design.label}` : "Auto";
@@ -97,17 +108,26 @@ export function DesignPicker({ designs, value, info, onChange, label = "Design" 
         <span className="sl-caret" aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div ref={menu} id={`${id}-pop`} className="sl-pop sl-design-pop" role="menu" aria-label={label} onKeyDown={onMenuKey}>
-          {rows.map((r) => (
-            <div key={r.value} role="none">
-              {r.section && <div className="sl-pop-sec" role="presentation">{r.section}</div>}
-              <button type="button" role="menuitemradio" aria-checked={r.value === value} tabIndex={-1}
-                className={`sl-pop-item ${r.nested ? "nested" : ""}`} onClick={() => pick(r.value)}>
-                <Swatch accent={r.accent} />
-                <span className="sl-pop-text"><b>{r.title}</b><small>{r.sub}</small></span>
-              </button>
-            </div>
-          ))}
+        <div id={`${id}-pop`} className="sl-pop sl-design-pop">
+          {/* The menu holds only its items and labelled groups (§15); the note sits outside it. */}
+          <div ref={menu} role="menu" aria-label={label} onKeyDown={onMenuKey}>
+            {designSections(rows).map((sec) => {
+              const items = sec.rows.map((r) => (
+                <button key={r.value} type="button" role="menuitemradio" aria-checked={r.value === value} tabIndex={r.value === value ? 0 : -1}
+                  className={`sl-pop-item ${r.nested ? "nested" : ""}`} onClick={() => pick(r.value)}>
+                  <Swatch accent={r.accent} />
+                  <span className="sl-pop-text"><b>{r.title}</b><small>{r.sub}</small></span>
+                </button>
+              ));
+              if (!sec.title) return items;
+              return (
+                <div key={sec.title} role="group" aria-label={sec.title}>
+                  <div className="sl-pop-sec" aria-hidden="true">{sec.title}</div>
+                  {items}
+                </div>
+              );
+            })}
+          </div>
           <p className="sl-pop-foot">The design and the art amount belong to this character. Characters made before 1.6 keep the general Borealis design until you change it.</p>
         </div>
       )}

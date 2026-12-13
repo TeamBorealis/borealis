@@ -1,13 +1,14 @@
 /* #87 desktop layout editor (§11, U7: dark classic chrome, square corners, small-caps headings, 26 px targets, 2 px focus ring). */
 .le-root {
   --le-win: #101010; --le-panel: #151515; --le-panel-2: #1a1a1b; --le-line: #2a2a2b; --le-btn: #242425; --le-btn-h: #333334;
-  --le-text: #dcdcdc; --le-muted: #9a9a9a; --le-dim: #6d6d6d; --le-gold: #d4a52a; --le-warn: #cf6e39; --le-danger: #be3e3e; --le-ok: #2f875b;
+  --le-text: #dcdcdc; --le-muted: #9a9a9a; --le-dim: #6d6d6d; --le-gold: #d4a52a; --le-warn: #cf6e39; --le-badge-warn: #b0561f; --le-danger: #be3e3e; --le-ok: #2f875b;
   --le-ink: #1f272b; --le-ink-2: #4e585d; --le-ink-3: #868a86; --le-rule: #cfc9bc;
   position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto auto 1fr 26px;
   background: var(--le-win); color: var(--le-text); font: 12px/1.35 "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif; color-scheme: dark;
 }
 .le-root button, .le-root select, .le-root input, .le-root textarea { font: inherit; color: inherit; }
 .le-root :focus-visible { outline: 2px solid var(--le-gold); outline-offset: 1px; }
+/* Text on the panels is --le-muted or lighter (at least 4.5:1); --le-dim is only for disabled controls. */
 .le-muted { color: var(--le-muted); }
 .le-warn-text { color: var(--le-warn); }
 .le-grow { flex: 1; }
@@ -47,7 +48,7 @@
 @media (hover: hover) and (pointer: fine) { .le-pi:hover:not(:disabled) { background: #222; } }
 .le-pi:disabled { cursor: default; color: var(--le-dim); }
 .le-pi .gl { width: 22px; height: 18px; display: grid; place-items: center; background: #26282a; color: var(--le-gold); font-size: 11px; font-weight: 700; }
-.le-pi .mn { font-size: 10px; color: var(--le-dim); }
+.le-pi .mn { font-size: 10px; color: var(--le-muted); }
 .le-pi .used { font-size: 9px; color: var(--le-muted); text-transform: uppercase; margin-inline-start: 4px; }
 .le-pi .miss { font-size: 9px; color: var(--le-warn); text-transform: uppercase; margin-inline-start: 4px; font-weight: 700; }
 .le-pal.drop-del { background: #2a1616; box-shadow: inset 0 0 0 2px var(--le-danger); }
@@ -73,14 +74,15 @@
 .le-page:focus { outline: none; }
 .le-page.cont { box-shadow: 0 2px 14px #0009, 0 0 0 1px var(--le-warn); }
 .le-page-art { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.le-cont-note { position: absolute; left: 24pt; right: 24pt; top: 46%; text-align: center; font: italic 9pt "Noto Sans", sans-serif; color: var(--le-ink-3); }
+.le-cont-note { position: absolute; left: 24pt; right: 24pt; top: 46%; text-align: center; font: italic 9pt "Noto Sans", sans-serif; color: var(--le-ink-2); }
 
 /* blocks: frames and titles (no grid is drawn, S12) */
 .le-blk { position: absolute; display: flex; flex-direction: column; touch-action: none; cursor: grab; }
-.le-blk:focus { outline: none; }
-.le-blk:focus-visible { box-shadow: 0 0 0 2px var(--le-gold); }
+/* The focus ring stays 2 screen px at every zoom (§15): the page is scaled by --le-scale. */
+.le-blk:focus:not(:focus-visible) { outline: none; }
+.le-blk:focus-visible { outline: calc(2px / var(--le-scale, 1)) solid var(--le-gold); outline-offset: calc(1px / var(--le-scale, 1)); z-index: 4; }
 .le-blk .bb { flex: 1; min-height: 0; overflow: hidden; display: grid; place-items: center; }
-.le-blk-kind { font: italic 6.4pt/1.2 "Noto Sans", sans-serif; color: var(--le-ink-3); text-align: center; padding: 2pt; }
+.le-blk-kind { font: italic 6.4pt/1.2 "Noto Sans", sans-serif; color: var(--le-ink-2); text-align: center; padding: 2pt; }
 .le-blk.fr-card { border: .9pt solid var(--le-ink-3); border-radius: 3pt; padding: 3pt 5pt 4pt; }
 .le-blk.fr-line { border: .75pt solid var(--le-ink-3); border-radius: 1.5pt; padding: 3pt 5pt 4pt; }
 .le-blk.fr-classic { border: 1pt solid var(--le-ink); border-radius: 6pt; padding: 3pt 4pt 1.5pt; }
@@ -109,7 +111,7 @@
 .le-h-s { bottom: -4pt; left: calc(50% - 3.5pt); cursor: ns-resize; }
 .le-h-se { right: -4pt; bottom: -4pt; cursor: nwse-resize; }
 .le-badges { position: absolute; right: 2pt; bottom: 2pt; z-index: 4; display: flex; gap: 3pt; pointer-events: none; }
-.le-badge { padding: 1.5pt 4pt; background: var(--le-warn); color: #fff; font: 600 6.3pt/1.2 "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 3px #0005; }
+.le-badge { padding: 1.5pt 4pt; background: var(--le-badge-warn); color: #fff; font: 600 6.3pt/1.2 "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 3px #0005; }
 .le-badge.small { background: #8a5a14; }
 .le-badge.bad { background: var(--le-danger); }
 .le-ghost { position: absolute; z-index: 7; border: 1.3pt dashed var(--le-gold); background: #d4a52a22; pointer-events: none; display: grid; place-items: center; padding: 4pt; text-align: center; color: #7a5600; }
@@ -129,7 +131,7 @@
 .le-f select, .le-f input[type="text"], .le-f textarea { width: 100%; min-height: 26px; background: #1e1e1f; border: 1px solid #3a3a3a; border-radius: 0; padding: 0 6px; font-size: 12px; }
 .le-f textarea { padding: 4px 6px; resize: vertical; }
 .le-f > label.le-chk { display: inline-flex; text-transform: none; font-size: 12px; color: var(--le-text); font-weight: 400; }
-.le-help { font-size: 11px; color: var(--le-dim); margin-top: 3px; }
+.le-help { font-size: 11px; color: var(--le-muted); margin-top: 3px; }
 .le-help.warn { color: var(--le-warn); }
 .le-rng { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
 .le-rng input { min-height: 26px; accent-color: var(--le-gold); }
@@ -146,7 +148,7 @@
 .le-fitinfo.warn { border-inline-start-color: var(--le-warn); }
 .le-fitinfo.bad { border-inline-start-color: var(--le-danger); }
 .le-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 12px 0; }
-.le-kbd { margin: 14px 12px 0; font-size: 11px; color: var(--le-dim); }
+.le-kbd { margin: 14px 12px 0; font-size: 11px; color: var(--le-muted); }
 .le-kbd kbd { background: #222; border: 1px solid #3a3a3a; padding: 0 4px; font: 10px ui-monospace, monospace; color: var(--le-muted); }
 .le-order { list-style: decimal; margin: 0; padding-inline-start: 22px; }
 .le-order li { padding: 1px 0; }

@@ -27,6 +27,20 @@ async function focusBlock(ctx: Ctx, label: string): Promise<void> {
 
 const live = (ctx: Ctx) => ctx.screen.getByTestId('le-live');
 
+/** Waits (up to 5 s) until the focused element is a `tag` with this text. */
+async function waitForFocus(ctx: Ctx, tag: string, text: string): Promise<void> {
+  let got = '';
+  for (let i = 0; i < 50; i++) {
+    got = await ctx.browser.evaluate((t: string) => {
+      const a = document.activeElement;
+      return a && a.tagName === t ? a.textContent ?? '' : `${a?.tagName ?? 'none'}: ${a?.textContent?.slice(0, 40) ?? ''}`;
+    }, tag);
+    if (got === text) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`expected focus on the ${tag} "${text}", got ${got}`);
+}
+
 describe('#87 layout editor keyboard (web mock)', { tags: ['sheet-layouts'] }, () => {
   test('Tab reaches the blocks in reading order', async (ctx) => {
     await openEditor(ctx);
@@ -74,8 +88,7 @@ describe('#87 layout editor keyboard (web mock)', { tags: ['sheet-layouts'] }, (
     await openEditor(ctx);
     await focusBlock(ctx, 'Features & traits');
     await ctx.browser.keyboard.press('Enter');
-    const focused = await ctx.browser.evaluate((_: null) => document.activeElement?.textContent ?? '', null);
-    if (focused !== 'Features & traits') throw new Error(`expected the inspector heading, got ${focused}`);
+    await waitForFocus(ctx, 'H2', 'Features & traits');
     await focusBlock(ctx, 'Features & traits');
     await ctx.browser.keyboard.press('Delete');
     await expect(live(ctx)).toHaveText('Features and traits removed. Ctrl+Z to undo.');

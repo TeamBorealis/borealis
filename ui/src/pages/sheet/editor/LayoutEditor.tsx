@@ -183,7 +183,7 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
       <StatusBar preview={preview} info={look.info} notOnSheet={missing} classic={classic} />
       {newDrag.chip && <div className="le-chip" style={{ left: newDrag.chip.x, top: newDrag.chip.y }} aria-hidden="true">{newDrag.chip.name}</div>}
       <EditorToasts toasts={toasts} onDismiss={dismiss} />
-      <div className="sr-only" role="status" aria-live="assertive" aria-atomic="true" data-testid="le-live">{live}</div>
+      <div className="sr-only" aria-live="assertive" aria-atomic="true" data-testid="le-live">{live}</div>
       {file.dialogs}
     </div>
   );
