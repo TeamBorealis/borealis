@@ -50,13 +50,14 @@ impl AppState {
                 "Choose the other edition to start over in.",
             ));
         }
-        let (base, level, restricted, portrait) = self.read(id, |_, session| {
+        let (base, level, restricted, portrait, look) = self.read(id, |_, session| {
             let c = &session.character;
             Ok((
                 c.build.abilities.base,
                 c.build.level().max(1),
                 c.build.restricted_sources.clone(),
                 c.portrait.clone(),
+                (c.details.sheet_design.clone(), c.details.sheet_art),
             ))
         })?;
         let offered: std::collections::BTreeSet<String> = self
@@ -96,6 +97,11 @@ impl AppState {
         draft.character.portrait = portrait;
         draft.character.build.abilities.base = base;
         draft.character.build.restricted_sources = restricted;
+        // #87: the same character keeps its look; an imported one is not moved to Auto (user decision 2026-12-13).
+        (
+            draft.character.details.sheet_design,
+            draft.character.details.sheet_art,
+        ) = look;
         self.save_new_character(draft)
     }
 }
