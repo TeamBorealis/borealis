@@ -44,12 +44,12 @@ describe("#87 layout editor: keyboard and announcements", () => {
     act(() => block(/^Vitals,/).focus());
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await said("Swapped Vitals (one row) and Combat stats (row).");
-    expect(block(/^Vitals, column 5, row 12, 8 by 4 cells/)).toBeTruthy();
-    expect(block(/^Combat stats, column 5, row 6, 8 by 6 cells/)).toBeTruthy();
+    expect(block(/^Vitals, column 5, row 13, 8 by 3 cells/)).toBeTruthy();
+    expect(block(/^Combat stats, column 5, row 6, 8 by 7 cells/)).toBeTruthy();
     const toast = screen.getByTestId("le-toast");
     expect(toast.textContent).toContain("Swapped Vitals (one row) and Combat stats (row).");
     await user.click(within(toast).getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(block(/^Vitals, column 5, row 6, 8 by 6 cells/)).toBeTruthy());
+    await waitFor(() => expect(block(/^Vitals, column 5, row 6, 8 by 7 cells/)).toBeTruthy());
   });
 
   it("Delete removes with the spoken undo hint; Ctrl+Z and Ctrl+Shift+Z undo and redo", async () => {
@@ -69,10 +69,10 @@ describe("#87 layout editor: keyboard and announcements", () => {
     const { user } = await openEditor();
     act(() => block(/^Equipment,/).focus());
     await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
-    await said("Equipment resized at column 9, row 47. 4 by 11 cells.");
+    await said("Equipment resized at column 9, row 53. 4 by 5 cells.");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Equipment" })));
-    expect(screen.getByText("Column 9, row 47 · 4 × 11 cells · comfortable 6 × 5 (smaller: text shrinks, then continues)")).toBeTruthy();
+    expect(screen.getByText("Column 9, row 53 · 4 × 5 cells · comfortable 3 × 14 (smaller: text shrinks, then continues)")).toBeTruthy();
   });
 });
 

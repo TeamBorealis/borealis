@@ -63,7 +63,8 @@ export interface SheetLayout {
   grid: { columns: number; rows: number };
   text: { base: number; min: number };
   pages: LayoutPage[];
-  continuation: { columns: number };
+  /** `header`: "full" repeats the full page header on continuation pages; absent or "slim" uses the slim one. */
+  continuation: { columns: number; header?: "full" | "slim" };
 }
 
 /* ---------- Catalogue (§6) ---------- */
