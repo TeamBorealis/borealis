@@ -118,7 +118,9 @@ fn card_look(mut page: crate::pdf::PdfPage, art: &ArtLook, ink: bool) -> crate::
     }
     let amount = art.amount.min(CARD_ART_MAX);
     let d = &art.design;
+    let sigils = look::card_sigils(&ops, d, amount, ink);
     page.ops = look::finish(ops, Look::Design { d, amount, ink }, ink);
+    page.ops.extend(sigils);
     look::tint_card_outlines(&mut page.ops, card_outline_rgb(d, amount, ink), ink);
     page
 }

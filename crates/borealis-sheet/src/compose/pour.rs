@@ -234,11 +234,11 @@ pub(crate) fn is_spell(item: &Item) -> bool {
     matches!(
         item,
         Item::U(
-            Unit::SpellHead(_)
+            Unit::SpellHead(..)
                 | Unit::SpellContHead(_)
                 | Unit::SpellLevel { .. }
                 | Unit::SpellRow { .. }
-                | Unit::SpellPooled
+                | Unit::SpellPooled(_)
         )
     )
 }

@@ -50,6 +50,8 @@ pub(crate) struct BlockSpec {
     pub chain: Option<usize>,
     /// Shows what fits and points at the next full block of its kind for the rest.
     pub preview: bool,
+    /// The page has a portrait block of its own (appearance then shows only its fields).
+    pub page_portrait: bool,
 }
 
 impl BlockSpec {
@@ -176,6 +178,7 @@ fn spec_for(env: &Env, page: usize, b: &Block, geo: &GridGeometry) -> BlockSpec 
         options: b.options.clone(),
         chain: None,
         preview: false,
+        page_portrait: false,
     }
 }
 
@@ -205,10 +208,14 @@ pub(crate) fn plan(env: &Env) -> Plan {
             continue;
         }
         let idx = pages.len();
-        let blocks: Vec<BlockSpec> = reading_order(page)
+        let mut blocks: Vec<BlockSpec> = reading_order(page)
             .into_iter()
             .map(|b| spec_for(env, idx, b, &geo))
             .collect();
+        let portrait = blocks.iter().any(|b| b.kind_id == "portrait");
+        for b in &mut blocks {
+            b.page_portrait = portrait;
+        }
         if page.print == PrintRule::HasContent
             && !blocks.iter().any(|b| content::has_content(env, b))
         {

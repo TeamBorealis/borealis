@@ -86,8 +86,8 @@ impl<'e> Run<'e> {
     /// A blank page canvas with the page art: the design's under layers, a veil behind each of
     /// `veils` (the blocks' boxes), then its over layers; today's frame and corners without a
     /// design.
-    /// `header`: the content box of the page's full header, which carries the header band (none:
-    /// the band stays at the page top, as today).
+    /// `header`: the content box of the page's header (full or slim), which carries the header
+    /// band; `None`: the page has no header, so no band.
     pub fn canvas(&self, veils: &[RectPt], header: Option<RectPt>) -> Canvas {
         let o = &self.env.o.lopts;
         let g = Grid::new(o.paper);
@@ -99,17 +99,16 @@ impl<'e> Run<'e> {
         if look.classic {
             return c;
         }
-        // The band sits where today's sheet has it for a full header at the top of the grid,
-        // and moves with a header placed elsewhere.
-        let shift = header.map_or_else(crate::design::BandShift::default, |h| {
+        // The band sits where today's sheet has it for a header at the top of the grid, moves
+        // with a header placed elsewhere, and goes with a missing one.
+        let shift = header.map(|h| {
             let top = self.env.geo.cell_rect(0, 0, GRID_COLUMNS, FULL_HEADER_ROWS);
             crate::design::BandShift::between(
                 units::ribbon_box((top.x, top.y, top.w)),
                 units::ribbon_box((h.x, h.y, h.w)),
             )
         });
-        let art =
-            crate::design::page_art_at(o.paper, &look.design, look.amount, o.ink, Some(shift));
+        let art = crate::design::page_art_at(o.paper, &look.design, look.amount, o.ink, shift);
         c.ops.extend(art.under.iter().cloned());
         for r in veils {
             if let Some(op) = art.veil(r.x, r.y, r.w, r.h) {
@@ -210,19 +209,33 @@ pub(crate) fn run(env: &Env, plan: &Plan, nums: &Numbers) -> Pass {
     }
 }
 
-/// The rect a block's content goes in (inside its frame).
+/// The rect a block's content goes in (inside its frame; a Classic frame keeps room for its
+/// caption under the content).
 fn content_rect(spec: &BlockSpec) -> RectPt {
     let r = spec.rect;
     if framed(spec).is_some() {
+        let caption = if classic_caption_room(spec) {
+            CLASSIC_CAPTION_H
+        } else {
+            0.0
+        };
         RectPt {
             x: r.x + FRAME_PAD,
             y: r.y + FRAME_PAD,
             w: r.w - 2.0 * FRAME_PAD,
-            h: r.h - 2.0 * FRAME_PAD,
+            h: r.h - 2.0 * FRAME_PAD - caption,
         }
     } else {
         r
     }
+}
+
+/// Room a Classic frame keeps for its caption.
+const CLASSIC_CAPTION_H: f32 = 8.0;
+
+/// Whether a block keeps room for a Classic caption (a hidden title has none).
+fn classic_caption_room(spec: &BlockSpec) -> bool {
+    content::classic_frame(spec) && spec.title != super::plan::Title::Hidden
 }
 
 /// The frame the layout set on a block, when it draws one.
@@ -256,6 +269,22 @@ fn chain_fits(env: &Env, q: &VecDeque<Item>, rects: &[(RectPt, usize)], k: f32) 
         pour_columns(&mut dx, &mut q, (r.x, r.y, r.w), r.y + r.h, *cols, false);
     }
     q.is_empty()
+}
+
+/// The lowest bottom at which `q` still fits in the block's columns, so they come out even.
+fn balanced_bottom(env: &Env, q: &VecDeque<Item>, (r, cols): (RectPt, usize), k: f32) -> f32 {
+    const STEPS: usize = 14;
+    let fits = |h: f32| chain_fits(env, q, &[(RectPt { h, ..r }, cols)], k);
+    let (mut lo, mut hi) = (0.0_f32, r.h);
+    for _ in 0..STEPS {
+        let mid = (lo + hi) / 2.0;
+        if fits(mid) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    r.y + hi
 }
 
 /// The chain's queue at its fitted size (§7 rule 3: one size per chain).
@@ -314,7 +343,7 @@ fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
     let header = page
         .blocks
         .iter()
-        .find(|b| b.kind_id == "header" && b.arrangement == "full")
+        .find(|b| b.kind_id == "header")
         .map(content_rect);
     let mut c = run.canvas(&veils, header);
     let mut sections: Vec<Section> = Vec::new();
@@ -325,6 +354,7 @@ fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
             let start = c.ops.len();
             c.open_group("Sect");
             draw_frame(&mut c, spec, run.env.o.art.as_ref());
+            classic_caption(&mut c, run.env, spec);
             match spec.fit() {
                 BlockFit::Whole => {
                     whole_block(run, &mut c, (p, b), spec, &mut report, &mut sections)
@@ -390,19 +420,33 @@ pub(crate) fn text_escapes(ops: &[crate::pdf::PageOp], r: RectPt) -> bool {
     false
 }
 
+/// The caption of a Classic frame: the block's title in small capitals under its content.
+fn classic_caption(c: &mut Canvas, env: &Env, spec: &BlockSpec) {
+    if !classic_caption_room(spec) {
+        return;
+    }
+    let Some(text) = content::caption(env, spec) else {
+        return;
+    };
+    let r = spec.rect;
+    let base = r.y + r.h - FRAME_PAD - 1.5;
+    super::classic::caption(c, (r.x + r.w / 2.0, base, r.w - 2.0 * FRAME_PAD), &text);
+}
+
 fn draw_frame(c: &mut Canvas, spec: &BlockSpec, art: Option<&ArtLook>) {
     let Some(frame) = framed(spec) else { return };
     let r = spec.rect;
     let (radius, width) = match frame {
         Frame::Card => (4.0, 1.0),
-        Frame::Classic => (6.0, 0.8),
+        Frame::Classic => (super::classic::BOX_R, super::classic::BOX_W),
         _ => (0.0, 0.5),
     };
-    // A card frame takes the design's outline tint (no fill, S14).
+    // A card frame takes the design's outline tint (no fill, S14); a Classic frame is ink.
     let rule = match art {
         Some(a) if frame == Frame::Card && !a.classic => {
             crate::design::card_outline_rgb(&a.design, a.amount, c.pal.ink_mode)
         }
+        _ if frame == Frame::Classic => c.pal.ink,
         _ => c.pal.rule,
     };
     c.artifact(|c| {
@@ -537,7 +581,11 @@ fn flow_block(
     let bottom = r.y + r.h;
     let fits = chain_fits(env, &run.chains[ci].q, &[(r, cols)], k);
     let mut q = std::mem::take(&mut run.chains[ci].q);
-    let room = if fits { bottom } else { bottom - MARK_H * k };
+    let room = match (fits, content::balanced(spec)) {
+        (true, true) => balanced_bottom(env, &q, (r, cols), k),
+        (true, false) => bottom,
+        (false, _) => bottom - MARK_H * k,
+    };
     let poured = run.with_dx(c, (k, ordinal), |dx| {
         pour_columns(dx, &mut q, (r.x, r.y, r.w), room, cols, false)
     });

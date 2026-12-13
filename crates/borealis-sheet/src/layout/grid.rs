@@ -23,6 +23,8 @@ pub(crate) const START_COL_W: f32 = 178.0;
 pub(crate) const COL_GAP: f32 = 10.0;
 /// Label size (5.4 pt caps, tracked).
 pub(crate) const LABEL_SIZE: f32 = 5.4;
+/// Width a heading keeps after its title for the star.
+const HEADING_STAR_ROOM: f32 = 10.0;
 /// Label tracking, in em.
 pub(crate) const LABEL_TRACK: f32 = 0.09;
 /// Size scale of compact mode.
@@ -312,6 +314,18 @@ pub(crate) struct Canvas {
     table_open: bool,
     /// Structure role of [`Canvas::label`] (`TH` inside a table header row).
     label_role: &'static str,
+    /// A one-shot change to the next [`Canvas::heading`]: a composed block's own title (or none)
+    /// in place of the heading its drawer has built in. Today's pages never set it.
+    pub next_heading: Option<NextHeading>,
+}
+
+/// A change to the next section heading a drawer draws.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum NextHeading {
+    /// No heading: the content starts at the top.
+    Hide,
+    /// This text in place of the drawer's own.
+    Text(String),
 }
 
 impl Canvas {
@@ -325,6 +339,7 @@ impl Canvas {
             in_artifact: false,
             table_open: false,
             label_role: "Lbl",
+            next_heading: None,
         }
     }
 
@@ -544,12 +559,20 @@ impl Canvas {
     /// Section heading: serif title, gold star, rule to the end of the column. Returns the y
     /// where content starts.
     pub fn heading(&mut self, x: f32, y: f32, w: f32, title: &str, hint: Option<&str>) -> f32 {
+        let custom = match self.next_heading.take() {
+            Some(NextHeading::Hide) => return y,
+            Some(NextHeading::Text(t)) => Some(t),
+            None => None,
+        };
+        let title = custom.as_deref().unwrap_or(title);
         let size = self.s(10.4);
         let base = y + self.s(9.4);
         // The title shrinks (then shortens) to the width; a hint that would not fit is left out.
         let title_t = Txt::new(size, Style::SerifBold, self.pal.ink);
-        let title_t = if text_width(title_t.style, title, size) > w {
-            title_t.within(w)
+        // Room for the star after the title, so a long title never pushes it out of the box.
+        let room = w - HEADING_STAR_ROOM;
+        let title_t = if text_width(title_t.style, title, size) > room {
+            title_t.within(room)
         } else {
             title_t
         };
@@ -562,7 +585,9 @@ impl Canvas {
             }
         }
         self.four_star(end + 7.0, base - 3.2, 2.4, self.pal.gold);
-        self.hline(end + 13.0, x + w, base - 3.2, self.pal.rule, 0.6);
+        if end + 13.0 < x + w {
+            self.hline(end + 13.0, x + w, base - 3.2, self.pal.rule, 0.6);
+        }
         y + self.s(17.5)
     }
 

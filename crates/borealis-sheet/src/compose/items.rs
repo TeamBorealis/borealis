@@ -19,7 +19,9 @@ pub(crate) enum Filler {
     /// Blank equipment rows down to the block bottom.
     EquipRows,
     /// Ruled notes lines (with an optional heading) down to the block bottom.
-    Notes(Option<String>),
+    /// Ruled notes lines under an optional title; `true`: no line below the room (a Classic
+    /// caption sits under it).
+    Notes(Option<String>, bool),
     /// Vertical space.
     Gap(f32),
 }
@@ -49,9 +51,14 @@ impl Item {
     /// The table this item is a row of (`None` for anything else).
     pub fn row_of(&self) -> Table {
         match self {
-            Item::U(Unit::AtkRow(_)) => Table::Attacks,
+            Item::U(Unit::AtkRow(..)) => Table::Attacks,
             Item::U(Unit::UseRow(_)) => Table::Uses,
-            Item::U(Unit::SpellRow { .. } | Unit::SpellLevel { .. }) => Table::Spells,
+            Item::U(
+                Unit::SpellRow { .. }
+                | Unit::SpellLevel { .. }
+                | Unit::ClassicLevel { .. }
+                | Unit::ClassicSpell { .. },
+            ) => Table::Spells,
             Item::P(Piece::EquipRow(_)) => Table::Equipment,
             _ => Table::None,
         }
@@ -60,9 +67,9 @@ impl Item {
     /// The table this item opens (a head).
     pub fn opens(&self) -> Table {
         match self {
-            Item::U(Unit::AtkHead(_)) => Table::Attacks,
+            Item::U(Unit::AtkHead(..)) => Table::Attacks,
             Item::U(Unit::UseHead(_)) => Table::Uses,
-            Item::U(Unit::SpellHead(_) | Unit::SpellContHead(_)) => Table::Spells,
+            Item::U(Unit::SpellHead(..) | Unit::SpellContHead(_)) => Table::Spells,
             Item::P(Piece::EquipHead { .. }) => Table::Equipment,
             _ => Table::None,
         }
@@ -191,9 +198,12 @@ const MIN_TEXT_W: f32 = 40.0;
 fn filler_min(f: &Filler, k: f32) -> f32 {
     match f {
         Filler::Gap(g) => *g,
-        Filler::AttackRows(_) | Filler::EquipRows | Filler::Notes(_) => 0.0 * k,
+        Filler::AttackRows(_) | Filler::EquipRows | Filler::Notes(..) => 0.0 * k,
     }
 }
+
+/// Pitch of ruled notes lines (as `layout::notes_to` draws them).
+const NOTES_PITCH: f32 = 11.0;
 
 /// Draw `item` at `(x, y)` in width `w` with `avail` points below; `last` marks the last item
 /// of its queue (a growing region fills the room). Returns the height used.
@@ -240,8 +250,13 @@ fn draw_filler(dx: &mut Dx, f: &Filler, (x, y, w): (f32, f32, f32), avail: f32) 
             flow::blank_rows(c, (x, y, w), y + avail);
             avail.max(0.0)
         }
-        Filler::Notes(title) => {
-            crate::layout::notes_to(c, (x, y, w), y + avail, title.as_deref());
+        Filler::Notes(title, inside) => {
+            let bottom = if *inside {
+                y + avail - c.s(NOTES_PITCH) * 0.5
+            } else {
+                y + avail
+            };
+            crate::layout::notes_to(c, (x, y, w), bottom, title.as_deref());
             avail.max(0.0)
         }
     }
@@ -272,7 +287,7 @@ pub(crate) fn restart(q: &mut VecDeque<Item>) {
                 hint: None,
             }));
         }
-        Item::U(Unit::AtkRow(_)) => q.push_front(Item::U(Unit::AtkHead(None))),
+        Item::U(Unit::AtkRow(_, style)) => q.push_front(Item::U(Unit::AtkHead(None, style))),
         Item::U(Unit::UseRow(_)) => q.push_front(Item::U(Unit::UseHead(None))),
         Item::U(Unit::SpellRow { caster, level, .. }) => {
             q.push_front(Item::U(Unit::SpellLevel {

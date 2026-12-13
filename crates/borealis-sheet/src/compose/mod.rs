@@ -7,6 +7,8 @@
 //! Composition runs twice: the first pass finds where everything lands, the second draws the
 //! same layout with the page numbers of the "continued on page N" notes filled in.
 
+mod classic;
+mod classic_more;
 mod cont;
 pub(crate) mod content;
 mod fit;
@@ -19,12 +21,16 @@ pub(crate) mod plan;
 mod pour;
 pub(crate) mod swap;
 mod units;
+mod units_alt;
 mod units_rows;
+mod vitals_alt;
 
 #[cfg(test)]
 mod swap_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_m5;
 #[cfg(test)]
 mod tests_props;
 #[cfg(test)]
@@ -148,14 +154,17 @@ pub(crate) struct Numbers {
     pub whole: HashMap<(usize, usize), u32>,
 }
 
-/// Compose `d` with `layout`.
-pub(crate) fn compose(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Composed {
-    let geo = GridGeometry::for_paper(o.lopts.paper);
+/// The environment and the resolved plan of `layout` for this character.
+fn prepare<'a>(
+    d: &'a SheetData,
+    layout: &'a Layout,
+    o: &'a ComposeOptions,
+) -> (Env<'a>, plan::Plan) {
     let mut env = Env {
         d,
         layout,
         o,
-        geo,
+        geo: GridGeometry::for_paper(o.lopts.paper),
         slots_placed: false,
     };
     let plan = plan::plan(&env);
@@ -164,6 +173,12 @@ pub(crate) fn compose(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Com
         .iter()
         .flat_map(|p| &p.blocks)
         .any(|b| b.kind_id == "slots");
+    (env, plan)
+}
+
+/// Compose `d` with `layout`.
+pub(crate) fn compose(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Composed {
+    let (env, plan) = prepare(d, layout, o);
     let first = page::run(&env, &plan, &Numbers::default());
     let second = page::run(&env, &plan, &first.found);
     debug_assert_eq!(first.pages.len(), second.pages.len());
@@ -175,6 +190,13 @@ pub(crate) fn compose(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Com
         blocks: second.reports,
         not_on_sheet: not_on_sheet(d, layout),
     }
+}
+
+/// What each block does at a single layout pass: overflow, moves and fitted sizes, without the
+/// second pass that settles page numbers (a swap compares arrangements by these alone).
+pub(crate) fn measure(d: &SheetData, layout: &Layout, o: &ComposeOptions) -> Vec<BlockReport> {
+    let (env, plan) = prepare(d, layout, o);
+    page::run(&env, &plan, &Numbers::default()).reports
 }
 
 /// A field name repeated on the sheet is a mirror (one value shown twice, like the name in

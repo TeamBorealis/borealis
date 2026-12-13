@@ -64,6 +64,53 @@ pub(crate) fn finish(ops: Vec<PageOp>, look: Look<'_>, ink: bool) -> Vec<PageOp>
     out
 }
 
+/// Size of the class sigil in a card's top-right corner, and its inset.
+const CARD_SIGIL: f32 = 8.0;
+const CARD_SIGIL_INSET: f32 = 4.0;
+
+/// Whether `op` is a card outline as `Canvas::card` draws it (0.8 pt in the rule colour, round
+/// corners, no fill).
+fn card_outline(op: &PageOp, rule: Rgb) -> Option<super::geom::Bounds> {
+    let PageOp::Path { path, paint } = op else {
+        return None;
+    };
+    let rounded = path.segs.iter().any(|s| matches!(s, Seg::Cubic(..)));
+    let outline =
+        rounded && paint.fill.is_none() && paint.stroke == Some(rule) && paint.width == 0.8;
+    outline.then(|| super::geom::op_bounds(op)).flatten()
+}
+
+/// The class sigil in the top-right corner of every card, where no text is (a long title keeps
+/// its room). Empty for the general design.
+pub(crate) fn card_sigils(
+    ops: &[PageOp],
+    d: &ResolvedDesign,
+    amount: u8,
+    ink: bool,
+) -> Vec<PageOp> {
+    use super::geom::Bounds;
+    let rule = Palette::new(ink).rule;
+    let texts: Vec<Bounds> = ops
+        .iter()
+        .filter(|op| matches!(op, PageOp::Text { .. }))
+        .filter_map(super::geom::op_bounds)
+        .collect();
+    let free = |b: &Bounds| {
+        texts
+            .iter()
+            .all(|t| t.x1 <= b.x0 || t.x0 >= b.x1 || t.y1 <= b.y0 || t.y0 >= b.y1)
+    };
+    ops.iter()
+        .filter_map(|op| card_outline(op, rule))
+        .filter_map(|card| {
+            let x = card.x1 - CARD_SIGIL_INSET - CARD_SIGIL;
+            let y = card.y0 + CARD_SIGIL_INSET;
+            free(&Bounds::rect(x, y, CARD_SIGIL, CARD_SIGIL)).then_some((x, y))
+        })
+        .flat_map(|at| design::sigil(d, amount, ink, at, CARD_SIGIL))
+        .collect()
+}
+
 /// Recolour card outlines (`Canvas::card`: 0.8 pt in the rule colour, round corners, no fill)
 /// with the design's card outline tint.
 pub(crate) fn tint_card_outlines(ops: &mut [PageOp], outline: Rgb, ink: bool) {

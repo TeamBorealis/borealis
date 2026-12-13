@@ -1,10 +1,10 @@
 //! Main-flow sections of page 1: weapons, senses and defences, training and proficiencies,
 //! conditions with exhaustion, limited uses, features summary and notes.
 
-use super::grid::{wrap_lines, Align, Canvas, Grid, Txt};
+use super::grid::{fit_size, wrap_lines, Align, Canvas, Grid, Txt, LABEL_SIZE, LEGIBLE_MIN};
 use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
-use crate::model_types::{Edition, EditionFields, FeatureData, SheetData};
+use crate::model_types::{Edition, EditionFields, FeatureData, LimitedUse, SheetData};
 use crate::pdf_form::{Mark, Shape};
 
 /// Attack rows printed on page 1.
@@ -305,6 +305,11 @@ pub(crate) fn training(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData
         let bt = Txt::new(c.s(7.4), Style::Sans, c.pal.ink);
         let mut cx = x + LABEL_COL;
         for (n, (label, on)) in ticks.into_iter().enumerate() {
+            // A narrow block takes the ticks onto a second line.
+            if n > 0 && cx + 10.0 + text_width(bt.style, label, bt.size) > x + w {
+                cx = x + LABEL_COL;
+                y += 10.5;
+            }
             c.check(
                 id::ARMOR_TRAINING[n],
                 label,
@@ -450,21 +455,43 @@ pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Optio
         Some(t) => c.heading(x, y, w, t, Some("refill on the rest shown")),
         None => y,
     };
-    let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
-    c.label(x + 2.0, y + 5.0, Align::Start, "FEATURE");
-    c.label(boxes_x, y + 5.0, Align::Start, "USES");
-    c.label(rech_x, y + 5.0, Align::Start, "RECHARGE");
+    if w >= USES_FULL_W {
+        let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
+        c.label(x + 2.0, y + 5.0, Align::Start, "FEATURE");
+        c.label(boxes_x, y + 5.0, Align::Start, "USES");
+        c.label(rech_x, y + 5.0, Align::Start, "RECHARGE");
+    } else {
+        let size = LABEL_SIZE * c.k;
+        let fit = crate::compose::labels::fit_label;
+        let rw = NARROW_RECHARGE_W.min(w * 0.4);
+        c.label(
+            x + 2.0,
+            y + 5.0,
+            Align::Start,
+            &fit("FEATURE", size, w - rw - 4.0),
+        );
+        c.label(x + w, y + 5.0, Align::End, &fit("RECHARGE", size, rw));
+    }
     y += 8.0;
     c.hline(x, x + w, y, c.pal.ink, 0.9);
     c.open_group("L");
     y
 }
 
+/// Width from which the uses table keeps its fixed name column; a narrower table sets each use
+/// on two lines (name; boxes and recharge).
+const USES_FULL_W: f32 = 265.0;
+/// Width of the recharge column of a narrow table.
+const NARROW_RECHARGE_W: f32 = 52.0;
+
 /// Limited use `i` (0-based; ids `use.{i+1}.*`) at `y`, an `LI`. Returns the y below it.
 pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
     let Some(u) = d.limited_uses.get(i) else {
         return y;
     };
+    if w < USES_FULL_W {
+        return use_row_narrow(c, (x, y, w), u, i + 1);
+    }
     let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
     let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
     c.open_group("LI");
@@ -497,6 +524,51 @@ pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData,
     let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).within(x + w - rech_x);
     c.put(rech_x, y + 8.6, &rt, &u.note());
     let y = y + rh;
+    c.hline(x, x + w, y, c.pal.rule, 0.5);
+    c.close_group();
+    y
+}
+
+/// A use in a narrow table: the name on its own line, then the boxes and the recharge note.
+fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n: usize) -> f32 {
+    c.open_group("LI");
+    let size = fit_size(Style::SansBold, &u.name, c.s(8.0), LEGIBLE_MIN, w - 2.0);
+    let bt = Txt::new(size, Style::SansBold, c.pal.ink);
+    c.text_field(
+        &id::use_name(n),
+        "Limited use name",
+        (x + 1.0, y + 1.0, w - 2.0, 11.0),
+        y + 8.8,
+        &u.name,
+        &bt,
+    );
+    let rw = NARROW_RECHARGE_W.min(w * 0.4);
+    let per_row = (((w - rw - 4.0) / 9.2) as i32).max(1);
+    let drawn = u.max.min(MAX_USE_BOXES);
+    let rows = ((drawn + per_row - 1) / per_row).max(1);
+    let top = y + 12.0;
+    for m in 1..=drawn {
+        let (col, row) = ((m - 1) % per_row, (m - 1) / per_row);
+        let at = (
+            x + 1.0 + col as f32 * 9.2,
+            top + 1.0 + row as f32 * 9.0,
+            7.0,
+        );
+        c.check(
+            &id::use_box(n, m),
+            "Use",
+            at,
+            Shape::Circle,
+            Mark::Fill,
+            false,
+            true,
+        );
+    }
+    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2)
+        .align(Align::End)
+        .within(rw);
+    c.put(x + w, top + 7.0, &rt, &u.note());
+    let y = top + 9.5 + (rows - 1) as f32 * 9.0;
     c.hline(x, x + w, y, c.pal.rule, 0.5);
     c.close_group();
     y

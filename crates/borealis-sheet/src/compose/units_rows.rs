@@ -3,7 +3,9 @@
 
 use super::items::Dx;
 use super::labels::fit_label;
-use super::units::Unit;
+use super::plan::Title;
+use super::units::{set_heading, Atk, SlotStyle, Unit};
+use super::{classic_more, units_alt};
 use crate::fonts::Style;
 use crate::layout::grid::{Align, Canvas, Txt, LABEL_SIZE};
 use crate::layout::lists;
@@ -48,28 +50,56 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
     let c = &mut *dx.cx.c;
     let rect = (x, y, w);
     match u {
-        Unit::AtkHead(title) if w < FULL_ATTACK_W => narrow_head(c, rect, title.as_deref()),
-        Unit::AtkHead(title) => lists::attack_head(c, rect, d, title.as_deref()) - y,
-        Unit::AtkRow(i) if w < FULL_ATTACK_W => narrow_row(c, d, rect, *i),
-        Unit::AtkRow(i) => lists::attack_row(c, rect, d, *i) - y,
+        Unit::AtkHead(title, Atk::Classic) => classic_more::attack_head(c, rect, title.as_deref()),
+        Unit::AtkRow(i, Atk::Classic) => classic_more::attack_row(c, d, rect, *i),
+        Unit::AtkNotes => classic_more::attack_notes(c, rect),
+        Unit::AtkHead(title, style) if narrow(*style, w) => narrow_head(c, rect, title.as_deref()),
+        Unit::AtkHead(title, _) => lists::attack_head(c, rect, d, title.as_deref()) - y,
+        Unit::AtkRow(i, style) if narrow(*style, w) => narrow_row(c, d, rect, *i),
+        Unit::AtkRow(i, _) => lists::attack_row(c, rect, d, *i) - y,
         Unit::UseHead(title) => lists::uses_head(c, rect, title.as_deref()) - y,
         Unit::UseRow(i) => lists::use_row(c, rect, d, *i) - y,
-        Unit::SpellPooled => match d.spellcasting.pooled {
-            Some(pool) => spells_slots::pooled(c, rect, pool, &sfx) + BLOCK_GAP,
-            None => 0.0,
-        },
-        Unit::SpellHead(_) if dx.env.slots_placed => spells_table::intro(c, rect),
-        Unit::SpellHead(n) => match caster(d, *n) {
-            Some(k) => {
-                let h = slots(c, rect, *n, k, &sfx);
-                h + spells_table::intro(c, (x, y + h, w))
+        Unit::SpellPooled(t) => match d.spellcasting.pooled {
+            Some(pool) => {
+                set_heading(c, t);
+                let h = spells_slots::pooled(c, rect, pool, &sfx) + BLOCK_GAP;
+                c.next_heading = None;
+                h
             }
             None => 0.0,
         },
-        Unit::Slots(n) => match caster(d, *n) {
-            Some(k) => slots(c, rect, *n, k, &sfx),
+        Unit::SpellHead(_, t) if dx.env.slots_placed => {
+            set_heading(c, t);
+            let h = spells_table::intro(c, rect);
+            c.next_heading = None;
+            h
+        }
+        Unit::SpellHead(n, t) => match caster(d, *n) {
+            Some(k) => {
+                let h = slots(c, rect, (*n, k), (SlotStyle::Row, &Title::Default), &sfx);
+                set_heading(c, t);
+                let i = spells_table::intro(c, (x, y + h, w));
+                c.next_heading = None;
+                h + i
+            }
             None => 0.0,
         },
+        Unit::Slots(n, style, t) => match caster(d, *n) {
+            Some(k) => slots(c, rect, (*n, k), (*style, t), &sfx),
+            None => 0.0,
+        },
+        Unit::ClassicCasting => classic_casting(c, d, rect, &sfx),
+        Unit::ClassicLevel { caster: n, level } => c.group("TR", |c| {
+            classic_more::spell_level(c, d, rect, (*n, *level), &sfx)
+        }),
+        Unit::ClassicSpell { caster: n, index } => {
+            match caster(d, *n).and_then(|k| spell_row(k, *index)) {
+                Some(row) => c.group("TR", |c| {
+                    classic_more::spell(c, rect, (*n, *index), row, &sfx)
+                }),
+                None => 0.0,
+            }
+        }
         Unit::SpellContHead(n) => match caster(d, *n) {
             Some(k) => spells_table::continued_head(c, rect, &k.class),
             None => 0.0,
@@ -111,13 +141,46 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
     }
 }
 
+/// Gap between the casting headers of several casters.
+const CASTING_GAP: f32 = 10.0;
+
+/// The Classic casting header of every caster side by side; returns the height.
+fn classic_casting(c: &mut Canvas, d: &SheetData, (x, y, w): (f32, f32, f32), sfx: &str) -> f32 {
+    let casters = &d.spellcasting.casters;
+    let n = casters.len().max(1) as f32;
+    let cw = (w - CASTING_GAP * (n - 1.0)) / n;
+    casters
+        .iter()
+        .enumerate()
+        .map(|(i, k)| {
+            let at = x + i as f32 * (cw + CASTING_GAP);
+            classic_more::casting_header(c, (at, y, cw), (i + 1, k), sfx)
+        })
+        .fold(0.0, f32::max)
+}
+
+/// Whether an attack table is set narrow (name, hit, damage).
+fn narrow(style: Atk, w: f32) -> bool {
+    style == Atk::Narrow || w < FULL_ATTACK_W
+}
+
 /// Cast strip, slot tracker and pact slots of caster `n`; returns the height.
-fn slots(c: &mut Canvas, (x, y, w): (f32, f32, f32), n: usize, k: &CasterData, sfx: &str) -> f32 {
+fn slots(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    (n, k): (usize, &CasterData),
+    (style, title): (SlotStyle, &Title),
+    sfx: &str,
+) -> f32 {
     let mut h = spells_slots::strip(c, (x, y, w), n, k, sfx) + BLOCK_GAP;
-    if k.has_slot_tracker() {
+    set_heading(c, title);
+    if k.has_slot_tracker() && style == SlotStyle::Grid {
+        h += units_alt::slots_grid(c, (x, y + h, w), n, k, sfx);
+    } else if k.has_slot_tracker() {
         let head = ("Spell slots", "tick when expended", None);
         h += spells_slots::slot_table(c, (x, y + h, w), SlotIds::Class(n), k.slots, head, sfx);
     }
+    c.next_heading = None;
     if let Some(pact) = k.pact {
         h += spells_slots::pact(c, (x, y + h, w), n, pact, sfx);
     }

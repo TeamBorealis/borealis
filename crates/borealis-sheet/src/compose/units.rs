@@ -5,11 +5,12 @@
 use super::geom::translate;
 use super::items::Dx;
 use super::labels::fit_label;
-use super::units_rows;
+use super::plan::Title;
+use super::{classic, classic_more, units_alt, units_rows, vitals_alt};
 use crate::fonts::Style;
 use crate::layout::abilities;
 use crate::layout::chrome;
-use crate::layout::grid::{Align, Canvas, Grid, Palette, Txt, LABEL_SIZE, MARGIN_X};
+use crate::layout::grid::{Align, Canvas, Grid, NextHeading, Palette, Txt, LABEL_SIZE, MARGIN_X};
 use crate::layout::lists;
 use crate::layout::page_companion::score_boxes_in;
 use crate::layout::page_features::features_flow::{
@@ -50,6 +51,26 @@ const MINI_GAP: f32 = 4.0;
 /// Heading, coin boxes and column labels of the equipment summary.
 const SUMMARY_HEAD: f32 = 17.5 + 25.0 + 8.0;
 
+/// How an attack table is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Atk {
+    /// The full table, or name, hit and damage in a narrow block.
+    Auto,
+    /// Name, hit and damage at any width.
+    Narrow,
+    /// Name, bonus, damage (Classic).
+    Classic,
+}
+
+/// How a slots block is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SlotStyle {
+    /// The cast strip and a row of nine levels.
+    Row,
+    /// The cast strip and a 3 x 3 grid of levels.
+    Grid,
+}
+
 /// A section drawn as one.
 #[derive(Debug, Clone)]
 pub(crate) enum Unit {
@@ -69,14 +90,48 @@ pub(crate) enum Unit {
     Skills(Option<String>, usize, bool),
     Passives(Option<String>),
     Stats,
+    /// Combat stats in rows of three.
+    StatsGrid,
     Vitals,
-    Conditions,
-    Senses,
-    Training,
+    /// Vitals stacked in a narrow column.
+    VitalsStacked,
+    /// Conditions and exhaustion under the block's title; `true`: one condition per row.
+    Conditions(Title, bool),
+    Senses(Title),
+    Training(Title),
     Deity,
     Mastery,
-    Attunement,
-    Coins,
+    /// Attunement slots; `true`: side by side.
+    Attunement(Title, bool),
+    /// Coins and carrying; `true`: one coin under the other.
+    Coins(Title, bool),
+    /// Classic arrangements (spec §6.1).
+    HeaderClassic,
+    AbilitiesClassic,
+    StatsClassic,
+    SavesClassic(Option<String>),
+    SkillsClassic(Option<String>, bool),
+    PassivesClassic(Option<String>),
+    VitalsClassic,
+    /// Ruled notes lines under a Classic attack table.
+    AtkNotes,
+    /// The Classic coin boxes over the item list.
+    ClassicCoins,
+    /// A Classic item row: quantity, name.
+    ClassicItem(usize),
+    /// A captioned personality box: story key.
+    PersonalityBox(&'static str),
+    /// The Classic casting headers of every caster, side by side.
+    ClassicCasting,
+    /// A Classic spell level head and spell row.
+    ClassicLevel {
+        caster: usize,
+        level: u32,
+    },
+    ClassicSpell {
+        caster: usize,
+        index: usize,
+    },
     /// The equipment summary with coins (Classic: coins + list); the page of the full list.
     SummaryEquipment(Option<u32>),
     /// Features names-only: heading.
@@ -90,14 +145,18 @@ pub(crate) enum Unit {
     /// The companion's portrait frame at the head of its stat block (today's companion page).
     CompanionPortrait,
     /// The appearance fields beside the portrait frame (the picture goes in the frame).
-    Appearance(AppKind),
+    Appearance(AppKind, Title),
+    /// The appearance fields alone (the page has its own portrait block).
+    AppearanceFields(Title),
     CompanionScores,
-    AtkHead(Option<String>),
-    AtkRow(usize),
+    AtkHead(Option<String>, Atk),
+    AtkRow(usize, Atk),
     UseHead(Option<String>),
     UseRow(usize),
-    SpellPooled,
-    SpellHead(usize),
+    /// The pooled slot table (a hidden block title hides its heading).
+    SpellPooled(Title),
+    /// A caster's table head; the first caster's carries the block's title.
+    SpellHead(usize, Title),
     SpellContHead(usize),
     SpellLevel {
         caster: usize,
@@ -114,7 +173,8 @@ pub(crate) enum Unit {
     /// the rest of its column.
     SpellBasic(usize),
     /// A caster's cast strip, slot tracker and pact slots (the slots block).
-    Slots(usize),
+    /// The block's title: the first caster's table takes a custom one; a hidden one hides all.
+    Slots(usize, SlotStyle, Title),
     /// A short list of spell names of one level (the by-level arrangement).
     SpellNames {
         level: u32,
@@ -132,9 +192,10 @@ impl Unit {
     pub fn is_head(&self) -> bool {
         matches!(
             self,
-            Unit::AtkHead(_)
+            Unit::AtkHead(..)
                 | Unit::UseHead(_)
-                | Unit::SpellHead(_)
+                | Unit::SpellHead(..)
+                | Unit::ClassicLevel { .. }
                 | Unit::SpellContHead(_)
                 | Unit::SpellLevel { .. }
                 | Unit::NamesHead(_)
@@ -148,6 +209,7 @@ impl Unit {
             Unit::NameLine(_, n) => *n,
             Unit::SpellNames { names, .. } => names.len(),
             u if u.is_head() => 0,
+            Unit::AtkNotes | Unit::ClassicCoins => 0,
             _ => 1,
         }
     }
@@ -162,24 +224,63 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
             deity_row(&mut dx.cx, (x, y, w));
             return DEITY_H * k;
         }
-        Unit::Attunement => return features_gear::attunement(&mut dx.cx, (x, y, w)) - y,
-        Unit::Appearance(kind) => return appearance(dx, *kind, (x, y, w)),
-        Unit::SpellBasic(i) => return spell_basic(dx, *i, (x, y, w), avail),
-        Unit::Coins => {
-            let below = features_gear::coins(&mut dx.cx, (x, y, w));
-            return features_gear::carry(&mut dx.cx, (x, below, w)) - y;
+        Unit::Attunement(t, row) => {
+            set_heading(dx.cx.c, t);
+            let h = if *row {
+                units_alt::attunement_row(&mut dx.cx, (x, y, w))
+            } else {
+                features_gear::attunement(&mut dx.cx, (x, y, w)) - y
+            };
+            dx.cx.c.next_heading = None;
+            return h;
         }
-        Unit::AtkHead(_)
-        | Unit::AtkRow(_)
+        Unit::Appearance(kind, t) => {
+            set_heading(dx.cx.c, t);
+            let h = appearance(dx, *kind, (x, y, w), t);
+            dx.cx.c.next_heading = None;
+            return h;
+        }
+        Unit::AppearanceFields(t) => {
+            set_heading(dx.cx.c, t);
+            let y2014 = dx.env.d.edition == crate::model_types::Edition::Dnd2014;
+            let h = units_alt::appearance_fields(&mut dx.cx, (x, y, w), y2014);
+            dx.cx.c.next_heading = None;
+            return h;
+        }
+        Unit::SpellBasic(i) => return spell_basic(dx, *i, (x, y, w), avail),
+        Unit::Coins(t, column) => {
+            set_heading(dx.cx.c, t);
+            let h = if *column {
+                units_alt::coins_column(&mut dx.cx, (x, y, w))
+            } else {
+                let below = features_gear::coins(&mut dx.cx, (x, y, w));
+                // A hidden title hides the carrying heading too (one block, one title).
+                if *t == Title::Hidden {
+                    set_heading(dx.cx.c, t);
+                }
+                features_gear::carry(&mut dx.cx, (x, below, w)) - y
+            };
+            dx.cx.c.next_heading = None;
+            return h;
+        }
+        Unit::ClassicCoins => return classic_more::coins(&mut dx.cx, (x, y, w)),
+        Unit::ClassicItem(i) => return classic_more::item(&mut dx.cx, (x, y, w), *i),
+        Unit::PersonalityBox(key) => return personality_box(dx, key, (x, y, w)),
+        Unit::AtkHead(..)
+        | Unit::AtkRow(..)
+        | Unit::AtkNotes
+        | Unit::ClassicLevel { .. }
+        | Unit::ClassicSpell { .. }
+        | Unit::ClassicCasting
         | Unit::UseHead(_)
         | Unit::UseRow(_)
-        | Unit::SpellPooled
-        | Unit::SpellHead(_)
+        | Unit::SpellPooled(_)
+        | Unit::SpellHead(..)
         | Unit::SpellContHead(_)
         | Unit::SpellLevel { .. }
         | Unit::SpellRow { .. }
         | Unit::SpellEmpty(_)
-        | Unit::Slots(_)
+        | Unit::Slots(..)
         | Unit::SpellNames { .. } => return units_rows::draw(dx, u, (x, y, w), avail),
         _ => {}
     }
@@ -206,18 +307,40 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         }
         Unit::Passives(title) => passives(c, d, (x, y, w), title.as_deref()),
         Unit::Stats => vitals::strip(c, (x, y, w), d),
+        Unit::StatsGrid => units_alt::stats_grid(c, (x, y, w), d),
         Unit::Vitals => vitals::vitals(c, (x, y, w), d),
-        Unit::Conditions => lists::conditions(c, (x, y, w), d) - y,
-        Unit::Senses => lists::senses(c, (x, y, w), d) - y,
-        Unit::Training => lists::training(c, (x, y, w), d) - y,
+        Unit::VitalsStacked => vitals_alt::stacked(c, (x, y, w), d),
+        Unit::VitalsClassic => vitals_alt::classic(c, (x, y, w), d, avail),
+        Unit::Conditions(t, column) => headed(c, t, |c| {
+            if *column {
+                units_alt::conditions_column(c, (x, y, w), d)
+            } else {
+                lists::conditions(c, (x, y, w), d) - y
+            }
+        }),
+        Unit::Senses(t) => headed(c, t, |c| lists::senses(c, (x, y, w), d) - y),
+        Unit::Training(t) => headed(c, t, |c| lists::training(c, (x, y, w), d) - y),
+        Unit::HeaderClassic => classic::header(c, d, (x, y, w)),
+        Unit::AbilitiesClassic => classic::abilities(c, d, (x, y, w), avail, look.0),
+        Unit::StatsClassic => classic::stats(c, d, (x, y, w)),
+        Unit::SavesClassic(title) => classic::saves(c, d, (x, y, w), title.as_deref()),
+        Unit::SkillsClassic(title, by_ability) => {
+            classic::skills(c, d, (x, y, w), (title.as_deref(), *by_ability))
+        }
+        Unit::PassivesClassic(title) => classic::passives(c, d, (x, y, w), title.as_deref()),
         Unit::Mastery => lists::mastery_chips(c, (x, y + 3.0, w), d) - y,
         Unit::SummaryEquipment(page) => summary_equipment(c, d, (x, y, w), avail, *page),
         Unit::NamesHead(Some(t)) => c.heading(x, y, w, t, Some("full text on the next pages")) - y,
         Unit::NamesHead(None) => 0.0,
         Unit::NameLine(text, _) => {
+            // A line set for a wider block of the chain breaks again between names.
             let t = Txt::new(c.s(7.2), Style::Sans, c.pal.ink);
-            c.put(x, y + 6.0, &t.within(w), text);
-            c.s(9.4)
+            let lead = c.s(9.4);
+            let lines = rebreak_names(text, &t, w);
+            for (i, line) in lines.iter().enumerate() {
+                c.put(x, y + 6.0 + i as f32 * lead, &t.within(w), line);
+            }
+            lead * lines.len() as f32
         }
         Unit::Portrait(companion) => {
             let h = avail.min(PORTRAIT_H.max(w * 1.3)).max(20.0);
@@ -297,13 +420,19 @@ fn header_full(dx: &mut Dx, (x, y, w): (f32, f32, f32)) -> f32 {
     FULL_HEADER_H
 }
 
-/// The appearance section with the portrait placeholder in its frame.
-fn appearance(dx: &mut Dx, kind: AppKind, (x, y, w): (f32, f32, f32)) -> f32 {
+/// The appearance section with the portrait placeholder in its frame (the heading follows the
+/// block's title: a hidden one takes its height away).
+fn appearance(dx: &mut Dx, kind: AppKind, (x, y, w): (f32, f32, f32), t: &Title) -> f32 {
     let k = dx.cx.c.k;
     let piece = Piece::Appearance(kind);
-    let h = flow::height(&piece, k, w);
+    let head = if *t == Title::Hidden {
+        dx.cx.c.s(17.5)
+    } else {
+        0.0
+    };
+    let h = flow::height(&piece, k, w) - head;
     flow::draw(&mut dx.cx, &piece, (x, y, w), h);
-    let top = y + dx.cx.c.s(17.5);
+    let top = y + dx.cx.c.s(17.5) - head;
     dx.cx.c.push(PageOp::Image {
         x,
         y: top,
@@ -313,6 +442,55 @@ fn appearance(dx: &mut Dx, kind: AppKind, (x, y, w): (f32, f32, f32)) -> f32 {
         alt: "Character portrait",
     });
     h
+}
+
+/// `text` (names joined by " · ") broken into lines no wider than `w` between names.
+fn rebreak_names(text: &str, t: &Txt, w: f32) -> Vec<String> {
+    const SEP: &str = " \u{b7} ";
+    let mut lines: Vec<String> = Vec::new();
+    for name in text.split(SEP) {
+        match lines.last_mut() {
+            Some(line)
+                if crate::fonts::text_width(t.style, &format!("{line}{SEP}{name}"), t.size)
+                    <= w =>
+            {
+                line.push_str(SEP);
+                line.push_str(name);
+            }
+            _ => lines.push(name.to_string()),
+        }
+    }
+    lines
+}
+
+/// Apply a block title to the next heading its drawer draws (see [`Canvas::next_heading`]).
+pub(crate) fn set_heading(c: &mut Canvas, t: &Title) {
+    c.next_heading = match t {
+        Title::Default => None,
+        Title::Hidden => Some(NextHeading::Hide),
+        Title::Text(s) => Some(NextHeading::Text(s.clone())),
+    };
+}
+
+/// Run a drawer with the block title in place of its built-in heading.
+fn headed<R>(c: &mut Canvas, t: &Title, f: impl FnOnce(&mut Canvas) -> R) -> R {
+    set_heading(c, t);
+    let r = f(c);
+    c.next_heading = None;
+    r
+}
+
+/// A captioned personality box of `key` (Classic).
+fn personality_box(dx: &mut Dx, key: &str, rect: (f32, f32, f32)) -> f32 {
+    let s = &dx.env.d.story;
+    let (fid, label, text) = match key {
+        "traits" => ("story.traits", "Personality traits", s.traits.as_str()),
+        "ideals" => ("story.ideals", "Ideals", s.ideals.as_str()),
+        "bonds" => ("story.bonds", "Bonds", s.bonds.as_str()),
+        "flaws" => ("story.flaws", "Flaws", s.flaws.as_str()),
+        _ => ("story.trinket", "Trinket", s.trinket.as_str()),
+    };
+    classic_more::personality_box(&mut dx.cx, rect, (fid, label, text))
 }
 
 /// The slim header: name, the class and origin line, and the rules edition.

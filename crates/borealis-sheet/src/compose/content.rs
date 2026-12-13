@@ -3,7 +3,7 @@
 
 use super::items::{Filler, Item};
 use super::plan::{BlockSpec, Title};
-use super::units::Unit;
+use super::units::{Atk, SlotStyle, Unit};
 use super::Env;
 use crate::fonts::Style;
 use crate::layout::grid::wrap_lines;
@@ -17,6 +17,8 @@ use std::collections::{HashSet, VecDeque};
 
 /// Rows an attack table shows even when the character has fewer attacks (write-in rows).
 const MIN_ATTACK_ROWS: usize = 5;
+/// Rows the Classic attack table shows before its notes lines.
+const CLASSIC_ATTACK_ROWS: usize = 3;
 /// Ruled lines a story region keeps when its text is short (today's sheet: the 2014 Details
 /// page and the 2024 Story and gear pages).
 fn region_lines(d: &SheetData, key: &str) -> usize {
@@ -38,8 +40,7 @@ fn region_lines(d: &SheetData, key: &str) -> usize {
 /// Size of the names-only feature list.
 const NAMES_SIZE: f32 = 7.2;
 
-/// Kinds whose heading the composer passes to their drawers (the others draw their own
-/// headings, or none).
+/// Kinds whose heading the composer passes to their drawers.
 fn takes_title(kind: &str) -> bool {
     matches!(
         kind,
@@ -47,16 +48,50 @@ fn takes_title(kind: &str) -> bool {
     )
 }
 
+/// Kinds whose drawer has a section heading built in: a block title replaces it, and a hidden
+/// title (or the Classic frame's caption) removes it.
+fn built_in_heading(kind: &str) -> bool {
+    matches!(
+        kind,
+        "senses"
+            | "proficiencies"
+            | "conditions"
+            | "attunement"
+            | "coins"
+            | "appearance"
+            | "equipment"
+            | "spells"
+    )
+}
+
+/// Whether the block draws the Classic frame, which shows the title as a caption under the
+/// content (spec §6.1).
+pub(crate) fn classic_frame(spec: &BlockSpec) -> bool {
+    spec.frame.as_deref() == Some("classic")
+}
+
+/// The title the block's content shows at its top: the block's own, or none under a Classic
+/// frame (its caption shows the title instead).
+pub(crate) fn content_title(spec: &BlockSpec) -> Title {
+    if classic_frame(spec) {
+        Title::Hidden
+    } else {
+        spec.title.clone()
+    }
+}
+
 /// A custom title the kind's drawer does not take: it prints as a heading over the block's
-/// content (the header has no heading; story text and feature names take theirs themselves).
+/// content (the header has no heading; story text and features put theirs in place of their
+/// own first heading).
 pub(crate) fn extra_title(spec: &BlockSpec) -> Option<Unit> {
-    let Title::Text(t) = &spec.title else {
+    let Title::Text(t) = content_title(spec) else {
         return None;
     };
-    let own = takes_title(&spec.kind_id)
-        || matches!(spec.kind_id.as_str(), "header" | "story")
-        || (spec.kind_id == "features" && spec.arrangement == "names");
-    (!own && spec.kind.is_some()).then(|| Unit::Title(t.clone()))
+    let kind = spec.kind_id.as_str();
+    let own = takes_title(kind)
+        || built_in_heading(kind)
+        || matches!(kind, "header" | "story" | "features");
+    (!own && spec.kind.is_some()).then_some(Unit::Title(t))
 }
 
 /// The heading of a block whose drawer takes one (`None` when hidden or self-titled).
@@ -64,13 +99,43 @@ pub(crate) fn block_title(env: &Env, spec: &BlockSpec) -> Option<String> {
     if !takes_title(&spec.kind_id) {
         return None;
     }
+    match content_title(spec) {
+        Title::Hidden => None,
+        Title::Text(t) => Some(t),
+        Title::Default => default_title(env, spec),
+    }
+}
+
+/// The kind's own heading for this character (edition-aware), if it has one.
+fn default_title(env: &Env, spec: &BlockSpec) -> Option<String> {
+    let y2014 = env.d.edition == Edition::Dnd2014;
+    let own = match spec.kind_id.as_str() {
+        "attacks" => weapons_title(env.d),
+        "proficiencies" if y2014 => "Proficiencies & languages",
+        "proficiencies" => "Training & proficiencies",
+        "attunement" => "Magic item attunement",
+        "coins" => "Coins",
+        "spells" => "Cantrips & spells",
+        "story" => {
+            return sources(spec)
+                .first()
+                .and_then(|k| source(env.d, k))
+                .map(|(_, t, _)| t.to_string())
+        }
+        _ => return spec.kind.and_then(|k| k.title).map(str::to_string),
+    };
+    Some(own.to_string())
+}
+
+/// The caption a Classic frame shows under the block (`None`: no caption).
+pub(crate) fn caption(env: &Env, spec: &BlockSpec) -> Option<String> {
+    if !classic_frame(spec) {
+        return None;
+    }
     match &spec.title {
         Title::Hidden => None,
         Title::Text(t) => Some(t.clone()),
-        Title::Default => match spec.kind_id.as_str() {
-            "attacks" => Some(weapons_title(env.d).to_string()),
-            _ => spec.kind.and_then(|k| k.title).map(str::to_string),
-        },
+        Title::Default => default_title(env, spec),
     }
 }
 
@@ -78,16 +143,11 @@ pub(crate) fn block_title(env: &Env, spec: &BlockSpec) -> Option<String> {
 pub(crate) fn display_name(env: &Env, spec: &BlockSpec) -> String {
     match &spec.title {
         Title::Text(t) => t.clone(),
-        _ => block_title(env, spec)
-            .or_else(|| match spec.kind_id.as_str() {
-                "story" => sources(spec)
-                    .first()
-                    .and_then(|k| source(env.d, k))
-                    .map(|(_, t, _)| t.to_string()),
-                _ => None,
-            })
-            .or_else(|| spec.kind.and_then(|k| k.title).map(str::to_string))
-            .unwrap_or_else(|| spec.kind_name().to_string()),
+        _ => match spec.kind_id.as_str() {
+            "attacks" | "story" => default_title(env, spec),
+            _ => spec.kind.and_then(|k| k.title).map(str::to_string),
+        }
+        .unwrap_or_else(|| spec.kind_name().to_string()),
     }
 }
 
@@ -155,8 +215,9 @@ fn region(id: &str, title: &str, text: String, (min_lines, fill): (usize, bool))
     }))
 }
 
-/// Regions of `keys`; the last one fills the room left in its block.
-fn regions(d: &SheetData, keys: &[String], custom: Option<&str>) -> VecDeque<Item> {
+/// Regions of `keys`; the last one fills the room left in its block. A single region takes the
+/// block's title (none when hidden).
+fn regions(d: &SheetData, keys: &[String], block_title: &Title) -> VecDeque<Item> {
     let found: Vec<_> = keys
         .iter()
         .filter_map(|k| source(d, k).map(|s| (region_lines(d, k), s)))
@@ -166,8 +227,9 @@ fn regions(d: &SheetData, keys: &[String], custom: Option<&str>) -> VecDeque<Ite
         .into_iter()
         .enumerate()
         .map(|(i, (lines, (id, title, text)))| {
-            let title = match custom {
-                Some(t) if n == 1 => t,
+            let title = match block_title {
+                Title::Text(t) if n == 1 => t.as_str(),
+                Title::Hidden if n == 1 => "",
                 _ => title,
             };
             region(id, title, text, (lines, i + 1 == n))
@@ -246,8 +308,14 @@ pub(crate) fn sub_columns(spec: &BlockSpec) -> usize {
     match (spec.kind_id.as_str(), spec.arrangement.as_str()) {
         (_, _) if wanted.is_some() => wanted.unwrap_or(1),
         ("personality", "grid") | ("equipment", "list") => 2,
+        ("spells", "classic") => 3,
         _ => 1,
     }
+}
+
+/// Whether a block's sub-columns come out even (Classic spells) instead of filling in turn.
+pub(crate) fn balanced(spec: &BlockSpec) -> bool {
+    spec.kind_id == "spells" && spec.arrangement == "classic"
 }
 
 /// The content of a whole block: units drawn one under the other.
@@ -259,31 +327,50 @@ pub(crate) fn whole_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
 
 fn kind_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
     let d = env.d;
+    let title = content_title(spec);
     match (spec.kind_id.as_str(), spec.arrangement.as_str()) {
         ("header", "slim") => vec![Unit::HeaderSlim],
+        ("header", "classic") => vec![Unit::HeaderClassic],
         ("header", _) => vec![Unit::HeaderFull],
         ("abilities", "nested") => vec![Unit::AbilitiesNested],
         ("abilities", "row") => vec![Unit::AbilitiesCards(6)],
         ("abilities", "grid") => vec![Unit::AbilitiesCards(3)],
+        ("abilities", "classic") => vec![Unit::AbilitiesClassic],
         ("abilities", _) => vec![Unit::AbilitiesColumn],
+        ("stats", "grid") => vec![Unit::StatsGrid],
+        ("stats", "classic") => vec![Unit::StatsClassic],
         ("stats", _) => vec![Unit::Stats],
+        ("vitals", "stacked") => vec![Unit::VitalsStacked],
+        ("vitals", "classic") => vec![Unit::VitalsClassic],
         ("vitals", _) => vec![Unit::Vitals],
-        ("conditions", _) => vec![Unit::Conditions],
-        ("attunement", _) => vec![Unit::Attunement],
-        ("coins", _) => vec![Unit::Coins],
+        ("conditions", a) => vec![Unit::Conditions(title, a == "column")],
+        ("attunement", a) => vec![Unit::Attunement(title, a == "row")],
+        ("coins", a) => vec![Unit::Coins(title, a == "column")],
         ("portrait", _) => vec![Unit::Portrait(spec.opt_str("subject") == Some("companion"))],
-        ("slots", _) => {
+        ("slots", "classic") => vec![Unit::ClassicCasting],
+        ("slots", a) => {
+            let style = if a == "grid" {
+                SlotStyle::Grid
+            } else {
+                SlotStyle::Row
+            };
             let mut out = Vec::new();
             if d.spellcasting.pooled.is_some() {
-                out.push(Unit::SpellPooled);
+                // A custom title goes on the first caster's table; a hidden one hides all.
+                let pooled = if title == Title::Hidden {
+                    Title::Hidden
+                } else {
+                    Title::Default
+                };
+                out.push(Unit::SpellPooled(pooled));
             }
-            out.extend(
-                d.spellcasting
-                    .casters
-                    .iter()
-                    .enumerate()
-                    .map(|(i, _)| Unit::Slots(i + 1)),
-            );
+            out.extend(d.spellcasting.casters.iter().enumerate().map(|(i, _)| {
+                let t = match (&title, i) {
+                    (Title::Text(_), 0) | (Title::Hidden, _) => title.clone(),
+                    _ => Title::Default,
+                };
+                Unit::Slots(i + 1, style, t)
+            }));
             out
         }
         _ => Vec::new(),
@@ -302,13 +389,12 @@ pub(crate) fn flow_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32)
 
 fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDeque<Item> {
     let d = env.d;
-    let custom = match &spec.title {
-        Title::Text(t) => Some(t.as_str()),
-        _ => None,
-    };
     let units = |v: Vec<Unit>| v.into_iter().map(Item::U).collect::<VecDeque<_>>();
     let title = block_title(env, spec);
+    let own = content_title(spec);
+    let classic = spec.arrangement == "classic";
     match spec.kind_id.as_str() {
+        "saves" if classic => units(vec![Unit::SavesClassic(title)]),
         "saves" => {
             let cols = if spec.arrangement == "two-rows" { 3 } else { 1 };
             units(vec![Unit::Saves(title, cols)])
@@ -316,40 +402,59 @@ fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDequ
         "skills" => {
             let by_ability = spec.opt_str("sort") == Some("ability");
             let unit = match spec.arrangement.as_str() {
-                "one-column" | "classic" if d.edition == Edition::Dnd2014 && !by_ability => {
-                    Unit::SkillsCard
-                }
+                "classic" => Unit::SkillsClassic(title, by_ability),
+                "one-column" if d.edition == Edition::Dnd2014 && !by_ability => Unit::SkillsCard,
                 "two-columns" => Unit::Skills(title, 2, by_ability),
                 "three-columns" => Unit::Skills(title, 3, by_ability),
                 _ => Unit::Skills(title, 1, by_ability),
             };
             units(vec![unit])
         }
+        "passives" if classic => units(vec![Unit::PassivesClassic(title)]),
         "passives" => units(vec![Unit::Passives(title)]),
-        "senses" => units(vec![Unit::Senses]),
-        "proficiencies" => units(vec![Unit::Training]),
-        "attacks" => attack_queue(d, title),
+        "senses" => units(vec![Unit::Senses(own)]),
+        "proficiencies" => units(vec![Unit::Training(own)]),
+        "attacks" => attack_queue(d, title, attack_style(&spec.arrangement)),
         "uses" => {
             let mut q = units(vec![Unit::UseHead(title)]);
             q.extend((0..d.limited_uses.len()).map(|i| Item::U(Unit::UseRow(i))));
             q
         }
         "features" => feature_items(env, spec, k, w, room),
-        "spells" => spell_queue(env, spec, w, k),
-        "equipment" => equipment_queue(env, spec),
-        "appearance" => units(vec![Unit::Appearance(appearance_kind(d))]),
-        "personality" => regions(d, &personality_keys(d), None),
-        "story" => regions(d, &sources(spec), custom),
+        "spells" if classic => classic_spell_queue(env),
+        "spells" => spell_queue(env, spec, &own),
+        "equipment" if classic && !spec.preview => classic_equipment_queue(d),
+        "equipment" => equipment_queue(env, spec, &own),
+        "appearance" if spec.page_portrait => units(vec![Unit::AppearanceFields(own)]),
+        "appearance" => units(vec![Unit::Appearance(appearance_kind(d), own)]),
+        "personality" if classic => personality_boxes(d),
+        "personality" => regions(d, &personality_keys(d), &Title::Default),
+        "story" => regions(d, &sources(spec), &own),
         "companion" => companion_queue(d),
-        "notes" => VecDeque::from([Item::F(Filler::Notes(title))]),
+        "notes" => VecDeque::from([Item::F(Filler::Notes(title, classic_frame(spec)))]),
         _ => VecDeque::new(),
     }
 }
 
-fn attack_queue(d: &SheetData, title: Option<String>) -> VecDeque<Item> {
+fn attack_style(arrangement: &str) -> Atk {
+    match arrangement {
+        "compact" => Atk::Narrow,
+        "classic" => Atk::Classic,
+        _ => Atk::Auto,
+    }
+}
+
+fn attack_queue(d: &SheetData, title: Option<String>, style: Atk) -> VecDeque<Item> {
     let n = d.combat.attacks.len();
-    let mut q = VecDeque::from([Item::U(Unit::AtkHead(title))]);
-    q.extend((0..n).map(|i| Item::U(Unit::AtkRow(i))));
+    let mut q = VecDeque::from([Item::U(Unit::AtkHead(title, style))]);
+    q.extend((0..n).map(|i| Item::U(Unit::AtkRow(i, style))));
+    if style == Atk::Classic {
+        if n < CLASSIC_ATTACK_ROWS {
+            q.push_back(Item::F(Filler::AttackRows(CLASSIC_ATTACK_ROWS - n)));
+        }
+        q.push_back(Item::U(Unit::AtkNotes));
+        return q;
+    }
     if n < MIN_ATTACK_ROWS {
         q.push_back(Item::F(Filler::AttackRows(MIN_ATTACK_ROWS - n)));
     }
@@ -363,19 +468,20 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
     let d = env.d;
     match spec.arrangement.as_str() {
         "names" => {
-            let title = match &spec.title {
+            let title = match content_title(spec) {
                 Title::Hidden => None,
-                Title::Text(t) => Some(t.clone()),
+                Title::Text(t) => Some(t),
                 Title::Default => spec.kind.and_then(|k| k.title).map(str::to_string),
             };
             return name_lines(d, k, w, title);
         }
         "summary" => {
             let all: HashSet<usize> = (0..d.features.len()).collect();
-            return feature_queue(d, &all, (k, w))
+            let q = feature_queue(d, &all, (k, w))
                 .into_iter()
                 .map(Item::P)
                 .collect();
+            return retitled(q, &content_title(spec));
         }
         _ => {}
     }
@@ -400,6 +506,23 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
             .into_iter()
             .map(Item::P),
     );
+    retitled(q, &content_title(spec))
+}
+
+/// The features with the block's own title in place of their first heading (a deity row may
+/// come first); with no heading to replace, the title goes on top.
+fn retitled(mut q: VecDeque<Item>, title: &Title) -> VecDeque<Item> {
+    let Title::Text(t) = title else {
+        return q;
+    };
+    let first = q.iter_mut().take(2).find_map(|i| match i {
+        Item::P(Piece::Heading { title, .. }) => Some(title),
+        _ => None,
+    });
+    match first {
+        Some(h) => *h = t.clone(),
+        None => q.push_front(Item::U(Unit::Title(t.clone()))),
+    }
     q
 }
 
@@ -432,12 +555,12 @@ fn name_lines(d: &SheetData, k: f32, w: f32, title: Option<String>) -> VecDeque<
     q
 }
 
-fn spell_queue(env: &Env, spec: &BlockSpec, w: f32, k: f32) -> VecDeque<Item> {
+fn spell_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item> {
     let d = env.d;
     let by_level = spec.arrangement == "by-level";
     let mut q = VecDeque::new();
     if d.spellcasting.pooled.is_some() && !env.slots_placed && !by_level {
-        q.push_back(Item::U(Unit::SpellPooled));
+        q.push_back(Item::U(Unit::SpellPooled(Title::Default)));
     }
     if spec.arrangement == "basic" {
         q.extend((0..d.spellcasting.casters.len()).map(|i| Item::U(Unit::SpellBasic(i))));
@@ -459,7 +582,12 @@ fn spell_queue(env: &Env, spec: &BlockSpec, w: f32, k: f32) -> VecDeque<Item> {
             }
             continue;
         }
-        q.push_back(Item::U(Unit::SpellHead(n)));
+        let head = if i == 0 {
+            title.clone()
+        } else {
+            Title::Default
+        };
+        q.push_back(Item::U(Unit::SpellHead(n, head)));
         if rows.is_empty() {
             q.push_back(Item::U(Unit::SpellEmpty(n)));
         }
@@ -481,11 +609,52 @@ fn spell_queue(env: &Env, spec: &BlockSpec, w: f32, k: f32) -> VecDeque<Item> {
         }
         q.push_back(Item::F(Filler::Gap(BLOCK_GAP)));
     }
-    let _ = (w, k);
     q
 }
 
-fn equipment_queue(env: &Env, spec: &BlockSpec) -> VecDeque<Item> {
+/// Spells by level (Classic): per caster, each level's head with its slots, then the spells.
+fn classic_spell_queue(env: &Env) -> VecDeque<Item> {
+    let d = env.d;
+    let mut q = VecDeque::new();
+    for (i, c) in d.spellcasting.casters.iter().enumerate() {
+        let n = i + 1;
+        let rows = listed_rows(c, env.o.include_unprepared);
+        let mut current = None;
+        for (index, row) in rows {
+            if current != Some(row.level) {
+                q.push_back(Item::U(Unit::ClassicLevel {
+                    caster: n,
+                    level: row.level,
+                }));
+                current = Some(row.level);
+            }
+            q.push_back(Item::U(Unit::ClassicSpell { caster: n, index }));
+        }
+    }
+    q
+}
+
+/// Coins, then one row per item and blank rows (Classic).
+fn classic_equipment_queue(d: &SheetData) -> VecDeque<Item> {
+    let mut q = VecDeque::from([Item::U(Unit::ClassicCoins)]);
+    q.extend((0..d.gear.items.len()).map(|i| Item::U(Unit::ClassicItem(i))));
+    q.push_back(Item::F(Filler::EquipRows));
+    q
+}
+
+/// Captioned personality boxes (Classic); a 2024 trinket gets one when it has text.
+fn personality_boxes(d: &SheetData) -> VecDeque<Item> {
+    let mut q: VecDeque<Item> = ["traits", "ideals", "bonds", "flaws"]
+        .into_iter()
+        .map(|k| Item::U(Unit::PersonalityBox(k)))
+        .collect();
+    if d.edition == Edition::Dnd2024 && has_text(&d.story.trinket) {
+        q.push_back(Item::U(Unit::PersonalityBox("trinket")));
+    }
+    q
+}
+
+fn equipment_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item> {
     let d = env.d;
     if spec.arrangement == "classic" && spec.preview {
         return VecDeque::from([Item::U(Unit::SummaryEquipment(None))]);
@@ -494,8 +663,13 @@ fn equipment_queue(env: &Env, spec: &BlockSpec) -> VecDeque<Item> {
         "{} lb carried",
         crate::layout::page_features::features_flow::trim_num(d.gear.weight)
     );
+    let title = match title {
+        Title::Default => "Equipment".to_string(),
+        Title::Hidden => String::new(),
+        Title::Text(t) => t.clone(),
+    };
     let mut q = VecDeque::from([Item::P(Piece::EquipHead {
-        title: "Equipment".to_string(),
+        title,
         hint: Some(hint),
     })]);
     q.extend((0..d.gear.items.len()).map(|i| Item::P(Piece::EquipRow(i))));

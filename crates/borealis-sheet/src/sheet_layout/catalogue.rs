@@ -153,8 +153,8 @@ pub const CATALOGUE: &[BlockKind] = &[
         frame: Frame::Open,
         title: None,
         arrangements: &[
-            arr("nested", "Column with skills nested", 4, 40),
-            arr("column", "Column, saves only", 3, 24),
+            arr("nested", "Column with skills nested", 4, 43),
+            arr("column", "Column, saves only", 3, 33),
             arr("row", "Row of six", 12, 5),
             arr("grid", "Grid 3 x 2", 6, 10),
             arr("classic", "Classic: score boxes", 2, 36),
@@ -230,8 +230,8 @@ pub const CATALOGUE: &[BlockKind] = &[
         frame: Frame::Open,
         title: None,
         arrangements: &[
-            arr("row", "One row", 6, 6),
-            arr("stacked", "Stacked", 4, 14),
+            arr("row", "One row", 6, 7),
+            arr("stacked", "Stacked", 4, 16),
             arr("classic", "Classic: AC/initiative/speed, HP, dice", 3, 18),
         ],
     },
@@ -274,7 +274,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Open,
         title: Some("Limited uses"),
-        arrangements: &[arr("table", "Table", 4, 4)],
+        arrangements: &[arr("table", "Table", 4, 8)],
     },
     BlockKind {
         id: "senses",
@@ -296,7 +296,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Open,
         title: Some("Training & proficiencies"),
-        arrangements: &[arr("list", "List", 4, 5)],
+        arrangements: &[arr("list", "List", 4, 7)],
     },
     BlockKind {
         id: "conditions",
@@ -307,7 +307,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Open,
         title: Some("Conditions"),
-        arrangements: &[arr("grid", "Grid", 6, 5), arr("column", "Column", 3, 12)],
+        arrangements: &[arr("grid", "Grid", 6, 7), arr("column", "Column", 3, 19)],
     },
     BlockKind {
         id: "slots",
@@ -319,8 +319,8 @@ pub const CATALOGUE: &[BlockKind] = &[
         frame: Frame::Open,
         title: Some("Spellcasting"),
         arrangements: &[
-            arr("row", "Row of 9 levels", 6, 5),
-            arr("grid", "Grid 3 x 3", 4, 10),
+            arr("row", "Row of 9 levels", 6, 13),
+            arr("grid", "Grid 3 x 3", 6, 16),
             arr("classic", "Classic: casting header", 12, 4),
         ],
     },
@@ -334,7 +334,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         frame: Frame::Open,
         title: Some("Spells"),
         arrangements: &[
-            arr("full", "Full table", 8, 8),
+            arr("full", "Full table", 8, 13),
             arr("by-level", "By level, names", 3, 6),
             arr("basic", "Basic fixed rows", 12, 30),
             arr("classic", "Classic: by level, 3 columns", 12, 20),
@@ -364,7 +364,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Line,
         title: Some("Attunement"),
-        arrangements: &[arr("column", "Column", 3, 4), arr("row", "Row", 6, 3)],
+        arrangements: &[arr("column", "Column", 4, 6), arr("row", "Row", 6, 3)],
     },
     BlockKind {
         id: "coins",
@@ -375,7 +375,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Line,
         title: Some("Coins & carrying"),
-        arrangements: &[arr("row", "Row", 6, 4), arr("column", "Column", 2, 8)],
+        arrangements: &[arr("row", "Row", 6, 9), arr("column", "Column", 2, 13)],
     },
     BlockKind {
         id: "portrait",
@@ -397,7 +397,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Open,
         title: Some("Appearance"),
-        arrangements: &[arr("fields", "Fields", 4, 6)],
+        arrangements: &[arr("fields", "Fields", 4, 11)],
     },
     BlockKind {
         id: "personality",

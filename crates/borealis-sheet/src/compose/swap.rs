@@ -2,7 +2,7 @@
 //! each adapts to its new one by measuring every candidate arrangement there; nothing else moves.
 //! Also the keyboard's neighbour choice for Alt+arrow (§11.2.7).
 
-use super::{compose, BlockReport, ComposeOptions};
+use super::{compose, measure, BlockReport, ComposeOptions};
 use crate::model_types::SheetData;
 use crate::sheet_layout::{Block, Layout, LayoutStyle, TEXT_FLOOR_PT};
 use std::cmp::Reverse;
@@ -138,8 +138,8 @@ fn base_size(layout: &Layout, block: &Block) -> f32 {
         .max(TEXT_FLOOR_PT)
 }
 
-/// Pick the best arrangement of block `at` in `layout` (already swapped) by composing each
-/// candidate.
+/// Pick the best arrangement of block `at` in `layout` (already swapped) by laying out each
+/// candidate once (one pass: page numbers do not matter here).
 fn choose(
     d: &SheetData,
     layout: &Layout,
@@ -157,7 +157,7 @@ fn choose(
     for (order, id) in list {
         let mut trial = layout.clone();
         trial.pages[at.0].blocks[at.1].arrangement = Some(id.to_string());
-        let reports = compose(d, &trial, o).blocks;
+        let reports = measure(d, &trial, o);
         let r = report(&reports, &block.id);
         let arr = kind.arrangement(id)?;
         let score = Score {

@@ -181,7 +181,7 @@ fn new_page(run: &mut Run, header: RectPt, full: bool, top: f32, ncols: usize) -
         crate::sheet_layout::GRID_COLUMNS,
         crate::sheet_layout::GRID_ROWS,
     );
-    let mut c = run.canvas(&[area], full.then_some(header));
+    let mut c = run.canvas(&[area], Some(header));
     c.open_group("Sect");
     let unit = if full {
         Unit::HeaderFull

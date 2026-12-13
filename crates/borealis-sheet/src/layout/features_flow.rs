@@ -167,7 +167,31 @@ fn region_lines(r: &Region, k: f32, w: f32) -> usize {
 }
 
 fn region_h(r: &Region, k: f32, w: f32) -> f32 {
-    (HEAD_H + 0.0) * k + region_lines(r, k, w) as f32 * PITCH * k + BLOCK_GAP
+    head_h(&r.title, k) + region_lines(r, k, w) as f32 * PITCH * k + BLOCK_GAP
+}
+
+/// Height of a piece's heading: none for an empty title (a composed block with its title
+/// hidden; today's pages always have one).
+fn head_h(title: &str, k: f32) -> f32 {
+    if title.is_empty() {
+        0.0
+    } else {
+        HEAD_H * k
+    }
+}
+
+/// A piece's heading, or none for an empty title; returns where its content starts.
+fn piece_heading(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    title: &str,
+    hint: Option<&str>,
+) -> f32 {
+    if title.is_empty() {
+        y
+    } else {
+        c.heading(x, y, w, title, hint)
+    }
 }
 
 fn appearance_h(k: f32) -> f32 {
@@ -180,7 +204,7 @@ pub(crate) fn height(p: &Piece, k: f32, w: f32) -> f32 {
         Piece::Heading { .. } => HEAD_H * k,
         Piece::Feature(f) => feat_h(f, k, w),
         Piece::Region(r) => region_h(r, k, w),
-        Piece::EquipHead { .. } => (HEAD_H + COLHEAD_H) * k,
+        Piece::EquipHead { title, .. } => head_h(title, k) + COLHEAD_H * k,
         Piece::EquipRow(_) => ROW_H * k,
         Piece::Appearance(_) => appearance_h(k),
         Piece::Table(t) => tables::height(t, k, w),
@@ -194,7 +218,7 @@ pub(crate) fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
             feat_rows(f, k) + MIN_PART as f32 * lead(k) + 1.0 + BLOCK_GAP
         }
         Piece::Region(r) if !r.text.is_empty() && text_lines(k, w, &r.text) > MIN_PART + 1 => {
-            HEAD_H * k + MIN_PART as f32 * PITCH * k + BLOCK_GAP
+            head_h(&r.title, k) + MIN_PART as f32 * PITCH * k + BLOCK_GAP
         }
         Piece::Table(t) => tables::min_height(t, k, w),
         _ => height(p, k, w),
@@ -231,7 +255,7 @@ pub(crate) fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piec
             Some((Piece::Feature(a), Piece::Feature(b)))
         }
         Piece::Region(r) if !r.text.is_empty() => {
-            let avail = room - HEAD_H * k - BLOCK_GAP;
+            let avail = room - head_h(&r.title, k) - BLOCK_GAP;
             let max_lines = (avail / (PITCH * k)).floor().max(0.0) as usize;
             if max_lines < MIN_PART {
                 return None;
@@ -251,7 +275,11 @@ pub(crate) fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piec
             };
             let b = Region {
                 text: tail,
-                title: continued(&r.title),
+                title: if r.title.is_empty() {
+                    String::new()
+                } else {
+                    continued(&r.title)
+                },
                 ..r.clone()
             };
             Some((Piece::Region(a), Piece::Region(b)))
@@ -390,8 +418,8 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
 
 fn draw_region(cx: &mut Cx, r: &Region, (x, y, w): (f32, f32, f32), h: f32) {
     let k = cx.c.k;
-    let top = cx.c.heading(x, y, w, &r.title, None);
-    let rows = ((h - HEAD_H * k - BLOCK_GAP) / (PITCH * k) + 0.01)
+    let top = piece_heading(cx.c, (x, y, w), &r.title, None);
+    let rows = ((h - head_h(&r.title, k) - BLOCK_GAP) / (PITCH * k) + 0.01)
         .floor()
         .max(1.0);
     let area_h = rows * PITCH * k;
@@ -407,7 +435,7 @@ fn draw_region(cx: &mut Cx, r: &Region, (x, y, w): (f32, f32, f32), h: f32) {
 
 fn draw_equip_head(cx: &mut Cx, title: &str, hint: Option<&str>, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
-    let top = cx.c.heading(x, y, w, title, hint);
+    let top = piece_heading(cx.c, (x, y, w), title, hint);
     let lb = top + 5.0 * k;
     cx.c.open_table();
     cx.c.header_row(|c| {

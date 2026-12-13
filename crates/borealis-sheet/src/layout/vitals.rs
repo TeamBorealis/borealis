@@ -1,6 +1,6 @@
 //! Vitals (AC shield, hit points, hit dice, death saves) and the stat strip.
 
-use super::grid::{wrap_lines, Align, Canvas, Txt};
+use super::grid::{wrap_lines, Align, Canvas, Txt, LABEL_SIZE};
 use crate::fonts::Style;
 use crate::model_ids as id;
 use crate::model_types::{Edition, SheetData};
@@ -45,6 +45,27 @@ fn hd_rows(d: &SheetData) -> u32 {
         .iter()
         .map(|h| h.count.div_ceil(DICE_PER_ROW))
         .sum()
+}
+
+/// Narrowest current / temporary box side by side; a narrower card stacks them.
+const NARROW_HP_BOX: f32 = 30.0;
+
+/// Current and temporary hit points one over the other in a column `w` wide from `x` (a card
+/// too narrow to set them side by side).
+fn current_and_temp_stacked(c: &mut Canvas, (x, y, w): (f32, f32, f32), h: f32) {
+    let size = LABEL_SIZE * c.k;
+    let fit = crate::compose::labels::fit_label;
+    let bh = ((h - 22.0 - 10.0) / 2.0).max(8.0);
+    c.label(x, y + 12.0, Align::Start, &fit("CURRENT", size, w));
+    c.write_box(
+        id::HP_CURRENT,
+        "Hit points, current",
+        (x, y + 16.0, w, bh),
+        13.0,
+    );
+    let ty = y + 16.0 + bh + 10.0;
+    c.label(x, ty - 4.0, Align::Start, &fit("TEMPORARY", size, w));
+    c.write_box(id::HP_TEMP, "Hit points, temporary", (x, ty, w, bh), 13.0);
 }
 
 /// Draws the vitals row; returns its height.
@@ -116,20 +137,24 @@ pub(crate) fn vitals(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) 
     let bx = hx + 52.0;
     let bw = (hw - 52.0 - 8.0 - 6.0) / 2.0;
     let bh = (h - 22.0).min(38.0);
-    c.label(bx, y + 12.0, Align::Start, "CURRENT");
-    c.write_box(
-        id::HP_CURRENT,
-        "Hit points, current",
-        (bx, y + 16.0, bw, bh),
-        13.0,
-    );
-    c.label(bx + bw + 6.0, y + 12.0, Align::Start, "TEMPORARY");
-    c.write_box(
-        id::HP_TEMP,
-        "Hit points, temporary",
-        (bx + bw + 6.0, y + 16.0, bw, bh),
-        13.0,
-    );
+    if bw < NARROW_HP_BOX {
+        current_and_temp_stacked(c, (bx, y, hx + hw - 8.0 - bx), h);
+    } else {
+        c.label(bx, y + 12.0, Align::Start, "CURRENT");
+        c.write_box(
+            id::HP_CURRENT,
+            "Hit points, current",
+            (bx, y + 16.0, bw, bh),
+            13.0,
+        );
+        c.label(bx + bw + 6.0, y + 12.0, Align::Start, "TEMPORARY");
+        c.write_box(
+            id::HP_TEMP,
+            "Hit points, temporary",
+            (bx + bw + 6.0, y + 16.0, bw, bh),
+            13.0,
+        );
+    }
     // Hit dice and death saves.
     let dx = x + w - HD_W;
     c.card((dx, y, HD_W, h), 5.0, Some(c.pal.paper));

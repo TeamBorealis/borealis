@@ -335,9 +335,6 @@ fn builtin_layouts_print_everything_cleanly() {
     let mut problems = Vec::new();
     for (name, d) in characters() {
         for layout in crate::sheet_layout::builtin_layouts() {
-            if crate::sheet_layout::is_classic(&layout) {
-                continue;
-            }
             let label = format!("{name} / {}", layout.id);
             problems.extend(check(&label, &d, &layout, &o));
         }
