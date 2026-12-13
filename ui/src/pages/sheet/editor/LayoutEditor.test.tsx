@@ -63,6 +63,11 @@ describe("#87 layout editor: keyboard and announcements", () => {
     await waitFor(() => expect(block(/^Equipment,/)).toBeTruthy());
     await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
     await waitFor(() => expect(screen.queryByRole("group", { name: /^Equipment,/ })).toBeNull());
+    // Ctrl+Z works at any time (§11.3): also with the focus on the page, as after a block is dragged onto the palette.
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(document.activeElement).toBe(document.body);
+    await user.keyboard("{Control>}z{/Control}");
+    await waitFor(() => expect(block(/^Equipment,/)).toBeTruthy());
   });
 
   it("Shift+arrow resizes and announces; Enter moves focus to the inspector", async () => {

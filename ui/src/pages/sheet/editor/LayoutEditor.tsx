@@ -103,7 +103,7 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
     refuse: (m) => { say(m); push(m); },
   });
 
-  const onRootKey = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onRootKey = (e: KeyboardEvent<HTMLDivElement> | globalThis.KeyboardEvent) => {
     if (isTextTarget(e.target)) return;
     const cmd = historyCommand(e);
     if (!cmd) return;
@@ -111,6 +111,15 @@ export function LayoutEditor({ characterId, onClose }: LayoutEditorProps) {
     if (cmd.type === "undo") { if (doc.undo()) say("Undone."); else say("Nothing to undo."); }
     else if (doc.redo()) say("Redone."); else say("Nothing to redo.");
   };
+  // §11.3 "Ctrl/Cmd+Z works at any time": also when nothing has the focus, as after a block dragged onto the palette is
+  // removed together with the focus it had.
+  const rootKey = useRef(onRootKey);
+  rootKey.current = onRootKey;
+  useEffect(() => {
+    const onBodyKey = (e: globalThis.KeyboardEvent) => { if (e.target === document.body) rootKey.current(e); };
+    window.addEventListener("keydown", onBodyKey);
+    return () => window.removeEventListener("keydown", onBodyKey);
+  }, []);
 
   const sel = selected ? layout?.pages[page]?.blocks.find((b) => b.id === selected) ?? null : null;
   const continuation = cont !== null ? preview?.pages.find((x) => x.number === cont && x.kind === "continuation") ?? null : null;
