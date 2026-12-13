@@ -79,6 +79,7 @@ fn ios_document_types_name_their_content_types() {
         ("index", "app.borealis.index"),
         ("xml", "public.xml"),
         ("zip", "public.zip-archive"),
+        ("json", "public.json"),
     ] {
         let dict = document_type_for(ext);
         let types = dict
@@ -262,4 +263,48 @@ fn android_leaves_itself_out_of_its_share_sheet_and_reports_refusals() {
         "no silent skip"
     );
     assert!(MAIN_ACTIVITY.contains(r#"put("refused", message)"#));
+}
+
+/// #87 (spec §12, U13): sheet layout files (`<name>.sheet-layout.json`) open with Borealis. macOS, iOS and Android
+/// match the last extension only, so Borealis is an Alternate viewer of `.json` there (the UI routes a file by its full
+/// name: a layout to the layout import, other JSON to the character or homebrew import). Linux has its own glob for the
+/// full name. Windows registers nothing: NSIS `APP_ASSOCIATE` would take over the system's `.json` handler.
+#[test]
+fn sheet_layout_files_open_with_borealis() {
+    let base = associations(CONFIG);
+    let a = association(&base, "json");
+    assert_eq!(a["role"], "Viewer");
+    assert_eq!(a["rank"], "Alternate");
+    assert_eq!(a["mimeType"], "application/x-borealis-sheet-layout");
+    assert!(
+        !associations(WINDOWS_CONFIG).iter().any(|w| w["ext"]
+            .as_array()
+            .is_some_and(|e| e.iter().any(|x| x == "json"))),
+        "Windows must not take over .json"
+    );
+    assert!(LINUX_MIME.contains(r#"<mime-type type="application/x-borealis-sheet-layout">"#));
+    assert!(LINUX_MIME.contains(r#"<glob pattern="*.sheet-layout.json""#));
+    assert!(LINUX_MIME.contains(r#"<sub-class-of type="application/json"/>"#));
+    assert!(document_type_for("json").contains("<string>Alternate</string>"));
+    assert!(PROJECT_YML.contains("public.json"));
+    let filters: Vec<&str> = ANDROID_MANIFEST
+        .split("<intent-filter>")
+        .skip(1)
+        .map(|f| f.split("</intent-filter>").next().unwrap_or_default())
+        .collect();
+    assert!(
+        filters.iter().any(
+            |f| f.contains(r#"android:pathPattern=".*\\.sheet-layout\\.json""#)
+                && f.contains(r#"android:scheme="content""#)
+                && f.contains("android.intent.action.VIEW")
+        ),
+        "a VIEW filter for named .sheet-layout.json files"
+    );
+    assert!(
+        filters
+            .iter()
+            .any(|f| f.contains("android.intent.action.SEND")
+                && f.contains(r#"android:mimeType="application/json""#)),
+        "a layout file shared to Borealis"
+    );
 }

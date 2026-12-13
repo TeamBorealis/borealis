@@ -109,6 +109,14 @@
         "role": "Viewer",
         "rank": "Alternate",
         "mimeType": "application/zip"
+      },
+      {
+        "ext": ["json"],
+        "name": "JSON file",
+        "description": "Sheet layouts, characters and homebrew",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "mimeType": "application/x-borealis-sheet-layout"
       }
     ]
   }
