@@ -83,8 +83,12 @@ rolled out to the testers. Production stays a manual step. To build only the bun
 ## iOS (simulator, debug, aarch64-sim) - verified 2026-10-08
 
 Prereqs (no sudo): Xcode 27 (license accepted), `brew install cocoapods xcodegen` (the gem route needs sudo),
-rustup targets `aarch64-apple-ios-sim aarch64-apple-ios`. `xcode-select` may still point at CommandLineTools;
-`DEVELOPER_DIR` alone is NOT enough because tauri spawns `xcodebuild` without it. Either run
+rustup targets `aarch64-apple-ios-sim aarch64-apple-ios`, and `rustup component add llvm-tools` (for the pinned
+toolchain, `--toolchain 1.99.1`). Xcode 27.1's SwiftPM makes the Tauri plugins' `@_cdecl` exports local; swift-rs
+1.0.8 (the plugins' Swift build) makes them global again with rustup's `llvm-objcopy`. Without llvm-tools the build
+only warns "swift-rs: llvm-objcopy not found" and the link fails with undefined `_init_plugin_dialog` and the like.
+`xcode-select` may still point at CommandLineTools; `DEVELOPER_DIR` alone is NOT enough because tauri spawns
+`xcodebuild` without it. Either run
 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` once, or put a shim named `xcodebuild` first
 on PATH that exports DEVELOPER_DIR and execs `$DEVELOPER_DIR/usr/bin/xcodebuild`.
 
