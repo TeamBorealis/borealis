@@ -13,6 +13,7 @@ pub mod element;
 pub mod error;
 pub mod expr;
 pub mod extra;
+pub mod feat_slots;
 pub mod file;
 pub mod formula;
 pub mod idnorm;

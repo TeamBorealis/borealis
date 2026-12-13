@@ -734,11 +734,7 @@ impl<'a> Mech<'a> {
                     }
                     "anyFromCategory" => {
                         let cats = string_list(v.get("category"));
-                        let tags: Vec<String> = cats
-                            .iter()
-                            .map(|c| feat_category_label(c).to_string())
-                            .collect();
-                        let supports = tags.join("||");
+                        let supports = feat_slot_supports(cats.iter().map(String::as_str));
                         self.pick_tag(
                             "Feat",
                             "Feat",
@@ -816,6 +812,25 @@ pub fn feat_category_label(code: &str) -> &'static str {
         "EB" => "Epic Boon Feat",
         _ => "Other Feat",
     }
+}
+
+/// `supports` of a feat slot offering the categories of `codes`, widened as the engine widens a
+/// bundled `select_feat` slot (a General slot also offers Origin feats, an Epic Boon slot General
+/// and Origin feats: `feat_slot_categories`), so imported and bundled slots offer the same feats.
+#[must_use]
+pub fn feat_slot_supports<'a>(codes: impl IntoIterator<Item = &'a str>) -> String {
+    let mut tags: Vec<String> = Vec::new();
+    for code in codes {
+        let label = feat_category_label(code);
+        let category = label.strip_suffix(" Feat").unwrap_or(label);
+        for c in borealis_content::feat_slots::feat_slot_categories(category) {
+            let tag = format!("{c} Feat");
+            if !tags.contains(&tag) {
+                tags.push(tag);
+            }
+        }
+    }
+    tags.join("||")
 }
 
 /// The category whose choices also offer a feat of `code`: a Dragonmark feat (EFA) can be
@@ -1142,5 +1157,21 @@ mod tests {
         assert_eq!(feat_category_also("D"), Some("General Feat"));
         assert_eq!(feat_category_also("DG"), Some("Origin Feat"));
         assert_eq!(feat_category_also("G"), None);
+    }
+
+    #[test]
+    fn feat_slots_offer_what_bundled_select_feat_slots_offer() {
+        assert_eq!(feat_slot_supports(["G"]), "General Feat||Origin Feat");
+        assert_eq!(
+            feat_slot_supports(["EB"]),
+            "Epic Boon Feat||General Feat||Origin Feat"
+        );
+        assert_eq!(feat_slot_supports(["O"]), "Origin Feat");
+        assert_eq!(feat_slot_supports(["FS"]), "Fighting Style Feat");
+        assert_eq!(
+            feat_slot_supports(["G", "O"]),
+            "General Feat||Origin Feat",
+            "no tag twice"
+        );
     }
 }

@@ -140,25 +140,6 @@ fn marked(kind: &str) -> borealis_content::extra::Extra {
     e
 }
 
-/// The supports of a feat slot of `category`. The 2024 Ability Score Improvement and Epic Boon
-/// features give "the ... feat or another feat of your choice for which you qualify" (GitHub
-/// #97): a General slot also offers Origin feats, which have no prerequisite, and an Epic Boon
-/// slot General and Origin feats. Each feat's own prerequisites still apply. Fighting Style feats
-/// need the Fighting Style feature, which their content does not test, so they keep their own
-/// slots.
-fn feat_supports(category: &str) -> String {
-    let also: &[&str] = match category {
-        "General" => &["Origin"],
-        "Epic Boon" => &["General", "Origin"],
-        _ => &[],
-    };
-    std::iter::once(category)
-        .chain(also.iter().copied())
-        .map(|c| format!("{c} Feat"))
-        .collect::<Vec<_>>()
-        .join("||")
-}
-
 fn feat_slot(c: &CustomRule) -> SelectRule {
     let category = str_field(c, "category").unwrap_or_else(|| "General".into());
     let mut extra = marked("feat");
@@ -176,7 +157,7 @@ fn feat_slot(c: &CustomRule) -> SelectRule {
         name: str_field(c, "name").unwrap_or_else(|| format!("{category} Feat")),
         level: level_field(c),
         requirements: str_field(c, "requirements"),
-        supports: Some(feat_supports(&category)),
+        supports: Some(borealis_content::feat_slots::feat_slot_supports(&category)),
         default_id: str_field(c, "default"),
         extra,
         ..SelectRule::default()

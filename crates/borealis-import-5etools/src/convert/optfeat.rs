@@ -2,7 +2,7 @@
 //! selects shared with classes and feats, and prerequisite conversion.
 
 use super::build::{select, set_level};
-use super::mech::{feat_category_label, Mech};
+use super::mech::{feat_slot_supports, Mech};
 use super::prereq::apply_prerequisites;
 use super::spell_blocks;
 use super::spells_extra;
@@ -152,19 +152,15 @@ pub fn feat_selects(progs: &[Value], partial: &mut Vec<String>) -> Vec<Rule> {
     let mut rules = Vec::new();
     for p in progs {
         let name = p.get("name").and_then(Value::as_str).unwrap_or("Feat");
-        let cats: Vec<String> = p
+        let codes: Vec<&str> = p
             .get("category")
             .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(|c| feat_category_label(c).to_string()))
-                    .collect()
-            })
+            .map(|a| a.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
-        if cats.is_empty() {
+        if codes.is_empty() {
             continue;
         }
-        let supports = cats.join("||");
+        let supports = feat_slot_supports(codes);
         for (level, count) in
             progression_levels(p.get("progression").unwrap_or(&Value::Null), partial)
         {
@@ -502,7 +498,11 @@ mod tests {
         let Rule::Select(s) = &rules[1] else { panic!() };
         assert_eq!(
             (s.ty.as_str(), s.level, s.supports.as_deref()),
-            ("Feat", Some(19), Some("Epic Boon Feat"))
+            (
+                "Feat",
+                Some(19),
+                Some("Epic Boon Feat||General Feat||Origin Feat")
+            )
         );
     }
 
