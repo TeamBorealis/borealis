@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "gen:contract": "node scripts/gen-contract.mjs",
+    "gen:sheet-catalogue": "cd .. && BOREALIS_UPDATE_SNAPSHOTS=1 cargo test -p borealis --test contract_sheet_layout the_mock_catalogue_is_the_rust_catalogue",
     "build": "node scripts/gen-contract.mjs && tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

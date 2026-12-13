@@ -1,0 +1,699 @@
+{
+  "kinds": [
+    {
+      "id": "header",
+      "name": "Character header",
+      "group": "core",
+      "fit": "whole",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "full",
+          "name": "Full",
+          "w": 6,
+          "h": 5,
+          "classic": false
+        },
+        {
+          "id": "slim",
+          "name": "Slim strip",
+          "w": 6,
+          "h": 3,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: name box + details",
+          "w": 12,
+          "h": 5,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "abilities",
+      "name": "Ability scores",
+      "group": "core",
+      "fit": "whole",
+      "repeat": false,
+      "core": true,
+      "frame": "open",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "nested",
+          "name": "Column with skills nested",
+          "w": 4,
+          "h": 43,
+          "classic": false
+        },
+        {
+          "id": "column",
+          "name": "Column, saves only",
+          "w": 3,
+          "h": 33,
+          "classic": false
+        },
+        {
+          "id": "row",
+          "name": "Row of six",
+          "w": 12,
+          "h": 5,
+          "classic": false
+        },
+        {
+          "id": "grid",
+          "name": "Grid 3 x 2",
+          "w": 6,
+          "h": 10,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: score boxes",
+          "w": 2,
+          "h": 36,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "saves",
+      "name": "Saving throws",
+      "group": "core",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Saving throws",
+      "arrangements": [
+        {
+          "id": "column",
+          "name": "Column",
+          "w": 3,
+          "h": 8,
+          "classic": false
+        },
+        {
+          "id": "two-rows",
+          "name": "Two rows",
+          "w": 6,
+          "h": 4,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: bubbles",
+          "w": 3,
+          "h": 8,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "name": "Skills",
+      "group": "core",
+      "fit": "flow",
+      "repeat": false,
+      "core": true,
+      "frame": "open",
+      "title": "Skills",
+      "arrangements": [
+        {
+          "id": "one-column",
+          "name": "1 column",
+          "w": 3,
+          "h": 20,
+          "classic": false
+        },
+        {
+          "id": "two-columns",
+          "name": "2 columns",
+          "w": 6,
+          "h": 11,
+          "classic": false
+        },
+        {
+          "id": "three-columns",
+          "name": "3 columns",
+          "w": 9,
+          "h": 8,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: bubbles, value first",
+          "w": 3,
+          "h": 21,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "passives",
+      "name": "Passive scores",
+      "group": "core",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "line",
+      "title": "Passive scores",
+      "arrangements": [
+        {
+          "id": "list",
+          "name": "List",
+          "w": 3,
+          "h": 4,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: pill",
+          "w": 3,
+          "h": 3,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "name": "Combat stats",
+      "group": "core",
+      "fit": "whole",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "row",
+          "name": "Row",
+          "w": 6,
+          "h": 4,
+          "classic": false
+        },
+        {
+          "id": "grid",
+          "name": "Grid 3 x 2",
+          "w": 4,
+          "h": 7,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: inspiration + proficiency",
+          "w": 3,
+          "h": 4,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "vitals",
+      "name": "Vitals",
+      "group": "core",
+      "fit": "whole",
+      "repeat": false,
+      "core": true,
+      "frame": "open",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "row",
+          "name": "One row",
+          "w": 6,
+          "h": 7,
+          "classic": false
+        },
+        {
+          "id": "stacked",
+          "name": "Stacked",
+          "w": 4,
+          "h": 16,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: AC/initiative/speed, HP, dice",
+          "w": 3,
+          "h": 18,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "attacks",
+      "name": "Attacks",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": "Weapons & damage cantrips",
+      "arrangements": [
+        {
+          "id": "full",
+          "name": "Full table",
+          "w": 6,
+          "h": 5,
+          "classic": false
+        },
+        {
+          "id": "compact",
+          "name": "Name, hit, damage",
+          "w": 3,
+          "h": 5,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: name, bonus, damage + notes",
+          "w": 3,
+          "h": 10,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "name": "Features & traits",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": "Features & traits",
+      "arrangements": [
+        {
+          "id": "full",
+          "name": "Full text",
+          "w": 4,
+          "h": 8,
+          "classic": false
+        },
+        {
+          "id": "summary",
+          "name": "One-line summary",
+          "w": 3,
+          "h": 6,
+          "classic": false
+        },
+        {
+          "id": "names",
+          "name": "Names only",
+          "w": 3,
+          "h": 4,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "uses",
+      "name": "Limited uses",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": true,
+      "core": false,
+      "frame": "open",
+      "title": "Limited uses",
+      "arrangements": [
+        {
+          "id": "table",
+          "name": "Table",
+          "w": 4,
+          "h": 8,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "senses",
+      "name": "Senses & defenses",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Senses & defenses",
+      "arrangements": [
+        {
+          "id": "list",
+          "name": "List",
+          "w": 4,
+          "h": 4,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "proficiencies",
+      "name": "Proficiencies & languages",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Training & proficiencies",
+      "arrangements": [
+        {
+          "id": "list",
+          "name": "List",
+          "w": 4,
+          "h": 7,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "name": "Conditions & exhaustion",
+      "group": "combat",
+      "fit": "whole",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Conditions",
+      "arrangements": [
+        {
+          "id": "grid",
+          "name": "Grid",
+          "w": 6,
+          "h": 7,
+          "classic": false
+        },
+        {
+          "id": "column",
+          "name": "Column",
+          "w": 3,
+          "h": 19,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "slots",
+      "name": "Spellcasting & slots",
+      "group": "spells",
+      "fit": "whole",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": "Spellcasting",
+      "arrangements": [
+        {
+          "id": "row",
+          "name": "Row of 9 levels",
+          "w": 6,
+          "h": 13,
+          "classic": false
+        },
+        {
+          "id": "grid",
+          "name": "Grid 3 x 3",
+          "w": 6,
+          "h": 16,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: casting header",
+          "w": 12,
+          "h": 4,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "spells",
+      "name": "Spell list",
+      "group": "spells",
+      "fit": "flow",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": "Spells",
+      "arrangements": [
+        {
+          "id": "full",
+          "name": "Full table",
+          "w": 8,
+          "h": 13,
+          "classic": false
+        },
+        {
+          "id": "by-level",
+          "name": "By level, names",
+          "w": 3,
+          "h": 6,
+          "classic": false
+        },
+        {
+          "id": "basic",
+          "name": "Basic fixed rows",
+          "w": 12,
+          "h": 30,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: by level, 3 columns",
+          "w": 12,
+          "h": 20,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "equipment",
+      "name": "Equipment",
+      "group": "gear",
+      "fit": "flow",
+      "repeat": true,
+      "core": true,
+      "frame": "open",
+      "title": "Equipment",
+      "arrangements": [
+        {
+          "id": "table",
+          "name": "Table",
+          "w": 5,
+          "h": 6,
+          "classic": false
+        },
+        {
+          "id": "list",
+          "name": "Two-column list",
+          "w": 6,
+          "h": 5,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: coins + list",
+          "w": 3,
+          "h": 14,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "attunement",
+      "name": "Attunement",
+      "group": "gear",
+      "fit": "whole",
+      "repeat": false,
+      "core": false,
+      "frame": "line",
+      "title": "Attunement",
+      "arrangements": [
+        {
+          "id": "column",
+          "name": "Column",
+          "w": 4,
+          "h": 6,
+          "classic": false
+        },
+        {
+          "id": "row",
+          "name": "Row",
+          "w": 6,
+          "h": 3,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "coins",
+      "name": "Coins & carrying",
+      "group": "gear",
+      "fit": "whole",
+      "repeat": false,
+      "core": false,
+      "frame": "line",
+      "title": "Coins & carrying",
+      "arrangements": [
+        {
+          "id": "row",
+          "name": "Row",
+          "w": 6,
+          "h": 9,
+          "classic": false
+        },
+        {
+          "id": "column",
+          "name": "Column",
+          "w": 2,
+          "h": 13,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "portrait",
+      "name": "Portrait",
+      "group": "story",
+      "fit": "whole",
+      "repeat": false,
+      "core": false,
+      "frame": "line",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "framed",
+          "name": "Framed",
+          "w": 3,
+          "h": 8,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "appearance",
+      "name": "Appearance",
+      "group": "story",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Appearance",
+      "arrangements": [
+        {
+          "id": "fields",
+          "name": "Fields",
+          "w": 4,
+          "h": 11,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "personality",
+      "name": "Personality",
+      "group": "story",
+      "fit": "flow",
+      "repeat": false,
+      "core": false,
+      "frame": "open",
+      "title": "Personality",
+      "arrangements": [
+        {
+          "id": "grid",
+          "name": "2 x 2 grid",
+          "w": 6,
+          "h": 8,
+          "classic": false
+        },
+        {
+          "id": "column",
+          "name": "Column",
+          "w": 3,
+          "h": 14,
+          "classic": false
+        },
+        {
+          "id": "classic",
+          "name": "Classic: captioned boxes",
+          "w": 4,
+          "h": 14,
+          "classic": true
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "name": "Story text",
+      "group": "story",
+      "fit": "flow",
+      "repeat": true,
+      "core": false,
+      "frame": "open",
+      "title": "Backstory",
+      "arrangements": [
+        {
+          "id": "text",
+          "name": "Text",
+          "w": 3,
+          "h": 6,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "group": "story",
+      "fit": "fill",
+      "repeat": true,
+      "core": false,
+      "frame": "open",
+      "title": "Notes",
+      "arrangements": [
+        {
+          "id": "lines",
+          "name": "Lines",
+          "w": 2,
+          "h": 3,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "companion",
+      "name": "Companion",
+      "group": "story",
+      "fit": "flow",
+      "repeat": true,
+      "core": false,
+      "frame": "card",
+      "title": "Companion",
+      "arrangements": [
+        {
+          "id": "stat-block",
+          "name": "Stat block",
+          "w": 6,
+          "h": 16,
+          "classic": false
+        }
+      ]
+    }
+  ],
+  "grid": {
+    "columns": 12,
+    "rows": 58,
+    "floor": 2,
+    "textFloor": 5.5,
+    "textWarn": 6.0,
+    "baseRange": [
+      6.0,
+      10.0
+    ],
+    "minRange": [
+      5.5,
+      8.0
+    ]
+  }
+}

@@ -138,3 +138,26 @@ fn the_engines_preview_and_swap_match_the_ui_types() {
     let swap = app.adapt_swap(&id, &l, &look, view, pair).expect("swap");
     check(&c, "SwapOutcome", &swap);
 }
+
+/// The web mock's block catalogue (`ui/src/api/generated/sheet-catalogue.json`, read by
+/// `ui/src/api/mock/sheet-catalogue.ts`) is this catalogue, so the mock's comfortable sizes cannot
+/// drift from the engine's. `npm run gen:sheet-catalogue` (in `ui/`) rewrites it.
+#[test]
+fn the_mock_catalogue_is_the_rust_catalogue() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../ui/src/api/generated/sheet-catalogue.json");
+    let want = format!(
+        "{}\n",
+        serde_json::to_string_pretty(&catalogue()).expect("json")
+    );
+    if std::env::var_os("BOREALIS_UPDATE_SNAPSHOTS").is_some() {
+        std::fs::write(&path, &want).expect("write the mock catalogue");
+        return;
+    }
+    let have = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        have == want,
+        "{} is out of date: run `npm run gen:sheet-catalogue` in ui/",
+        path.display()
+    );
+}

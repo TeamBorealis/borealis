@@ -87,7 +87,7 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(ctx.screen.getByRole('button', /^Page 6, /)).toBeVisible();
     const palette = ctx.screen.getByRole('navigation', 'Blocks');
     await palette.getByRole('button', /^Add Spell list/).press('Enter');
-    await expect(ctx.screen.getByRole('group', /^Spell list, column 1, row 4, 8 by 8 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Spell list, column 1, row 4, 8 by 13 cells/)).toBeVisible();
     // Drag Coins from the palette to column 1, row 20.
     await ctx.browser.evaluate((_: null) => {
       const b = document.querySelector<HTMLElement>('.le-pi[data-kind="coins"]')!.getBoundingClientRect();
@@ -97,7 +97,7 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await pointerMove(ctx, [0, 19]);
     await expect(ctx.browser.locator('.le-chip')).toBeVisible();
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Coins & carrying, column 1, row 20, 6 by 4 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Coins & carrying, column 1, row 20, 6 by 9 cells/)).toBeVisible();
   });
 
   test('moves a block by dragging; the ghost outline is the only guide and no grid is drawn', async (ctx) => {

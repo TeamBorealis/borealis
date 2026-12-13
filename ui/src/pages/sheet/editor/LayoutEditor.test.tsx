@@ -87,12 +87,12 @@ describe("#87 layout editor: palette, pages and status", () => {
     const palette = screen.getByRole("navigation", { name: "Blocks" });
     act(() => within(palette).getByRole("button", { name: /^Add Spell list/ }).focus());
     await user.keyboard("{Enter}");
-    await said("No free space of 8 by 8 cells on page 1. Add a page or make room.");
+    await said("No free space of 8 by 13 cells on page 1. Add a page or make room.");
     await user.click(screen.getByRole("button", { name: "Add a page" }));
     await said("Page 6 added.");
     act(() => within(palette).getByRole("button", { name: /^Add Spell list/ }).focus());
     await user.keyboard("{Enter}");
-    await said("Spell list added at column 1, row 4. 8 by 8 cells.");
+    await said("Spell list added at column 1, row 4. 8 by 13 cells.");
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 
