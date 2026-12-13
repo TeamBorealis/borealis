@@ -7,13 +7,15 @@ use crate::elements::plain_text;
 use crate::error::{ApiError, ApiResult};
 use crate::ids::{file_stem, rfc3339};
 use crate::settings::{SheetEditionSetting, SheetPaperSetting, SheetSettings, SheetThemeSetting};
+use crate::sheet_print::{render_html, render_pdf};
 use crate::state::AppState;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
+use borealis_character::Character;
 use borealis_engine::CharacterSnapshot;
 use borealis_sheet::{
-    render_html_with, render_pdf_with, CardBreaks, CardKinds, CardText, Paper, SheetContent,
-    SheetEdition, SheetError, SheetOptions, SheetTheme,
+    CardBreaks, CardKinds, CardText, Paper, SheetContent, SheetEdition, SheetError, SheetOptions,
+    SheetTheme,
 };
 use std::collections::HashSet;
 use std::time::SystemTime;
@@ -186,7 +188,8 @@ impl SheetFile {
     }
 }
 
-fn sheet_error(e: &SheetError) -> ApiError {
+/// A renderer failure as the UI shows it.
+pub(crate) fn sheet_error(e: &SheetError) -> ApiError {
     match e {
         SheetError::NoPages => ApiError::invalid("The sheet has no pages to render."),
     }
@@ -201,17 +204,47 @@ fn is_html(options: &SheetOptionsDto) -> ApiResult<bool> {
 }
 
 impl AppState {
+    /// Run `f` on an open character with its derived snapshot and the content text its sheet
+    /// prints (cards, spell facts, the companion).
+    ///
+    /// # Errors
+    /// `not_found` if the character is not open, and whatever `f` returns.
+    pub(crate) fn with_sheet<T>(
+        &self,
+        id: &str,
+        f: impl FnOnce(&Character, &CharacterSnapshot, &SheetContent) -> ApiResult<T>,
+    ) -> ApiResult<T> {
+        self.read(id, |ctx, s| {
+            let snap = ctx.hub.engine.derive(&s.character.build);
+            let (companion, portrait) = printed_companion(ctx, id, s, &snap);
+            let content = sheet_content(&ctx.hub.store, &snap, companion, portrait);
+            f(&s.character, &snap, &content)
+        })
+    }
+
     /// Render the HTML preview of a character's sheet.
     ///
     /// # Errors
     /// `not_found` if the character is not open, `invalid_argument` when nothing can be rendered.
     pub fn render_sheet(&self, id: &str, options: &SheetOptionsDto) -> ApiResult<SheetPreview> {
+        self.render_sheet_as(id, options, crate::sheet_features::sheet_layouts())
+    }
+
+    /// [`Self::render_sheet`] with the hidden switch given (#87): off, today's fixed pages; on,
+    /// the composed renderer with the default layout in the character's look.
+    ///
+    /// # Errors
+    /// As [`Self::render_sheet`].
+    pub fn render_sheet_as(
+        &self,
+        id: &str,
+        options: &SheetOptionsDto,
+        layouts_on: bool,
+    ) -> ApiResult<SheetPreview> {
         let settings = with_default_paper(&self.settings()?.sheet, options);
-        self.read(id, |ctx, s| {
-            let snap = ctx.hub.engine.derive(&s.character.build);
-            let (companion, portrait) = printed_companion(ctx, id, s, &snap);
-            let content = sheet_content(&ctx.hub.store, &snap, companion, portrait);
-            let html = render_html_with(&s.character, &snap, &sheet_options(&settings), &content)
+        let route = self.print_route(id, &settings, layouts_on)?;
+        self.with_sheet(id, |c, snap, content| {
+            let html = render_html(&route, c, snap, &sheet_options(&settings), content)
                 .map_err(|e| sheet_error(&e))?;
             Ok(SheetPreview {
                 page_count: html.matches(PAGE_MARKER).count().max(1),
@@ -226,16 +259,27 @@ impl AppState {
     /// # Errors
     /// `not_found` if the character is not open, `invalid_argument` for a bad format.
     pub fn sheet_file(&self, id: &str, options: &SheetOptionsDto) -> ApiResult<SheetFile> {
+        self.sheet_file_as(id, options, crate::sheet_features::sheet_layouts())
+    }
+
+    /// [`Self::sheet_file`] with the hidden switch given (see [`Self::render_sheet_as`]).
+    ///
+    /// # Errors
+    /// As [`Self::sheet_file`].
+    pub fn sheet_file_as(
+        &self,
+        id: &str,
+        options: &SheetOptionsDto,
+        layouts_on: bool,
+    ) -> ApiResult<SheetFile> {
         let html = is_html(options)?;
         let settings = with_default_paper(&self.settings()?.sheet, options);
-        self.read(id, |ctx, s| {
-            let snap = ctx.hub.engine.derive(&s.character.build);
-            let (companion, portrait) = printed_companion(ctx, id, s, &snap);
-            let content = sheet_content(&ctx.hub.store, &snap, companion, portrait);
+        let route = self.print_route(id, &settings, layouts_on)?;
+        self.with_sheet(id, |c, snap, content| {
             let render_options = sheet_options(&settings);
-            let stem = file_stem(&s.character.meta.name);
+            let stem = file_stem(&c.meta.name);
             if html {
-                let doc = render_html_with(&s.character, &snap, &render_options, &content)
+                let doc = render_html(&route, c, snap, &render_options, content)
                     .map_err(|e| sheet_error(&e))?;
                 return Ok(SheetFile {
                     file_name: format!("{stem}.html"),
@@ -243,7 +287,7 @@ impl AppState {
                     bytes: doc.into_bytes(),
                 });
             }
-            let bytes = render_pdf_with(&s.character, &snap, &render_options, &content)
+            let bytes = render_pdf(&route, c, snap, &render_options, content)
                 .map_err(|e| sheet_error(&e))?;
             Ok(SheetFile {
                 file_name: format!("{stem}.pdf"),

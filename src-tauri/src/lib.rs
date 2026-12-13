@@ -188,6 +188,7 @@ pub mod sheet_features;
 pub mod sheet_layout_api;
 pub mod sheet_layout_state;
 pub mod sheet_layout_store;
+pub mod sheet_print;
 pub mod sheet_save;
 pub mod snapshot_map;
 pub mod start_over;
