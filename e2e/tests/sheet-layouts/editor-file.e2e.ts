@@ -5,8 +5,8 @@ import { openCharacterTile } from '../../support/flows-b.js';
 
 // #87 layout editor file actions and look (§10, §11.1, §20) on the web mock: Save on a built-in asks for a name and saves
 // "<name> (edited)" to My layouts; Set as default puts it in use; Export then Import (dropped on the editor) round-trips
-// with Replace / Keep both; the design picker in the toolbar changes the status bar. The overflow badge needs the real
-// engine's measurements, so that check runs only when the preview is not provisional (no "Fit measurements" note).
+// with Replace / Keep both; the design picker in the toolbar changes the status bar; a block shrunk to the floor shows
+// the overflow badge (the web mock's engine estimates fit from comfortable sizes: ui/src/api/mock/sheet-engine-mock.ts).
 
 type Ctx = Parameters<typeof bootToHome>[0] & Parameters<typeof openCharacterTile>[0];
 
@@ -97,18 +97,17 @@ describe('#87 layout editor file actions (web mock)', { tags: ['sheet-layouts'] 
     await expect(ctx.screen.getByTestId('le-live')).toHaveText('Design: Wizard.');
   });
 
-  test('shows an overflow badge where a block continues (real engine only)', async (ctx) => {
+  test('shows an overflow badge where a block continues', async (ctx) => {
     await openEditor(ctx);
     await expect(ctx.browser.locator('.le-status')).toHaveText(/Prints \d+ pages?/);
-    const provisional = await ctx.browser.evaluate((_: null) => /Fit measurements arrive/.test(document.querySelector('.le-status')?.textContent ?? ''), null);
-    if (provisional) return; // The provisional preview reports no overflow (§13 stand-in); nothing to check yet.
     // Shrink the spell list to the 2 x 2 floor so its entries must continue.
     await ctx.screen.getByRole('button', /^Page 3, /).tap();
     await ctx.browser.evaluate((_: null) => {
       [...document.querySelectorAll<HTMLElement>('.le-blk')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Spell list'))?.focus();
       return true;
     }, null);
-    for (let i = 0; i < 46; i++) await ctx.browser.keyboard.press('Shift+ArrowUp');
+    for (let i = 0; i < 52; i++) await ctx.browser.keyboard.press('Shift+ArrowUp');
+    for (let i = 0; i < 10; i++) await ctx.browser.keyboard.press('Shift+ArrowLeft');
     const badge = await ctx.browser.evaluate((_: null) => document.querySelector('.le-badge.warn, .le-badge.bad')?.textContent ?? '', null);
     expectEqual('an overflow badge is shown', 'yes', /^(\+\d+ → p\.\d+|⤵ printed in full on page \d+)$/.test(badge) ? 'yes' : badge);
   });
