@@ -283,3 +283,21 @@ fn the_window_state_plugin_is_desktop_only_and_backend_only() {
         );
     }
 }
+
+/// #87: the composed sheet embeds its fonts as `data:` URLs (its own meta CSP allows `font-src data:`). The preview and
+/// editor iframes are `srcdoc` documents, which inherit the app's CSP as well, so the app policy must allow them too.
+#[test]
+fn the_app_csp_lets_the_sheet_preview_load_its_embedded_fonts() {
+    let text =
+        std::fs::read_to_string(manifest_dir().join("tauri.conf.json")).expect("tauri.conf.json");
+    let v: serde_json::Value = serde_json::from_str(&text).expect("config json");
+    let csp = v["app"]["security"]["csp"].as_str().expect("a csp string");
+    let font = csp
+        .split(';')
+        .map(str::trim)
+        .find(|d| d.starts_with("font-src"))
+        .expect("a font-src directive");
+    let sources: Vec<&str> = font.split_whitespace().skip(1).collect();
+    assert!(sources.contains(&"data:"), "{font}");
+    assert!(sources.contains(&"'self'"), "{font}");
+}
