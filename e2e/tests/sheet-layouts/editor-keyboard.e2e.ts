@@ -45,9 +45,9 @@ describe('#87 layout editor keyboard (web mock)', { tags: ['sheet-layouts'] }, (
     await ctx.browser.keyboard.press('ArrowLeft');
     await expect(live(ctx)).toHaveText('Cannot move: overlaps Personality. Alt+arrow swaps them.');
     await ctx.browser.keyboard.press('Shift+ArrowUp');
-    await expect(live(ctx)).toHaveText('Equipment resized at column 9, row 47. 4 by 11 cells.');
+    await expect(live(ctx)).toHaveText('Equipment resized at column 9, row 53. 4 by 5 cells.');
     await ctx.browser.keyboard.press('ArrowDown');
-    await expect(live(ctx)).toHaveText('Equipment moved to column 9, row 48. 4 by 11 cells.');
+    await expect(live(ctx)).toHaveText('Equipment moved to column 9, row 54. 4 by 5 cells.');
   });
 
   test('Alt+arrow swaps with the neighbour; one Ctrl+Z undoes the whole swap; Ctrl+Shift+Z redoes it', async (ctx) => {
@@ -55,12 +55,12 @@ describe('#87 layout editor keyboard (web mock)', { tags: ['sheet-layouts'] }, (
     await focusBlock(ctx, 'Vitals');
     await ctx.browser.keyboard.press('Alt+ArrowDown');
     await expect(live(ctx)).toHaveText(/^Swapped Vitals \(.+\) and Combat stats \(.+\)\.$/);
-    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 12, 8 by 4 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 13, 8 by 3 cells/)).toBeVisible();
     await ctx.browser.keyboard.press('Control+z');
-    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6, 8 by 6 cells/)).toBeVisible();
-    await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 12, 8 by 4 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6, 8 by 7 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 13, 8 by 3 cells/)).toBeVisible();
     await ctx.browser.keyboard.press('Control+Shift+z');
-    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 12, 8 by 4 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 13, 8 by 3 cells/)).toBeVisible();
   });
 
   test('Alt+arrow with nothing there says so', async (ctx) => {

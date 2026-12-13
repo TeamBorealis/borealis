@@ -22,7 +22,7 @@ describe('#87 design picker on the Sheet page (web mock)', { tags: ['sheet-layou
     await expect(group.getByRole('slider', 'Art amount')).toBeVisible();
     // Seeded characters keep the general design (§9.2: characters from before 1.6).
     await group.getByRole('button', /Design \(this character\)/).tap();
-    const menu = ctx.screen.getByRole('menu', 'Design');
+    const menu = ctx.screen.getByRole('menu', 'Design (this character)');
     await expect(menu).toBeVisible();
     const order = await ctx.browser.evaluate((_: null) =>
       [...document.querySelectorAll('[role="menu"] [role="menuitemradio"]')].map((b) => b.getAttribute('data-value') ?? b.textContent ?? ''), null);

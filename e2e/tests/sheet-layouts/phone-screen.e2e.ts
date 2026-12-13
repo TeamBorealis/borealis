@@ -1,7 +1,5 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { bootToHome } from '../../support/index.js';
-import { openCharacterTile } from '../../support/flows-b.js';
 
 // #87 §12 on the web mock at phone size (`?sheetLayouts=1&mock=mobile`, 390x844): the Sheet page has a "Layout & design"
 // row instead of the desktop pickers and no Edit layout button. Its full-screen screen sets this character's design and
@@ -13,8 +11,11 @@ const PHONE = { width: 390, height: 844 } as const;
 describe('#87 phone Layout & design screen (web mock)', { tags: ['sheet-layouts'] }, () => {
   test('picks a layout for all characters and never offers editing', async (ctx) => {
     await ctx.browser.setViewport(PHONE);
-    await bootToHome(ctx, '/?sheetLayouts=1&mock=mobile#/characters');
-    await openCharacterTile(ctx, 'Brannoc Ironvale');
+    // Phones have no menu bar: a tile is selected with a tap and opened with its Open button.
+    await ctx.app.open('/?sheetLayouts=1&mock=mobile#/characters');
+    await ctx.screen.getByRole('button', /^Brannoc Ironvale, /).tap();
+    await ctx.screen.getByRole('button', 'Open Brannoc Ironvale').tap();
+    await expect(ctx.screen.getByRole('button', 'Open Brannoc Ironvale')).toBeHidden();
     await ctx.browser.evaluate((_: null) => { location.hash = '#/sheet'; return true; }, null);
     await expect(ctx.screen.getByRole('button', /Layout & design/)).toBeVisible();
     await expect(ctx.screen.getByRole('button', 'Edit layout')).toBeHidden();

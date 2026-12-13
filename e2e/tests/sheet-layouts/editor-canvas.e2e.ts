@@ -7,6 +7,8 @@ import { openCharacterTile } from '../../support/flows-b.js';
 // character, so the editor opens the Borealis 2014 layout. The mock's compose preview and swap are the provisional
 // stand-ins (frames only; a swap exchanges the two rectangles exactly and keeps both arrangements), so assertions about an
 // arrangement switching run only when the preview is not provisional (the status bar then has no "Fit measurements" note).
+// The Borealis pages are packed edge to edge, so the move, resize and delete tests build their own page: a new page with a
+// Portrait (3 x 8) and a Companion (6 x 16) added from the palette at the first free spots, column 1 and column 4 of row 4.
 // Pointer drags are sent as PointerEvents from the page so they do not depend on the runner's mouse API.
 
 type Ctx = Parameters<typeof bootToHome>[0] & Parameters<typeof openCharacterTile>[0];
@@ -20,8 +22,15 @@ async function openEditor(ctx: Ctx): Promise<void> {
   await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6/)).toBeVisible();
 }
 
-async function goToPage(ctx: Ctx, n: number): Promise<void> {
-  await ctx.screen.getByRole('button', new RegExp(`^Page ${n}, `)).tap();
+/** A new page 6 with a Portrait at column 1, row 4 (3 x 8) and a Companion at column 4, row 4 (6 x 16). */
+async function portraitPage(ctx: Ctx): Promise<void> {
+  await ctx.screen.getByRole('button', 'Add a page').tap();
+  await expect(ctx.screen.getByRole('button', /^Page 6, /)).toBeVisible();
+  const palette = ctx.screen.getByRole('navigation', 'Blocks');
+  await palette.getByRole('button', /^Add Portrait/).press('Enter');
+  await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 8 cells/)).toBeVisible();
+  await palette.getByRole('button', /^Add Companion/).press('Enter');
+  await expect(ctx.screen.getByRole('group', /^Companion, column 4, row 4, 6 by 16 cells/)).toBeVisible();
 }
 
 /** Press on a block (or one of its resize handles) at a cell, in page cells. */
@@ -94,7 +103,7 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
 
   test('moves a block by dragging; the ghost outline is the only guide and no grid is drawn', async (ctx) => {
     await openEditor(ctx);
-    await goToPage(ctx, 5);
+    await portraitPage(ctx);
     const grid = await ctx.browser.evaluate((_: null) => {
       const page = document.querySelector<HTMLElement>('.le-page')!;
       const lined = getComputedStyle(page).backgroundImage !== 'none';
@@ -103,38 +112,38 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     expectEqual('no grid on the page', 'none', grid);
     await pointerDown(ctx, 'Portrait', [1, 10]);
     await pointerMove(ctx, [1, 37]);
-    expectEqual('the ghost shows the size', '4 × 16', await ghostText(ctx, 'ok'));
+    expectEqual('the ghost shows the size', '3 × 8', await ghostText(ctx, 'ok'));
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 31, 4 by 16 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 31, 3 by 8 cells/)).toBeVisible();
   });
 
   test('resizes from the bottom handle; a resize into another block is refused', async (ctx) => {
     await openEditor(ctx);
-    await goToPage(ctx, 5);
+    await portraitPage(ctx);
     await ctx.screen.getByRole('group', /^Portrait,/).tap();
     await pointerDown(ctx, 'Portrait', [0, 0], 's');
     await pointerMove(ctx, [1, 22]);
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 4 by 20 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 20 cells/)).toBeVisible();
     await pointerDown(ctx, 'Portrait', [0, 0], 'e');
     await pointerMove(ctx, [6, 12]);
     expectEqual('the refused resize names the block in the way', 'Overlaps Companion', await ghostText(ctx, 'bad'));
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 4 by 20 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 20 cells/)).toBeVisible();
   });
 
   test('swaps two blocks of the same size when the pointer is over the other one', async (ctx) => {
     await openEditor(ctx);
-    await pointerDown(ctx, 'Personality', [5, 50]);
-    await pointerMove(ctx, [9, 50]);
+    await pointerDown(ctx, 'Personality', [5, 54]);
+    await pointerMove(ctx, [9, 54]);
     await expect(ctx.browser.locator('.le-ghost[data-ghost="swap"]')).toBeVisible();
     await expect(ctx.browser.locator('.le-ghost[data-ghost="swap2"]')).toBeVisible();
     await expect(ctx.browser.locator('.le-ghost[data-ghost="swap"] .le-glb')).toHaveText(/^⇄ Personality: /);
     await expect(ctx.browser.locator('.le-ghost[data-ghost="swap2"] .le-glb')).toHaveText(/^Equipment: /);
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Personality, column 9, row 47, 4 by 12 cells/)).toBeVisible();
-    await expect(ctx.screen.getByRole('group', /^Equipment, column 5, row 47, 4 by 12 cells/)).toBeVisible();
-    await expect(ctx.screen.getByTestId('le-toast')).toHaveText(/^Swapped Personality \(.+\) and Equipment \(.+\)\.Undo/);
+    await expect(ctx.screen.getByRole('group', /^Personality, column 9, row 53, 4 by 6 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Equipment, column 5, row 53, 4 by 6 cells/)).toBeVisible();
+    await expect(ctx.screen.getByTestId('le-toast')).toHaveText(/^Swapped Personality \(.+\) and Equipment \(.+\)\.\s*Undo/);
   });
 
   test('swaps into a smaller place: the rectangles are exchanged exactly, with an Undo toast', async (ctx) => {
@@ -142,30 +151,30 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await pointerDown(ctx, 'Vitals', [6, 7]);
     await pointerMove(ctx, [6, 12]);
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 12, 8 by 4 cells/)).toBeVisible();
-    await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 6, 8 by 6 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 13, 8 by 3 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 6, 8 by 7 cells/)).toBeVisible();
     const toast = ctx.screen.getByTestId('le-toast');
     await expect(toast).toHaveText(/^Swapped Vitals \(.+\) and Combat stats \(.+\)\./);
     // Only the real engine adapts arrangements (§11.2.4); the provisional stand-in keeps them, so skip this then.
     if (!(await isProvisional(ctx))) await expect(toast).toHaveText(/→/);
     await toast.getByRole('button', 'Undo').tap();
-    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6, 8 by 6 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6, 8 by 7 cells/)).toBeVisible();
   });
 
   test('refuses a partial overlap with a hatched ghost that names the block', async (ctx) => {
     await openEditor(ctx);
-    await goToPage(ctx, 5);
+    await portraitPage(ctx);
     await pointerDown(ctx, 'Portrait', [1, 10]);
     await pointerMove(ctx, [2, 25]);
     expectEqual('refused ghost label', 'Overlaps Companion (point at it to swap)', await ghostText(ctx, 'bad'));
     await pointerUp(ctx);
     await expect(ctx.screen.getByTestId('le-toast')).toHaveText(/^Cannot move: overlaps Companion\. Point at it to swap\./);
-    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 4 by 16 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 8 cells/)).toBeVisible();
   });
 
   test('deletes by the x, by dragging to the palette and by key; each can be undone', async (ctx) => {
     await openEditor(ctx);
-    await goToPage(ctx, 5);
+    await portraitPage(ctx);
     await ctx.screen.getByRole('group', /^Portrait,/).tap();
     await ctx.screen.getByRole('button', 'Remove Portrait').tap();
     await expect(ctx.screen.getByRole('group', /^Portrait,/)).toBeHidden();
