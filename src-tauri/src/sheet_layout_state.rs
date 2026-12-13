@@ -7,9 +7,9 @@ use borealis_sheet::sheet_layout::{is_builtin_id, Layout, LayoutEdition};
 
 use crate::error::{ApiError, ApiResult};
 use crate::sheet_layout_api::{
-    after_delete, after_set_classic, after_set_default, effective_id, export_file, layout_list,
-    prepare_import, prepare_save, summary, DefaultChoice, LayoutConflict, LayoutImportResult,
-    LayoutList, LayoutSaved, Library,
+    after_delete, after_set_classic, after_set_default, effective_id, export_draft, export_file,
+    layout_list, prepare_import, prepare_save, summary, DefaultChoice, LayoutConflict,
+    LayoutImportResult, LayoutList, LayoutSaved, Library,
 };
 use crate::sheet_layout_store as store;
 use crate::state::AppState;
@@ -175,5 +175,13 @@ impl AppState {
     /// `not_found` for an unknown layout.
     pub fn layout_file(&self, id: &str) -> ApiResult<(String, Vec<u8>)> {
         export_file(&self.read_layout(id, None)?)
+    }
+
+    /// The export file of the editor's draft (unsaved changes included).
+    ///
+    /// # Errors
+    /// `invalid_argument` when the draft breaks the layout rules.
+    pub fn layout_draft_file(&self, draft: &Layout) -> ApiResult<(String, Vec<u8>)> {
+        export_draft(&self.layout_library(), draft, env!("CARGO_PKG_VERSION"))
     }
 }

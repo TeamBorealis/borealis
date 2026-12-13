@@ -580,6 +580,7 @@
   },
   "export_layout": {
    "args": {
+    "layout": true,
     "layoutId": false
    },
    "method": "exportLayout",

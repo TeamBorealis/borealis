@@ -91,16 +91,19 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     toast(`Every character's sheet now uses "${name}".`);
   }, [confirm, doc.dirty, doc.layout?.name, doc.sourceId, look, save, say, toast]);
 
+  /** Export what the editor shows (§10): its draft, unsaved changes included (the edition's Borealis for a built-in). */
   const exportFile = useCallback(async () => {
     if (!doc.sourceId) return;
     try {
-      const r = await api.exportLayout({ layoutId: doc.sourceId });
+      const draft = doc.layout ? { layout: doc.layout } : {};
+      const r = await api.exportLayout({ layoutId: doc.sourceId, ...draft });
       if (r.dataBase64) downloadBase64(r.fileName, r.mime, r.dataBase64);
-      const m = `Exported ${r.fileName}${r.path ? ` to ${r.path}` : ""}.${doc.dirty ? " Unsaved changes are not in the file." : ""}`;
+      if (!r.dataBase64 && !r.path) return; // the save dialog was cancelled
+      const m = `Exported ${r.fileName}${r.path ? ` to ${r.path}` : ""}.`;
       say(m);
       toast(m);
     } catch (e) { report(e); }
-  }, [api, doc.dirty, doc.sourceId, report, say, toast]);
+  }, [api, doc.layout, doc.sourceId, report, say, toast]);
 
   const imported = useCallback((r: LayoutImportResult) => {
     doc.adopt(r.summary.id, r.layout, r.unplaced);

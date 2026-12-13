@@ -108,13 +108,21 @@ export class MockSheetLayouts {
     return l;
   }
 
-  save(layout: SheetLayout, saveAs: boolean): LayoutSaved {
+  /** A layout as Save would write it: checked, an edited built-in named "<name> (edited)" (for an export, only when it
+   * differs from the built-in). */
+  private draftFile(layout: SheetLayout, onlyIfChanged = false): SheetLayout {
     const problems = checkLayout(layout).filter((p) => p.action === "unplaced");
     if (problems.length) throw apiError("invalid_argument", problems.map((p) => p.message).join(" "));
     const builtin = isBuiltin(layout.id) ? builtinLayout(layout.id) : null;
+    const same = !!builtin && JSON.stringify({ ...layout, createdWith: "" }) === JSON.stringify({ ...builtin, createdWith: "" });
+    const name = builtin && layout.name === builtin.name && !(onlyIfChanged && same) ? `${builtin.name} (edited)` : layout.name;
+    return { ...clone(layout), name: name.slice(0, MAX_NAME), createdWith: "1.6.0" };
+  }
+
+  save(layout: SheetLayout, saveAs: boolean): LayoutSaved {
+    const checked = this.draftFile(layout);
     const copied = saveAs || isBuiltin(layout.id);
-    const name = builtin && layout.name === builtin.name ? `${builtin.name} (edited)` : layout.name;
-    const saved: SheetLayout = { ...clone(layout), id: copied ? newId() : layout.id, name: name.slice(0, MAX_NAME), createdWith: "1.6.0" };
+    const saved: SheetLayout = { ...checked, id: copied ? newId() : layout.id };
     this.user.set(saved.id, { layout: saved, editedMs: this.now() });
     return { layout: clone(saved), copied, list: this.list() };
   }
@@ -139,8 +147,9 @@ export class MockSheetLayouts {
     for (let n = 2; ; n += 1) if (!names.has(`${name} (${n})`)) return `${name} (${n})`;
   }
 
-  export(id: string): ExportResult {
-    const l = this.read(id, "2024");
+  /** The file of a stored layout, or of the editor's draft (unsaved changes included, checked like a save). */
+  export(id: string, draft?: SheetLayout): ExportResult {
+    const l = draft ? this.draftFile(draft, true) : this.read(id, "2024");
     const stem = l.name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "layout";
     const json = JSON.stringify(l, null, 2);
     return { fileName: `${stem}.sheet-layout.json`, mime: "application/json", path: null, dataBase64: btoa(unescape(encodeURIComponent(json))) };

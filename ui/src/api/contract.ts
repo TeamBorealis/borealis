@@ -421,8 +421,9 @@ export interface ApiMethods {
   /** Import a `.sheet-layout.json` (§8 checks). Same id as an existing layout: `status: "conflict"` and nothing written, unless
    * `onConflict` says Replace or Keep both. Offending blocks are taken off (`unplaced`). */
   importLayout(args: { bytesBase64: string; fileName?: string; onConflict?: LayoutConflict }): Promise<LayoutImportResult>;
-  /** Export `<name>.sheet-layout.json`: desktop save dialog (`path`), phones the bytes for the share sheet. */
-  exportLayout(args: { layoutId: string }): Promise<ExportResult>;
+  /** Export `<name>.sheet-layout.json`: desktop save dialog (`path`), phones the bytes for the share sheet. The editor sends
+   * its draft as `layout`, so the file holds what it shows, unsaved changes included (checked like a save). */
+  exportLayout(args: { layoutId: string; layout?: SheetLayout }): Promise<ExportResult>;
   /** Delete a user layout (built-ins are read-only). The default falls back to Borealis when it is deleted. */
   deleteLayout(args: { layoutId: string }): Promise<LayoutList>;
   /** Make a layout the app-wide default; the Classic switch follows (§10.1). */

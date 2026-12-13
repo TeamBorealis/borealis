@@ -65,14 +65,19 @@ pub fn import_layout(
     state.import_layout(&bytes, on_conflict)
 }
 
-/// Export a layout: the desktop save dialog; phones get the bytes for the share sheet.
+/// Export a layout: the desktop save dialog; phones get the bytes for the share sheet. The editor
+/// sends its draft (`layout`), so the file holds what it shows, unsaved changes included.
 #[tauri::command(async)]
 pub fn export_layout(
     app: tauri::AppHandle,
     state: S<'_>,
     layout_id: String,
+    layout: Option<Layout>,
 ) -> ApiResult<ExportResult> {
-    let (file_name, bytes) = state.layout_file(&layout_id)?;
+    let (file_name, bytes) = match layout {
+        Some(draft) => state.layout_draft_file(&draft)?,
+        None => state.layout_file(&layout_id)?,
+    };
     save_layout_file(&app, file_name, &bytes)
 }
 

@@ -609,6 +609,44 @@ pub fn export_file(layout: &Layout) -> ApiResult<(String, Vec<u8>)> {
     Ok((name, text.into_bytes()))
 }
 
+/// The export file of the editor's draft (§10, §11.1): what the editor shows, unsaved changes
+/// included. It is checked like a save; a changed built-in is named "<name> (edited)", as Save
+/// would name its copy, and an unchanged one keeps its name.
+///
+/// # Errors
+/// `invalid_argument` when the draft breaks the layout rules.
+pub fn export_draft(
+    lib: &Library,
+    layout: &Layout,
+    app_version: &str,
+) -> ApiResult<(String, Vec<u8>)> {
+    let builtin = lib
+        .find(&layout.id, LayoutEdition::Any)
+        .filter(|_| is_builtin_id(&layout.id));
+    let name = match builtin {
+        Some(original) if layout.name.trim() == original.name && !same_as(&original, layout) => {
+            with_suffix(&original.name, " (edited)")
+        }
+        _ => layout.name.clone(),
+    };
+    let draft = Layout {
+        name,
+        created_with: app_version.to_string(),
+        ..layout.clone()
+    };
+    export_file(&checked(&draft)?)
+}
+
+/// The draft has the original's content (its name and app version aside).
+fn same_as(original: &Layout, draft: &Layout) -> bool {
+    let normalised = Layout {
+        name: original.name.clone(),
+        created_with: original.created_with.clone(),
+        ..draft.clone()
+    };
+    normalised == *original
+}
+
 #[cfg(test)]
 #[path = "sheet_layout_api_tests.rs"]
 mod tests;

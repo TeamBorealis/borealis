@@ -87,6 +87,33 @@ describe('#87 layout editor file actions (web mock)', { tags: ['sheet-layouts'] 
     await expect(ctx.screen.getByRole('group', /^Equipment,/)).toBeHidden();
   });
 
+  test('Export writes what the editor shows, unsaved changes included', async (ctx) => {
+    await openEditor(ctx);
+    await ctx.browser.evaluate((_: null) => {
+      const w = window as unknown as { __leExports: Blob[] };
+      w.__leExports = [];
+      const orig = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (b: Blob | MediaSource) => { if (b instanceof Blob) w.__leExports.push(b); return orig(b); };
+      return true;
+    }, null);
+    const equipmentIn = (i: number) => ctx.browser.evaluate(async (n: number) => {
+      const blob = (window as unknown as { __leExports: Blob[] }).__leExports[n]!;
+      const layout = JSON.parse(await blob.text()) as { name: string; pages: { blocks: { kind: string }[] }[] };
+      return `${layout.name}: ${layout.pages.flatMap((p) => p.blocks).filter((b) => b.kind === 'equipment').length}`;
+    }, i);
+    await toolbar(ctx).getByRole('button', 'Export').tap();
+    await expect(ctx.screen.getByTestId('le-live')).toHaveText(/^Exported Borealis\.sheet-layout\.json\.$/);
+    const before = await equipmentIn(0);
+    await removeBlock(ctx, 'Equipment');
+    await toolbar(ctx).getByRole('button', 'Export').tap();
+    await expect(ctx.screen.getByTestId('le-live')).toHaveText('Exported Borealis (edited).sheet-layout.json.');
+    const after = await equipmentIn(1);
+    const n = Number(before.split(': ')[1]);
+    expectEqual('the unsaved removal is in the file', `Borealis (edited): ${n - 1}`, after);
+    // Still unsaved: exporting does not save.
+    await expect(toolbar(ctx).getByRole('button', /Layout/)).toHaveText(/\*/);
+  });
+
   test('the design picker changes the design shown in the status bar', async (ctx) => {
     await openEditor(ctx);
     const status = ctx.browser.locator('.le-status');

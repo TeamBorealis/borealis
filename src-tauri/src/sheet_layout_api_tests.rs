@@ -276,6 +276,48 @@ fn export_names_the_file_after_the_layout() {
 }
 
 #[test]
+fn export_of_the_editor_draft_writes_what_it_shows() {
+    let (name, _) = export_draft(&lib(vec![]), &builtin(CLASSIC_ID), "1.6.0").expect("export");
+    let file = |n: &str| format!("{}{LAYOUT_FILE_EXTENSION}", crate::ids::file_stem(n));
+    assert_eq!(
+        name,
+        file("Classic"),
+        "an unchanged built-in keeps its name"
+    );
+
+    let mut draft = builtin(CLASSIC_ID);
+    let first = draft.pages[0].blocks[0].clone();
+    draft.pages[0].blocks.retain(|b| b.id != first.id);
+    let (name, bytes) = export_draft(&lib(vec![]), &draft, "1.6.0").expect("export");
+    assert_eq!(name, file("Classic (edited)"), "an edited built-in");
+    let read = parse_layout(&bytes).expect("a layout file").layout;
+    assert_eq!(read.name, "Classic (edited)");
+    assert_eq!(read.created_with, "1.6.0");
+    assert!(
+        read.pages[0].blocks.iter().all(|b| b.id != first.id),
+        "the unsaved removal"
+    );
+
+    let mine = Layout {
+        name: "Mine".into(),
+        ..draft.clone()
+    };
+    let (name, _) = export_draft(&lib(vec![]), &mine, "1.6.0").expect("export");
+    assert_eq!(name, file("Mine"), "a renamed draft keeps its name");
+
+    let mut broken = draft;
+    let overlap = borealis_sheet::sheet_layout::Block {
+        id: "overlap".into(),
+        ..broken.pages[0].blocks[0].clone()
+    };
+    broken.pages[0].blocks.push(overlap);
+    assert!(
+        export_draft(&lib(vec![]), &broken, "1.6.0").is_err(),
+        "a draft that breaks the rules"
+    );
+}
+
+#[test]
 fn the_catalogue_lists_every_kind_with_its_arrangements() {
     let c = catalogue();
     assert_eq!(c.kinds.len(), CATALOGUE.len());
