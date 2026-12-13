@@ -26,7 +26,12 @@ describe("recognising 5etools-format homebrew", () => {
     expect(looksLikeFiveTools("{ broken")).toBe(false);
     expect(await classifyImport(brewFile())).toBe("fivetools");
     expect(await classifyImport(brewFile("pack.json", JSON.stringify({ format: "borealis-content/1", elements: [] })))).toBe("pack");
-    expect(await classifyImport(brewFile("hero.json", JSON.stringify({ name: "Hero" })))).toBe("character");
+    expect(await classifyImport(brewFile("hero.json", JSON.stringify({ format: "borealis-character", name: "Hero" })))).toBe("character");
+    // #87 M7: a .json with no Borealis marker is not a character; one that does not parse still goes to the character
+    // importer, which says what is wrong with it.
+    expect(await classifyImport(brewFile("other.json", JSON.stringify({ name: "Hero" })))).toBe("json");
+    expect(await classifyImport(brewFile("broken.json", "{ broken"))).toBe("character");
+    expect(await classifyImport(brewFile("mine.json", JSON.stringify({ format: "borealis.sheet-layout", version: 1 })))).toBe("layout");
   });
 
   it("describes what a source holds, what is not imported and what it needs", () => {

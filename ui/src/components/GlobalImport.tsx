@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { classifyImport, RULES_IMPORT_ACCEPT, unsupportedImportMessage } from "../lib/importRouting";
+import { classifyImport, notBorealisJsonMessage, RULES_IMPORT_ACCEPT, unsupportedImportMessage } from "../lib/importRouting";
 import { base64ToFile, fileToBase64, filesToInputs } from "../lib/files";
 import { ImportPreviewHost } from "../pages/content/ImportPreviewDialog";
 import { openBundleFile, openOsBundles } from "../pages/transfer/openBundle";
@@ -45,14 +45,13 @@ export function GlobalImport() {
       try {
         // #87: a sheet layout file opened with Borealis or dropped on the window opens in the layout editor when it
         // shows, else goes to My layouts.
-        if (sheetLayouts && isLayoutFileName(f.name)) {
+        const kind = sheetLayouts && isLayoutFileName(f.name) ? "layout" : await classifyImport(f);
+        if (kind === "layout" && sheetLayouts) {
           const editor = layoutFileTarget();
           if (editor) editor(f);
           else toast.push(await importLayoutFile(api, f));
-          continue;
-        }
-        const kind = await classifyImport(f);
-        if (kind === "pack") packs.push(f);
+        } else if (kind === "layout" || kind === "json") toast.push(notBorealisJsonMessage(f.name, sheetLayouts), "error");
+        else if (kind === "pack") packs.push(f);
         else if (kind === "fivetools") fiveTools.push(f);
         else if (kind === "character") {
           const r = await api.importCharacter({ fileName: f.name, contentBase64: await fileToBase64(f) });

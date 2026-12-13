@@ -71,3 +71,50 @@ describe("Open with: a sheet layout file that starts the app (#87)", () => {
     expect(importCharacter).not.toHaveBeenCalled();
   });
 });
+
+describe("Open with: a .json that is not a Borealis file (#87 M7)", () => {
+  // Since #87 run 2, Android and iOS offer Borealis for every .json; one that is neither a character nor a sheet layout
+  // used to say "Invalid character file: not a borealis-character file".
+  const json = (fileName: string, value: unknown) => ({ fileName, contentBase64: btoa(JSON.stringify(value)) });
+
+  it("says it is not a Borealis character or sheet layout file, and imports nothing", async () => {
+    // Arrange
+    const api = mock({ mobile: true, sheetLayouts: true });
+    const importCharacter = vi.spyOn(api, "importCharacter");
+    const importLayout = vi.spyOn(api, "importLayout");
+    renderApp("/characters", { api });
+    await screen.findByRole("button", { name: /Import characters/ });
+
+    // Act
+    api.openedFiles = [json("tsconfig.json", { compilerOptions: { strict: true } })];
+    act(() => { window.dispatchEvent(new CustomEvent("borealis-open-file")); });
+
+    // Assert
+    expect(await screen.findByText("tsconfig.json is not a Borealis character or sheet layout file.")).toBeTruthy();
+    expect(importCharacter).not.toHaveBeenCalled();
+    expect(importLayout).not.toHaveBeenCalled();
+  });
+
+  it("reads a layout by its content when the file lost its .sheet-layout.json name, and a character by its format", async () => {
+    // Arrange
+    const api = mock({ mobile: true, sheetLayouts: true });
+    const importCharacter = vi.spyOn(api, "importCharacter");
+    const importLayout = vi.spyOn(api, "importLayout");
+    const layout = await api.exportLayout({ layoutId: "builtin:classic" });
+    renderApp("/characters", { api });
+    await screen.findByRole("button", { name: /Import characters/ });
+
+    // Act
+    api.openedFiles = [
+      { fileName: "classic.json", contentBase64: layout.dataBase64 ?? "" },
+      json("hero.json", { format: "borealis-character", name: "Wren Ashdown" }),
+    ];
+    act(() => { window.dispatchEvent(new CustomEvent("borealis-open-file")); });
+
+    // Assert
+    expect(await screen.findByText(/^Imported "Classic" to My layouts\./)).toBeTruthy();
+    expect(await screen.findByText("Imported Wren Ashdown.")).toBeTruthy();
+    expect(importLayout).toHaveBeenCalledTimes(1);
+    expect(importCharacter).toHaveBeenCalledTimes(1);
+  });
+});

@@ -169,7 +169,7 @@ describe("Import without AI", () => {
     Object.assign(api, { importCharacter, previewImportPack });
     renderApp("/characters", { api });
     await screen.findByRole("heading", { name: "Characters" });
-    drop([file("hero.dnd5e"), file("hero.json", '{"id":"c1","name":"Aldric"}'), file("p.json", '{"format":"borealis-content/1","elements":[]}')]);
+    drop([file("hero.dnd5e"), file("hero.json", '{"format":"borealis-character","id":"c1","name":"Aldric"}'), file("p.json", '{"format":"borealis-content/1","elements":[]}')]);
     await waitFor(() => expect(importCharacter).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(previewImportPack).toHaveBeenCalledTimes(1));
   });
