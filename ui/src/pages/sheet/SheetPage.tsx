@@ -140,7 +140,7 @@ function Body() {
       )}
     </div>
     {mobile && lookOpen && look.enabled && (
-      <LayoutDesignScreen look={look} characterName={snapshot?.name ?? ""} onClose={() => setLookOpen(false)} />
+      <LayoutDesignScreen look={look} characterId={id ?? null} characterName={snapshot?.name ?? ""} onClose={() => setLookOpen(false)} />
     )}
     {phone && phoneOpen && id && (
       <PhonePreview characterId={id} preview={preview} loading={loading} error={error} options={options} onSave={() => void exportSheet()} onClose={() => setPhoneOpen(false)} />

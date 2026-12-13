@@ -99,11 +99,11 @@ pub struct SheetOptionsDto {
     pub default_paper: Option<crate::settings::SheetPaperSetting>,
 }
 
-/// `share_sheet` result (TV2, B-144).
+/// `share_sheet` (TV2, B-144) and `share_layout` (#87) result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SheetShare {
-    /// File name of the shared PDF.
+    /// File name of the shared file.
     pub file_name: String,
     /// True when the backend opened the system share sheet (Android).
     pub shared: bool,
@@ -117,12 +117,19 @@ impl SheetShare {
     /// The answer for `file`: its bytes go back only when the backend did not share it.
     #[must_use]
     pub fn new(file: crate::sheet_api::SheetFile, shared: bool) -> Self {
+        Self::of(file.file_name, file.mime, &file.bytes, shared)
+    }
+
+    /// The answer for a file named `file_name`: its bytes go back only when the backend did not
+    /// share it.
+    #[must_use]
+    pub fn of(file_name: String, mime: &str, bytes: &[u8], shared: bool) -> Self {
         use base64::engine::general_purpose::STANDARD;
         use base64::Engine as _;
         Self {
-            data_base64: (!shared).then(|| STANDARD.encode(&file.bytes)),
-            mime: file.mime.into(),
-            file_name: file.file_name,
+            data_base64: (!shared).then(|| STANDARD.encode(bytes)),
+            mime: mime.into(),
+            file_name,
             shared,
         }
     }

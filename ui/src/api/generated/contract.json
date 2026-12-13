@@ -2452,6 +2452,17 @@
     "name": "CharacterSnapshot"
    }
   },
+  "share_layout": {
+   "args": {
+    "characterId": true,
+    "layoutId": false
+   },
+   "method": "shareLayout",
+   "response": {
+    "k": "ref",
+    "name": "SheetShare"
+   }
+  },
   "share_logs": {
    "args": {},
    "method": "shareLogs",

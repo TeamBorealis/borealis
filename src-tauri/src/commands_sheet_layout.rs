@@ -10,6 +10,7 @@ use borealis_sheet::{ComposedPreview, Direction, SwapOutcome};
 use tauri::State;
 
 use crate::dto::{CharacterSnapshot, ExportResult};
+use crate::dto_ext::SheetShare;
 use crate::error::{ApiError, ApiResult};
 use crate::settings::SheetPaperSetting;
 use crate::sheet_compose::{neighbour_of, PreviewView, SheetLookDto, SwapPair};
@@ -20,6 +21,9 @@ use crate::sheet_layout_api::{
 use crate::state::AppState;
 
 type S<'a> = State<'a, AppState>;
+
+/// Media type of a layout file.
+const LAYOUT_MIME: &str = "application/json";
 
 /// Largest import accepted from the UI before decoding (the layout cap is 256 KB).
 const MAX_IMPORT_BASE64: usize = 400 * 1024;
@@ -96,7 +100,7 @@ fn save_layout_file(
         .blocking_save_file();
     let mut result = ExportResult {
         file_name,
-        mime: "application/json".into(),
+        mime: LAYOUT_MIME.into(),
         path: None,
         data_base64: None,
     };
@@ -119,10 +123,40 @@ fn save_layout_file(
 ) -> ApiResult<ExportResult> {
     Ok(ExportResult {
         file_name,
-        mime: "application/json".into(),
+        mime: LAYOUT_MIME.into(),
         path: None,
         data_base64: Some(STANDARD.encode(bytes)),
     })
+}
+
+/// Phones (§10, §12; user, 2026-12-13): Share layout opens the system share sheet with
+/// `<name>.sheet-layout.json`, as Share does with the sheet PDF (`share_sheet`). Android opens it
+/// from the backend; elsewhere `shared` is false and the bytes come back for the web view's share
+/// sheet (iOS).
+#[tauri::command(async)]
+pub fn share_layout(
+    app: tauri::AppHandle,
+    state: S<'_>,
+    layout_id: String,
+    character_id: Option<String>,
+) -> ApiResult<SheetShare> {
+    let (file_name, bytes) = state.layout_share_file(&layout_id, character_id.as_deref())?;
+    let shared = if cfg!(target_os = "android") {
+        let dir = state.paths.data.join("layout-share");
+        let tmp = crate::sheet_save::temp_file(&dir, &bytes, ".json")?;
+        crate::native_share::share_file(
+            &app,
+            &crate::native_share::ShareFileArgs {
+                path: &tmp.path().to_string_lossy(),
+                file_name: &file_name,
+                mime: LAYOUT_MIME,
+                title: "Sheet layout",
+            },
+        )?
+    } else {
+        false
+    };
+    Ok(SheetShare::of(file_name, LAYOUT_MIME, &bytes, shared))
 }
 
 #[tauri::command(async)]

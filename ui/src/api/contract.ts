@@ -424,6 +424,10 @@ export interface ApiMethods {
   /** Export `<name>.sheet-layout.json`: desktop save dialog (`path`), phones the bytes for the share sheet. The editor sends
    * its draft as `layout`, so the file holds what it shows, unsaved changes included (checked like a save). */
   exportLayout(args: { layoutId: string; layout?: SheetLayout }): Promise<ExportResult>;
+  /** Phones (§12; user, 2026-12-13): share `<name>.sheet-layout.json` of a layout as the Layout & design screen shows it
+   * (Borealis in the character's edition), named as Export names it. Android opens the system share sheet from the backend
+   * (`shared`); elsewhere the bytes come back for the web view's share sheet. */
+  shareLayout(args: { layoutId: string; characterId?: string }): Promise<SheetShare>;
   /** Delete a user layout (built-ins are read-only). The default falls back to Borealis when it is deleted. */
   deleteLayout(args: { layoutId: string }): Promise<LayoutList>;
   /** Make a layout the app-wide default; the Classic switch follows (§10.1). */
@@ -874,6 +878,7 @@ export const COMMANDS = {
   saveLayout: "save_layout",
   importLayout: "import_layout",
   exportLayout: "export_layout",
+  shareLayout: "share_layout",
   deleteLayout: "delete_layout",
   setDefaultLayout: "set_default_layout",
   setClassic: "set_classic",

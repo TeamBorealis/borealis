@@ -3,9 +3,11 @@ import { Button, ComboBox, Modal, ToggleSwitch, useToast } from "../../component
 import { ArtSlider, CLASSIC_ART_TEXT, LayoutThumb, Swatch, type SheetLookState } from "./pickers";
 import { LAYOUT_FILE_ACCEPT } from "./pickers/layoutFiles";
 import { useLayoutImport } from "./pickers/useLayoutImport";
+import { useLayoutShare } from "./pickers/useLayoutShare";
 import type { DesignSummary } from "../../api/types/sheetLayout";
 
 export const LAYOUT_SCREEN_TITLE = "Layout & design";
+export const SHARE_LAYOUT_LABEL = "Share layout";
 export const PHONE_LAYOUT_NOTE = "Create and edit layouts on a computer. Layouts you make there arrive here with Send to device.";
 
 /** The design choices as select options: Auto with what it picks, the general design, classes, then "Class · Expansion". */
@@ -34,17 +36,25 @@ export function radioKey(e: KeyboardEvent<HTMLElement>, pick: (value: string) =>
   pick(next.dataset.value ?? "");
 }
 
+export interface LayoutDesignScreenProps {
+  look: SheetLookState;
+  characterId: string | null;
+  characterName: string;
+  onClose: () => void;
+}
+
 /**
  * Phones and tablets (§12): the character's design and art amount, the Classic switch and the app-wide layout. Layouts are
- * picked and imported here, never edited (S9).
+ * picked, imported and shared here (Share layout: user, 2026-12-13), never edited (S9).
  */
-export function LayoutDesignScreen({ look, characterName, onClose }: { look: SheetLookState; characterName: string; onClose: () => void }) {
+export function LayoutDesignScreen({ look, characterId, characterName, onClose }: LayoutDesignScreenProps) {
   const toast = useToast();
   const designId = useId();
   const file = useRef<HTMLInputElement>(null);
   const { list, designs, info } = look;
   const [pick, setPick] = useState<string | null>(null);
   const chosen = pick ?? list?.effectiveId ?? null;
+  const shared = useLayoutShare(chosen, characterId);
   const { start, dialogs } = useLayoutImport((r) => { setPick(r.layout.id); void look.refresh(); });
   const autoLabel = info && info.choice === "auto" ? info.design.label : null;
   const use = async () => {
@@ -93,9 +103,12 @@ export function LayoutDesignScreen({ look, characterName, onClose }: { look: She
         <div className="sl-phone-btns">
           <Button variant="primary" onClick={() => void use()} disabled={!chosen || chosen === list?.effectiveId}>Use this layout</Button>
           <Button onClick={() => file.current?.click()}>Import layout file</Button>
+          <Button onClick={shared.share} disabled={!shared.ready}>{SHARE_LAYOUT_LABEL}</Button>
           <input ref={file} type="file" accept={LAYOUT_FILE_ACCEPT} hidden aria-hidden="true" tabIndex={-1}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void start(f); }} />
         </div>
+        <p className="sl-hint" role="status">{shared.note && !shared.note.error ? shared.note.text : ""}</p>
+        {shared.note?.error && <p className="sl-hint err" role="alert">{shared.note.text}</p>}
         <p className="sl-hint">{PHONE_LAYOUT_NOTE}</p>
       </section>
       {look.error && <p className="sl-hint err" role="alert">{look.error}</p>}

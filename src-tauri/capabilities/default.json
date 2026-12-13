@@ -84,6 +84,7 @@
     "allow-save-layout",
     "allow-import-layout",
     "allow-export-layout",
+    "allow-share-layout",
     "allow-delete-layout",
     "allow-set-default-layout",
     "allow-set-classic",

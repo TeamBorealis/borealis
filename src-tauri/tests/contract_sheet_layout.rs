@@ -2,7 +2,10 @@
 //! `ui/src/api/types/sheetLayout.ts`.
 
 mod contract_support;
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine as _;
 use borealis_lib::dto::{AbilityMethodDto, NewCharacterRequest, OptionsPatch, Ruleset};
+use borealis_lib::dto_ext::SheetShare;
 use borealis_lib::settings::{SheetPaperSetting, SheetSettings};
 use borealis_lib::sheet_compose::{PreviewView, SheetLookDto, SwapPair};
 use borealis_lib::sheet_design_api::{design_info, LookOverrides};
@@ -10,7 +13,7 @@ use borealis_lib::sheet_layout_api::{
     catalogue, layout_list, prepare_import, summary, DefaultChoice, LayoutImportResult, Library,
 };
 use borealis_lib::state::{AppPaths, AppState};
-use borealis_sheet::sheet_layout::builtin_layouts;
+use borealis_sheet::sheet_layout::{builtin_layouts, Layout};
 use contract_support::Contract;
 use serde::Serialize;
 
@@ -32,6 +35,29 @@ fn choice() -> DefaultChoice {
         layout: "missing".into(),
         classic_return: None,
     }
+}
+
+/// An app in a temp folder with one level-1 character of `ruleset` (the folder lives as long as
+/// the returned guard).
+fn app_with_character(ruleset: Ruleset) -> (tempfile::TempDir, AppState, String) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let app = AppState::new(AppPaths {
+        content_root: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../content"),
+        data: dir.path().join("data"),
+    })
+    .expect("app");
+    let request = NewCharacterRequest {
+        name: "Contract".into(),
+        ruleset,
+        starting_level: 1,
+        gender: String::new(),
+        ability_method: AbilityMethodDto::Manual,
+        options: OptionsPatch::default(),
+        portrait: None,
+        group: None,
+    };
+    let id = app.create_character(ruleset, &request).expect("create").id;
+    (dir, app, id)
 }
 
 #[test]
@@ -94,26 +120,7 @@ fn designs_and_the_editor_seams_match_the_ui_types() {
 #[test]
 fn the_engines_preview_and_swap_match_the_ui_types() {
     let c = Contract::load();
-    let dir = tempfile::tempdir().expect("temp dir");
-    let app = AppState::new(AppPaths {
-        content_root: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../content"),
-        data: dir.path().join("data"),
-    })
-    .expect("app");
-    let request = NewCharacterRequest {
-        name: "Contract".into(),
-        ruleset: Ruleset::Dnd2014,
-        starting_level: 1,
-        gender: String::new(),
-        ability_method: AbilityMethodDto::Manual,
-        options: OptionsPatch::default(),
-        portrait: None,
-        group: None,
-    };
-    let id = app
-        .create_character(Ruleset::Dnd2014, &request)
-        .expect("create")
-        .id;
+    let (_dir, app, id) = app_with_character(Ruleset::Dnd2014);
     let look = SheetLookDto {
         design: "auto".into(),
         art_amount: 45,
@@ -160,4 +167,62 @@ fn the_mock_catalogue_is_the_rust_catalogue() {
         "{} is out of date: run `npm run gen:sheet-catalogue` in ui/",
         path.display()
     );
+}
+
+/// Phones (§10, §12; user, 2026-12-13): Share layout sends what the Layout & design screen shows,
+/// the character's edition of Borealis included, named as desktop Export names it; its answer is
+/// the UI's `SheetShare`, with the bytes only when the backend did not open the share sheet.
+#[test]
+fn a_shared_layout_is_the_layout_the_phone_shows() {
+    let c = Contract::load();
+    let (_dir, app, id) = app_with_character(Ruleset::Dnd2014);
+
+    let (name, bytes) = app
+        .layout_share_file("builtin:borealis", Some(&id))
+        .expect("share the built-in");
+    assert_eq!(name, "Borealis.sheet-layout.json");
+    let shared: Layout = serde_json::from_slice(&bytes).expect("a layout file");
+    assert_eq!(
+        shared.id, "builtin:borealis-2014",
+        "the 2014 character's Borealis"
+    );
+    assert_eq!(
+        shared.name, "Borealis",
+        "an unchanged built-in keeps its name"
+    );
+
+    let compact = builtin_layouts()
+        .into_iter()
+        .find(|l| l.id == "builtin:compact")
+        .expect("compact");
+    let mine = app
+        .save_layout(
+            &Layout {
+                name: "Table Night".into(),
+                ..compact
+            },
+            true,
+        )
+        .expect("save as")
+        .layout;
+    let (name, bytes) = app
+        .layout_share_file(&mine.id, Some(&id))
+        .expect("share mine");
+    assert_eq!(name, "Table_Night.sheet-layout.json");
+    let shared: Layout = serde_json::from_slice(&bytes).expect("a layout file");
+    assert_eq!(shared.id, mine.id);
+    assert_eq!(shared.pages, mine.pages);
+
+    assert!(app.layout_share_file("nope", Some(&id)).is_err());
+
+    let here = SheetShare::of(name.clone(), "application/json", &bytes, false);
+    check(&c, "SheetShare", &here);
+    let back = STANDARD
+        .decode(here.data_base64.as_deref().expect("bytes for the web view"))
+        .expect("base64");
+    assert_eq!(back, bytes);
+    assert_eq!(here.file_name, name);
+    let android = SheetShare::of(name, "application/json", &bytes, true);
+    check(&c, "SheetShare", &android);
+    assert!(android.shared && android.data_base64.is_none());
 }

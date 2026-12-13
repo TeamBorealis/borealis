@@ -80,6 +80,7 @@ const COMMANDS: &[&str] = &[
     "save_layout",
     "import_layout",
     "export_layout",
+    "share_layout",
     "delete_layout",
     "set_default_layout",
     "set_classic",

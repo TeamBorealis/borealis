@@ -5,8 +5,8 @@ import type { Ctx } from '../../support/flows-a.js';
 
 // #87 §12 on the web mock at phone size (`?sheetLayouts=1&mock=mobile`, 390x844): the Sheet page has a "Layout & design"
 // row instead of the desktop pickers and no Edit layout button. Its full-screen screen sets this character's design and
-// art amount, the Classic switch and the app-wide layout ("Use this layout"), offers "Import layout file", and says
-// layouts are made on a computer. Deterministic.
+// art amount, the Classic switch and the app-wide layout ("Use this layout"), offers "Import layout file" and "Share
+// layout", and says layouts are made on a computer. Deterministic.
 
 const PHONE = { width: 390, height: 844 } as const;
 /** The app's touch target on phones (`--target`, styles/tokens.css; §15). */
@@ -43,6 +43,7 @@ describe('#87 phone Layout & design screen (web mock)', { tags: ['sheet-layouts'
     await expect(dlg.getByText(/Create and edit layouts on a computer/)).toBeVisible();
     await expect(dlg.getByRole('slider', 'Art amount')).toBeVisible();
     await expect(dlg.getByRole('button', 'Import layout file')).toBeVisible();
+    await expect(dlg.getByRole('button', 'Share layout')).toBeVisible();
 
     const cards = dlg.getByRole('radiogroup', 'Layouts');
     await expect(cards.getByRole('radio', /^Borealis.*In use/)).toBeVisible();

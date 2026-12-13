@@ -184,4 +184,17 @@ impl AppState {
     pub fn layout_draft_file(&self, draft: &Layout) -> ApiResult<(String, Vec<u8>)> {
         export_draft(&self.layout_library(), draft, env!("CARGO_PKG_VERSION"))
     }
+
+    /// The file a phone's Share layout sends (§10, §12): the layout as the Layout & design screen
+    /// shows it (Borealis in the character's edition), named and stamped as desktop Export does.
+    ///
+    /// # Errors
+    /// `not_found` for a layout that is not on this device; as [`Self::layout_draft_file`].
+    pub fn layout_share_file(
+        &self,
+        id: &str,
+        character_id: Option<&str>,
+    ) -> ApiResult<(String, Vec<u8>)> {
+        self.layout_draft_file(&self.read_layout(id, character_id)?)
+    }
 }

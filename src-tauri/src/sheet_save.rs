@@ -22,11 +22,20 @@ use std::path::Path;
 /// # Errors
 /// `Io` when the folder or the file cannot be written.
 pub fn temp_copy(dir: &Path, bytes: &[u8]) -> ApiResult<tempfile::NamedTempFile> {
+    temp_file(dir, bytes, ".pdf")
+}
+
+/// `bytes` in a temp file under `dir` whose name ends in `suffix` (deleted when dropped, after
+/// the platform has copied it).
+///
+/// # Errors
+/// `Io` when the folder or the file cannot be written.
+pub fn temp_file(dir: &Path, bytes: &[u8], suffix: &str) -> ApiResult<tempfile::NamedTempFile> {
     use std::io::Write as _;
-    let io = |e| ApiError::io("prepare the sheet", e);
+    let io = |e| ApiError::io("prepare the file", e);
     std::fs::create_dir_all(dir).map_err(io)?;
     let mut tmp = tempfile::Builder::new()
-        .suffix(".pdf")
+        .suffix(suffix)
         .tempfile_in(dir)
         .map_err(io)?;
     tmp.write_all(bytes).map_err(io)?;

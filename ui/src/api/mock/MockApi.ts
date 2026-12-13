@@ -765,6 +765,12 @@ export class MockApi implements Api {
   async saveLayout({ layout, saveAs }: Parameters<Api["saveLayout"]>[0]) { await this.tick(); return this.layouts.save(layout, saveAs ?? false); }
   async importLayout({ bytesBase64, onConflict }: Parameters<Api["importLayout"]>[0]) { await this.tick(); return this.layouts.import(bytesBase64, onConflict); }
   async exportLayout({ layoutId, layout }: Parameters<Api["exportLayout"]>[0]) { await this.tick(); return this.layouts.export(layoutId, layout); }
+  async shareLayout({ layoutId, characterId }: Parameters<Api["shareLayout"]>[0]): Promise<SheetShare> {
+    await this.tick();
+    const shown = this.layouts.read(layoutId, characterId && this.get(characterId).ruleset === "dnd2014" ? "2014" : "2024");
+    const f = this.layouts.export(layoutId, shown);
+    return { fileName: f.fileName, shared: false, mime: f.mime, dataBase64: f.dataBase64 };
+  }
   async deleteLayout({ layoutId }: Parameters<Api["deleteLayout"]>[0]) { await this.tick(); return this.layouts.delete(layoutId); }
   async setDefaultLayout({ layoutId }: Parameters<Api["setDefaultLayout"]>[0]) { await this.tick(); return this.layouts.setDefault(layoutId); }
   async setClassic({ on }: Parameters<Api["setClassic"]>[0]) { await this.tick(); return this.layouts.setClassic(on); }

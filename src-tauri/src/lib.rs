@@ -478,6 +478,7 @@ pub fn run() {
             commands_sheet_layout::save_layout,
             commands_sheet_layout::import_layout,
             commands_sheet_layout::export_layout,
+            commands_sheet_layout::share_layout,
             commands_sheet_layout::delete_layout,
             commands_sheet_layout::set_default_layout,
             commands_sheet_layout::set_classic,
