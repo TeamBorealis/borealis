@@ -192,6 +192,31 @@ fn borealis_resolves_per_edition_and_classic_is_classic() {
 }
 
 #[test]
+fn only_the_blank_builtin_leaves_out_core_kinds() {
+    let names = |l: &Layout| -> Vec<&str> { core_kinds_left_out(l).iter().map(|k| k.id).collect() };
+    for l in builtin_layouts() {
+        let out = names(&l);
+        if l.id == "builtin:blank" {
+            assert!(
+                out.contains(&"slots") && !out.contains(&"header"),
+                "{out:?}"
+            );
+        } else {
+            // the Borealis layouts print the slots in their full spell table
+            assert!(out.is_empty(), "{}: {out:?}", l.id);
+        }
+    }
+    // a spell list by level shows no slots
+    let mut by_level = builtin_for(BOREALIS_ID, LayoutEdition::Y2024).expect("borealis");
+    for b in by_level.pages.iter_mut().flat_map(|p| &mut p.blocks) {
+        if b.kind == "spells" {
+            b.arrangement = Some("by-level".into());
+        }
+    }
+    assert_eq!(names(&by_level), ["slots"]);
+}
+
+#[test]
 fn borealis_pages_are_edition_paired_and_compact_is_one_page() {
     let y24 = builtin_for(BOREALIS_ID, LayoutEdition::Y2024).expect("2024");
     let y14 = builtin_for(BOREALIS_ID, LayoutEdition::Y2014).expect("2014");

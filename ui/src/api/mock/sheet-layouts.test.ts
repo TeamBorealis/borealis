@@ -118,6 +118,11 @@ describe("mock sheet layouts (#87)", () => {
     expect(list.effectiveId).toBe("builtin:borealis");
     expect(list.note).toMatch(/not on this device/);
     expect(leavesOut(builtinLayout("builtin:blank"))).toContain("Spell list");
+    // The Borealis layouts print the slots in their full spell table; a list by level shows none.
+    for (const id of ["builtin:borealis-2014", "builtin:borealis-2024", "builtin:compact", "builtin:classic"]) expect(leavesOut(builtinLayout(id))).toEqual([]);
+    const byLevel = builtinLayout("builtin:borealis-2024")!;
+    byLevel.pages.forEach((p) => p.blocks.forEach((b) => { if (b.kind === "spells") b.arrangement = "by-level"; }));
+    expect(leavesOut(byLevel)).toEqual(["Spellcasting & slots"]);
   });
 
   it("resolves Auto by the highest class with the Rust wording, and orders the designs", () => {

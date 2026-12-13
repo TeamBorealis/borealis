@@ -78,4 +78,12 @@ describe("coverage (§11.3)", () => {
     expect(covered(nested, "skills")).toBe(true);
     expect(notOnSheet(nested, CAT)).toEqual([]);
   });
+
+  test("slots count as shown by a spell table, not by a spell list by level", () => {
+    const l = makeLayout();
+    expect(covered(l, "slots")).toBe(false);
+    const table = addBlock(l, 0, blk("s", "spells", 0, 40, 12, 10));
+    expect(covered(table, "slots")).toBe(true);
+    expect(covered(updateBlock(table, 0, "s", { arrangement: "by-level" }), "slots")).toBe(false);
+  });
 });

@@ -159,12 +159,16 @@ export function placedKinds(layout: SheetLayout): Set<string> {
   return new Set(layout.pages.flatMap((p) => p.blocks.map((b) => b.kind)));
 }
 
-/** Whether a kind's content shows somewhere: a block of it, or a covering arrangement (skills nested in abilities). */
+/**
+ * Whether a kind's content shows somewhere: a block of it, or a covering arrangement (skills nested in abilities, slots in
+ * a spell table: any spell list but "by level", whose default is the full table).
+ */
 export function covered(layout: SheetLayout, kind: string): boolean {
   const blocks = layout.pages.flatMap((p) => p.blocks);
   if (blocks.some((b) => b.kind === kind)) return true;
   const abilities = blocks.filter((b) => b.kind === "abilities");
-  return (kind === "skills" && abilities.some((b) => b.arrangement === "nested")) || (kind === "saves" && abilities.length > 0);
+  const spellTable = blocks.some((b) => b.kind === "spells" && b.arrangement !== "by-level");
+  return (kind === "skills" && abilities.some((b) => b.arrangement === "nested")) || (kind === "saves" && abilities.length > 0) || (kind === "slots" && spellTable);
 }
 
 /** Core kinds whose content is on no page (§11.3), in catalogue order. */

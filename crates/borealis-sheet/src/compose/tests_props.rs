@@ -9,8 +9,8 @@ use crate::model_fixtures as fx;
 use crate::model_types::{Edition, FeatureData};
 use crate::pdf_form::FieldKind;
 use crate::sheet_layout::{
-    builtin_for, check_layout, LayoutEdition, LayoutPage, PageRole, PrintRule, GRID_COLUMNS,
-    GRID_ROWS,
+    builtin_for, check_layout, LayoutEdition, LayoutPage, PageRole, PrintRule, CATALOGUE,
+    GRID_COLUMNS, GRID_ROWS,
 };
 use serde_json::Map;
 use std::collections::{BTreeMap, HashSet};

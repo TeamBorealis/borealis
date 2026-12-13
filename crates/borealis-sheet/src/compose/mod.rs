@@ -34,7 +34,7 @@ use crate::image::PdfImage;
 use crate::layout::LayoutOptions;
 use crate::model_types::SheetData;
 use crate::pdf::{PageOp, PdfPage};
-use crate::sheet_layout::{GridGeometry, Layout, RectPt, CATALOGUE};
+use crate::sheet_layout::{GridGeometry, Layout, RectPt};
 use crate::PageSelection;
 use std::collections::HashMap;
 
@@ -221,29 +221,12 @@ fn separate_mirrors(pages: &mut [PdfPage]) {
     }
 }
 
-/// Names of the core kinds with content for this character that no block of `layout` shows:
-/// no block of the kind, and no block whose arrangement covers it (skills nested in the
-/// abilities, slots in a spell table) (spec §11.3).
+/// Names of the core kinds with content for this character that no block of `layout` shows
+/// (spec §11.3, [`core_kinds_left_out`](crate::sheet_layout::core_kinds_left_out)).
 fn not_on_sheet(d: &SheetData, layout: &Layout) -> Vec<String> {
-    let blocks: Vec<&crate::sheet_layout::Block> =
-        layout.pages.iter().flat_map(|p| &p.blocks).collect();
-    let placed = |kind: &str, arrangement: Option<&str>| {
-        blocks.iter().any(|b| {
-            b.kind == kind && arrangement.is_none_or(|a| b.effective_arrangement() == Some(a))
-        })
-    };
-    let spell_table = blocks
-        .iter()
-        .any(|b| b.kind == "spells" && b.effective_arrangement().is_some_and(|a| a != "by-level"));
-    CATALOGUE
-        .iter()
-        .filter(|k| k.core && kind_has_content(d, k.id))
-        .filter(|k| !placed(k.id, None))
-        .filter(|k| match k.id {
-            "skills" => !placed("abilities", Some("nested")),
-            "slots" => !spell_table,
-            _ => true,
-        })
+    crate::sheet_layout::core_kinds_left_out(layout)
+        .into_iter()
+        .filter(|k| kind_has_content(d, k.id))
         .map(|k| k.name.to_string())
         .collect()
 }

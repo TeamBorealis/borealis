@@ -40,12 +40,23 @@ export function cellRect(paper: SheetPaper, b: Pick<LayoutBlock, "x" | "y" | "w"
   return { x: 42 + b.x * col, y: 40 + b.y * row, w: b.w * col - 6, h: b.h * row - 6 };
 }
 
-/** Core kinds with no block in the layout (§11.3); abilities with skills nested cover the skills. */
+/** A block's arrangement: the stored one when its kind knows it, else the kind's default (the first). */
+function effectiveArrangement(b: LayoutBlock): string | undefined {
+  const arrangements = kindInfo(b.kind)?.arrangements ?? [];
+  return arrangements.find((a) => a.id === b.arrangement)?.id ?? arrangements[0]?.id;
+}
+
+/**
+ * Core kinds the layout shows nowhere (§11.3), as `core_kinds_left_out` in the engine: no block of the kind and no block
+ * whose arrangement covers it (skills nested in the abilities, slots in a spell table).
+ */
 export function leavesOut(l: SheetLayout | null): string[] {
   if (!l) return [];
   const blocks = l.pages.flatMap((p) => p.blocks);
-  const has = (kind: string) => blocks.some((b) => b.kind === kind) || (kind === "skills" && blocks.some((b) => b.kind === "abilities" && b.arrangement === "nested"));
-  return MOCK_BLOCK_KINDS.filter((k) => k.core && !has(k.id)).map((k) => k.name);
+  const placed = (kind: string, arrangement?: string) => blocks.some((b) => b.kind === kind && (arrangement === undefined || effectiveArrangement(b) === arrangement));
+  const spellTable = blocks.some((b) => b.kind === "spells" && effectiveArrangement(b) !== "by-level");
+  const covered = (kind: string) => (kind === "skills" && placed("abilities", "nested")) || (kind === "slots" && spellTable);
+  return MOCK_BLOCK_KINDS.filter((k) => k.core && !placed(k.id) && !covered(k.id)).map((k) => k.name);
 }
 
 export interface ClassicState { layout: string; classicReturn: string | null }

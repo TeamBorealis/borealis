@@ -9,10 +9,11 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use borealis_sheet::sheet_layout::{
-    block_kind, builtin_for, builtin_layouts, is_builtin_id, parse_layout, Block, BlockFit,
-    BlockGroup, Layout, LayoutEdition, LayoutImport, LayoutStyle, ProblemAction, BLOCK_FLOOR,
-    BOREALIS_ID, CATALOGUE, CLASSIC_ID, GRID_COLUMNS, GRID_ROWS, LAYOUT_FILE_EXTENSION,
-    MAX_NAME_CHARS, TEXT_BASE_RANGE, TEXT_FLOOR_PT, TEXT_MIN_RANGE, TEXT_WARN_PT,
+    block_kind, builtin_for, builtin_layouts, core_kinds_left_out, is_builtin_id, parse_layout,
+    Block, BlockFit, BlockGroup, Layout, LayoutEdition, LayoutImport, LayoutStyle, ProblemAction,
+    BLOCK_FLOOR, BOREALIS_ID, CATALOGUE, CLASSIC_ID, GRID_COLUMNS, GRID_ROWS,
+    LAYOUT_FILE_EXTENSION, MAX_NAME_CHARS, TEXT_BASE_RANGE, TEXT_FLOOR_PT, TEXT_MIN_RANGE,
+    TEXT_WARN_PT,
 };
 use serde::{Deserialize, Serialize};
 
@@ -359,21 +360,13 @@ pub fn after_delete(current: &DefaultChoice, id: &str) -> DefaultChoice {
     }
 }
 
-/// Names of the core kinds the layout has no block for (§11.3). Abilities with skills nested cover
-/// the skills.
+/// Names of the core kinds the layout shows nowhere (§11.3): no block of the kind and no block
+/// whose arrangement covers it (skills nested in the abilities, slots in a spell table). The
+/// composed sheet's "not on the sheet" list uses the same rule.
 #[must_use]
 pub fn leaves_out(layout: &Layout) -> Vec<String> {
-    let blocks: Vec<&Block> = layout.pages.iter().flat_map(|p| &p.blocks).collect();
-    let has = |kind: &str| {
-        blocks.iter().any(|b| b.kind == kind)
-            || (kind == "skills"
-                && blocks
-                    .iter()
-                    .any(|b| b.kind == "abilities" && b.effective_arrangement() == Some("nested")))
-    };
-    CATALOGUE
-        .iter()
-        .filter(|k| k.core && !has(k.id))
+    core_kinds_left_out(layout)
+        .into_iter()
         .map(|k| k.name.to_string())
         .collect()
 }
