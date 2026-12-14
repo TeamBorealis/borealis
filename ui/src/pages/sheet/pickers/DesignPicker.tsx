@@ -9,6 +9,8 @@ export interface DesignPickerProps {
   info: DesignInfo | null;
   onChange(design: string): void;
   label?: string;
+  /** A tooltip on the button (the editor shows why Auto chose the design there). */
+  title?: string;
 }
 
 /** One row of the menu. `value` is what is stored ("borealis" for the general design). */
@@ -66,7 +68,7 @@ export function designButtonLabel(designs: DesignSummary[], value: string, info:
 }
 
 /** Design picker (§9.2, §15): a menu of radio items; arrows move, Enter picks, Escape closes. */
-export function DesignPicker({ designs, value, info, onChange, label = "Design" }: DesignPickerProps) {
+export function DesignPicker({ designs, value, info, onChange, label = "Design", title }: DesignPickerProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -102,7 +104,7 @@ export function DesignPicker({ designs, value, info, onChange, label = "Design" 
       <span className="sl-label" id={`${id}-l`}>{label}</span>
       {/* No aria-haspopup (WB-26): with it iOS WebKit drops the button trait. aria-expanded and aria-controls tell the state. */}
       <button ref={button} type="button" className="sl-pick-btn" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined} aria-labelledby={`${id}-l ${id}-v`}
-        onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}>
+        title={title} onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}>
         <Swatch accent={accent} />
         <span id={`${id}-v`} className="sl-pick-text">{designButtonLabel(designs, value, info)}</span>
         <span className="sl-caret" aria-hidden="true">▾</span>

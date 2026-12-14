@@ -119,7 +119,7 @@ describe("LayoutPicker and ClassicSwitch (§10, §10.1)", () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<LayoutPicker list={list} value="u1" onChange={onChange} dirty />);
-    expect(screen.getByRole("button", { name: /Mine \*/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Mine \(unsaved changes\)/ })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Layout/ }));
     const box = screen.getByRole("listbox", { name: "Layout" });
     expect(within(box).getByRole("option", { selected: true }).textContent).toContain("MineIn use");

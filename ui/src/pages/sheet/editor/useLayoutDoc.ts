@@ -43,6 +43,8 @@ export interface LayoutDoc {
   canUndo: boolean;
   canRedo: boolean;
   markSaved(sourceId: string, layout: SheetLayout): void;
+  /** Go back to the saved layout as one undoable step (⋯ menu, Discard changes). */
+  discard(): void;
   setUnplaced(u: UnplacedBlockInfo[]): void;
   /** Drop `a` on `b` (§11.2): the engine's swap for this character and look. */
   swap(page: number, a: string, b: string): Promise<SwapOutcome | null>;
@@ -55,7 +57,8 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   const [catalogue, setCatalogue] = useState<LayoutCatalogue | null>(null);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [history, setHistory] = useState<History | null>(null);
-  const [savedKey, setSavedKey] = useState("");
+  const [saved, setSaved] = useState<SheetLayout | null>(null);
+  const savedKey = useMemo(() => layoutKey(saved), [saved]);
   const [preview, setPreview] = useState<ComposedPreview | null>(null);
   const [unplaced, setUnplaced] = useState<UnplacedBlockInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   const adopt = useCallback((id: string, l: SheetLayout, u: UnplacedBlockInfo[] = []) => {
     setSourceId(id);
     setHistory(startHistory({ layout: l, page: 0, selected: null }));
-    setSavedKey(layoutKey(l));
+    setSaved(l);
     setUnplaced(u);
     setError(null);
   }, []);
@@ -127,9 +130,10 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   const doRedo = useCallback(() => step(canRedo, redo), [step]);
   const markSaved = useCallback((id: string, l: SheetLayout) => {
     setSourceId(id);
-    setSavedKey(layoutKey(l));
+    setSaved(l);
     setHistory((h) => (h ? { ...h, present: { ...h.present, layout: l } } : h));
   }, []);
+  const discard = useCallback(() => { if (saved) commit(saved, { selected: null }); }, [commit, saved]);
   const swap = useCallback(async (page: number, a: string, b: string) => {
     if (!layout) return null;
     try {
@@ -154,6 +158,6 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
     dirty: !!layout && layoutKey(layout) !== savedKey,
     load, adopt, commit, view, undo: doUndo, redo: doRedo,
     canUndo: !!history && canUndo(history), canRedo: !!history && canRedo(history),
-    markSaved, setUnplaced, swap, neighbour,
+    markSaved, discard, setUnplaced, swap, neighbour,
   };
 }

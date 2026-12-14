@@ -97,9 +97,3 @@ export function designText(info: DesignInfo): string {
   }
   return `Design: ${d.label || d.name}.`;
 }
-
-/** The design's short label for the status bar and toolbar: "Wizard · Evoker expansion". */
-export function designLabel(info: DesignInfo | null): string {
-  if (!info) return "";
-  return info.design.kind === "expansion" ? `${info.design.label} expansion` : info.design.label || info.design.name;
-}

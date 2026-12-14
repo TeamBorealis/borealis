@@ -1,35 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { BlockReport, ComposedPreview, PreviewPage, SheetLayout } from "../../../api/contract";
-import { blk, makeLayout } from "./__fixtures__/layout";
+import type { ComposedPreview, SheetLayout } from "../../../api/contract";
+import { makeLayout, pg, threePages } from "./__fixtures__/layout";
 import { continuationsOf, continuedFrom, designedIndexOf, designedPage, reportsOf } from "./previewPages";
 import { directionOf } from "./useBlockActions";
-
-const report = (pageId: string, blockId: string, page: number): BlockReport => ({
-  page, pageId, blockId, name: blockId, rect: { x: 0, y: 0, w: 1, h: 1 }, arrangement: "list", fittedSize: 7.5, placed: 1, overflow: 0,
-  continuesOn: null, printedWholeOn: null, warnings: [],
-});
-
-const pg = (kind: PreviewPage["kind"], number: number): PreviewPage => ({ html: `<p>${number}</p>`, kind, number });
-
-/** Three layout pages; the middle one ("p2", has-content) did not print, page 1 has a continuation page. */
-function threePages(): { layout: SheetLayout; preview: ComposedPreview } {
-  const base = makeLayout();
-  const layout: SheetLayout = {
-    ...base,
-    pages: [
-      base.pages[0]!,
-      { id: "p2", role: "spells", print: "has-content", blocks: [blk("p2-spells", "notes", 0, 0, 12, 20)] },
-      { id: "p3", role: "story", print: "always", blocks: [blk("p3-notes", "notes", 0, 0, 12, 20)] },
-    ],
-  };
-  const preview: ComposedPreview = {
-    pages: [pg({ type: "designed", index: 0 }, 1), pg({ type: "continuation", index: 0 }, 2), pg({ type: "designed", index: 1 }, 3)],
-    blocks: [report("p1", "p1-vitals", 1), report("p1", "p1-attacks", 1), report("p3", "p3-notes", 3)],
-    notOnSheet: [], pageCount: 3, sheetPageCount: 3, cardPageCount: 0, design: { id: "general", name: "Borealis", reason: "", fellBack: false },
-    inkUse: { tier: "low", percent: 2, pdfKb: 60 },
-  };
-  return { layout, preview };
-}
 
 describe("editor pages in the engine's preview", () => {
   test("a layout page finds its preview page through its blocks' reports, skipping pages that did not print", () => {

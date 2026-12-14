@@ -1,21 +1,17 @@
-import type { KeyboardEvent, RefObject } from "react";
-import type { BlockReport, LayoutCatalogue, LayoutPage, PreviewPage } from "../../../api/contract";
+import type { KeyboardEvent, ReactNode } from "react";
+import type { BlockReport, LayoutCatalogue, LayoutPage } from "../../../api/contract";
 import { BlockView } from "./BlockView";
 import { cellRectPt, readingOrder, type PaperGeometry } from "./geometry";
+import { gapLine, type StackPage } from "./pageStack";
 import type { Ghost, useBlockDrag } from "./useBlockDrag";
 
 export interface CanvasProps {
+  stack: StackPage;
+  /** The layout page (null for a continuation page, which is read-only). */
   page: LayoutPage | null;
-  pageIndex: number;
-  /** A continuation page is shown instead (read-only). */
-  continuation: PreviewPage | null;
   cat: LayoutCatalogue | null;
   geometry: PaperGeometry;
   scale: number;
-  /** The engine's HTML of the page shown ("" before the first preview). */
-  html: string;
-  /** The printed page number a continuation page follows. */
-  continuedFrom: number | null;
   /** Reports of the blocks on this page, by block id. */
   reports: ReadonlyMap<string, BlockReport>;
   baseSize: number;
@@ -23,12 +19,14 @@ export interface CanvasProps {
   classic: boolean;
   ink: boolean;
   accent: string;
-  pageRef: RefObject<HTMLDivElement>;
   drag: ReturnType<typeof useBlockDrag>;
-  extraGhosts: Ghost[];
+  /** Ghosts to draw on this page (a drag, a new block, the Add block list's highlighted item). */
+  ghosts: Ghost[];
+  pageEl(el: HTMLDivElement | null): void;
   onBlockKey(e: KeyboardEvent<HTMLDivElement>, id: string): void;
   onSelect(id: string | null): void;
-  onRemove(id: string): void;
+  /** Drawn over the page at screen size (the selected block's bar). */
+  children?: ReactNode;
 }
 
 function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
@@ -46,50 +44,57 @@ function PageArt({ html }: { html: string }) {
   return <iframe className="le-page-art" title="Page preview" sandbox="" srcDoc={html} tabIndex={-1} aria-hidden="true" />;
 }
 
+function pageName(s: StackPage): string {
+  if (s.kind === "continuation") return `Page ${s.number ?? "?"}, continues page ${s.from ?? "?"} (automatic, read-only)`;
+  return s.number !== null ? `Page ${s.number}` : `Layout page ${s.index + 1} (not printed)`;
+}
+
 /**
- * The page being edited, at paper size and scaled to the zoom. The grid is never drawn (S12): blocks, their controls and
- * the drag ghosts are the only marks on the page.
+ * One page of the stack, at paper size and scaled to the zoom, with the quiet line above it when it is a continuation or
+ * does not print. The grid is never drawn (S12): blocks, their controls and the drag ghosts are the only marks.
  */
 export function Canvas(p: CanvasProps) {
   const g = p.geometry;
-  const html = p.html;
-  const cls = ["le-page", p.classic && "classic", p.ink && "ink", p.continuation && "cont"].filter(Boolean).join(" ");
+  const cont = p.stack.kind === "continuation";
+  const html = p.stack.html;
+  const gap = gapLine(p.stack);
+  const cls = ["le-page", p.classic && "classic", p.ink && "ink", cont && "cont"].filter(Boolean).join(" ");
   const style = { width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-accent" as string]: p.accent, ["--le-scale" as string]: String(p.scale) };
   return (
-    <div className="le-stage" style={{ width: `${g.width * p.scale}pt`, height: `${g.height * p.scale}pt` }}>
-      <div
-        ref={p.pageRef}
-        className={cls}
-        style={style}
-        data-paper={g.height > 800 ? "a4" : "letter"}
-        aria-label={p.continuation ? `Page ${p.continuation.number}, continuation (automatic, read-only)` : `Page ${p.pageIndex + 1}`}
-        role="region"
-        tabIndex={-1}
-        onPointerDown={(e) => { if (e.target === e.currentTarget) p.onSelect(null); }}
-      >
-        <PageArt html={html} />
-        {p.continuation && (
-          <p className="le-cont-note">This page is made automatically for what does not fit on page {p.continuedFrom ?? "?"}. It cannot be edited.</p>
-        )}
-        {!p.continuation && p.page && readingOrder(p.page.blocks, p.page.order).map((b) => (
-          <BlockView
-            key={b.id}
-            block={b}
-            cat={p.cat}
-            geometry={g}
-            report={p.reports.get(b.id)}
-            baseSize={b.fit?.base ?? p.baseSize}
-            selected={p.selected === b.id}
-            dragging={p.drag.dragging?.id === b.id}
-            swapping={p.drag.dragging?.id === b.id && p.drag.dragging.swapping}
-            overlayOnly={html.length > 0}
-            onPointerDown={p.drag.onPointerDown}
-            onKeyDown={p.onBlockKey}
-            onFocus={(id) => { if (p.selected !== id) p.onSelect(id); }}
-            onRemove={p.onRemove}
-          />
-        ))}
-        {[...p.drag.ghosts, ...p.extraGhosts].map((x) => <GhostView key={x.key} g={x} geometry={g} />)}
+    <div className="le-sheet" data-page={p.stack.index} data-kind={p.stack.kind} data-key={p.stack.key}>
+      <p className="le-gap" aria-hidden={gap ? undefined : "true"}>{gap}</p>
+      <div className="le-stage" style={{ width: `${g.width * p.scale}pt`, height: `${g.height * p.scale}pt` }}>
+        <div
+          ref={p.pageEl}
+          className={cls}
+          style={style}
+          data-paper={g.height > 800 ? "a4" : "letter"}
+          aria-label={pageName(p.stack)}
+          role="region"
+          tabIndex={-1}
+          onPointerDown={(e) => { if (e.target === e.currentTarget) p.onSelect(null); }}
+        >
+          <PageArt html={html} />
+          {!cont && p.page && readingOrder(p.page.blocks, p.page.order).map((b) => (
+            <BlockView
+              key={b.id}
+              block={b}
+              cat={p.cat}
+              geometry={g}
+              report={p.reports.get(b.id)}
+              baseSize={b.fit?.base ?? p.baseSize}
+              selected={p.selected === b.id}
+              dragging={p.drag.dragging?.id === b.id}
+              swapping={p.drag.dragging?.id === b.id && p.drag.dragging.swapping}
+              overlayOnly={html.length > 0}
+              onPointerDown={p.drag.onPointerDown}
+              onKeyDown={p.onBlockKey}
+              onFocus={(id) => { if (p.selected !== id) p.onSelect(id); }}
+            />
+          ))}
+          {p.ghosts.map((x) => <GhostView key={x.key} g={x} geometry={g} />)}
+        </div>
+        {p.children}
       </div>
     </div>
   );

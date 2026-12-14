@@ -1,7 +1,8 @@
 /**
  * Pointer dragging of blocks on the canvas (§11.2, §11.3): move with the ghost outline as the only guide, swap when the
  * pointer is over another block (gold and blue labelled ghosts), refuse partial overlaps with a hatched ghost and its
- * reason, delete over the palette, resize from the end / bottom / corner handles. Escape cancels.
+ * reason, delete over the left column (§11 redesign: it replaced the palette as the drop target), resize from the end /
+ * bottom / corner handles. Escape cancels. A drag stays on the page it started on.
  */
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutBlock, SwapOutcome } from "../../../api/contract";
@@ -26,7 +27,8 @@ export interface DragCallbacks {
   refuse(message: string): void;
   swap(a: string, b: string, outcome: SwapOutcome | null): void;
   remove(id: string): void;
-  paletteHint(name: string | null): void;
+  /** "Drop here to remove <name>" while a block is over the left column. */
+  deleteHint(name: string | null): void;
 }
 
 interface DragState {
@@ -37,6 +39,8 @@ interface DragState {
   swapFor: string | null;
   outcome: SwapOutcome | null;
   pointerId: number;
+  /** The page element the drag started on. */
+  pageEl: HTMLElement;
 }
 
 /** Page points under a pointer. */
@@ -60,11 +64,11 @@ function inside(el: HTMLElement | null, x: number, y: number): boolean {
 export function useBlockDrag(opts: {
   blocks: readonly LayoutBlock[];
   geometry: PaperGeometry;
-  pageRef: RefObject<HTMLDivElement>;
-  paletteRef: RefObject<HTMLElement>;
+  /** The element a block dropped on removes it (the editor's left column). */
+  dropRef: RefObject<HTMLElement>;
   cb: DragCallbacks;
 }) {
-  const { blocks, geometry, pageRef, paletteRef, cb } = opts;
+  const { blocks, geometry, dropRef, cb } = opts;
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [dragging, setDragging] = useState<{ id: string; swapping: boolean } | null>(null);
   const drag = useRef<DragState | null>(null);
@@ -94,9 +98,9 @@ export function useBlockDrag(opts: {
     drag.current = null;
     setGhosts([]);
     setDragging(null);
-    const el = blockElement(pageRef.current, d?.id ?? null);
+    const el = blockElement(d?.pageEl ?? null, d?.id ?? null);
     if (el) el.style.transform = "";
-    live.current.cb.paletteHint(null);
+    live.current.cb.deleteHint(null);
     if (!d || cancelled) return;
     if (e && el?.hasPointerCapture?.(d.pointerId)) el.releasePointerCapture(d.pointerId);
     const c = live.current.cb;
@@ -113,22 +117,22 @@ export function useBlockDrag(opts: {
           : `Cannot ${d.mode === "move" ? "move" : "resize"} ${c.name(dragged.kind)} there.`);
       }
     }
-  }, [pageRef]);
+  }, []);
 
   const move = useCallback((e: PointerEvent) => {
     const d = drag.current;
-    const page = pageRef.current;
-    if (!d || !page) return;
+    if (!d) return;
+    const page = d.pageEl;
     const { blocks: bs, geometry: g, cb: c } = live.current;
     const dragged = bs.find((b) => b.id === d.id);
     if (!dragged) return;
     const now = pagePoint(page, g, e.clientX, e.clientY);
-    const overPalette = d.mode === "move" && inside(paletteRef.current, e.clientX, e.clientY);
+    const overPalette = d.mode === "move" && inside(dropRef.current, e.clientX, e.clientY);
     d.intent = dragIntent({ blocks: bs, geometry: g, dragged, mode: d.mode, start: d.start, now, overPalette });
     if (d.intent.type === "idle") return;
     const el = blockElement(page, d.id);
     if (el && d.mode === "move") el.style.transform = `translate(${now.x - d.start.x}pt, ${now.y - d.start.y}pt)`;
-    c.paletteHint(d.intent.type === "delete" ? c.name(dragged.kind) : null);
+    c.deleteHint(d.intent.type === "delete" ? c.name(dragged.kind) : null);
     setDragging({ id: d.id, swapping: d.intent.type === "swap" });
     if (d.intent.type === "swap" && d.swapFor !== d.intent.target.id) {
       const target = d.intent.target.id;
@@ -141,7 +145,7 @@ export function useBlockDrag(opts: {
       });
     }
     setGhosts(ghostsFor(d, dragged));
-  }, [ghostsFor, pageRef, paletteRef]);
+  }, [ghostsFor, dropRef]);
 
   useEffect(() => {
     const up = (e: PointerEvent) => { if (drag.current) end(false, e); };
@@ -159,12 +163,13 @@ export function useBlockDrag(opts: {
   }, [end, move]);
 
   const onPointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>, id: string, handle: string | null) => {
-    if (e.button !== 0 || !pageRef.current) return;
+    const pageEl = e.currentTarget.closest<HTMLElement>(".le-page");
+    if (e.button !== 0 || !pageEl) return;
     live.current.cb.select(id);
     const mode: DragState["mode"] = handle === "e" || handle === "s" || handle === "se" ? handle : "move";
     try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* jsdom / released pointer */ }
-    drag.current = { id, mode, start: pagePoint(pageRef.current, live.current.geometry, e.clientX, e.clientY), intent: { type: "idle" }, swapFor: null, outcome: null, pointerId: e.pointerId };
-  }, [pageRef]);
+    drag.current = { id, mode, start: pagePoint(pageEl, live.current.geometry, e.clientX, e.clientY), intent: { type: "idle" }, swapFor: null, outcome: null, pointerId: e.pointerId, pageEl };
+  }, []);
 
   return { ghosts, dragging, onPointerDown, cancel: () => end(true) };
 }

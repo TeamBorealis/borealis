@@ -1,6 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { BlockReport, LayoutBlock, LayoutCatalogue } from "../../../api/contract";
 import { cellRectPt, type PaperGeometry } from "./geometry";
+import { ContinuesIcon } from "./icons";
 import { arrangementName, arrangementOf, frameOf, kindName, kindOf, titleOf } from "./layoutOps";
 
 export interface BlockViewProps {
@@ -18,7 +19,6 @@ export interface BlockViewProps {
   onPointerDown(e: PointerEvent<HTMLDivElement>, id: string, handle: string | null): void;
   onKeyDown(e: KeyboardEvent<HTMLDivElement>, id: string): void;
   onFocus(id: string): void;
-  onRemove(id: string): void;
 }
 
 /** The badges a block's report asks for (§7): overflow, printed whole elsewhere, shrunk text. */
@@ -31,7 +31,17 @@ export function badgesOf(report: BlockReport | undefined, baseSize: number): { t
   return out;
 }
 
-/** One block on the canvas: its frame and title from the layout, its badges from the engine's report. */
+/** The page a block continues on, for its small ↪ chip (§11 redesign), or null when everything fits. */
+export function continuesOn(report: BlockReport | undefined): number | null {
+  if (!report) return null;
+  if (report.printedWholeOn !== null) return report.printedWholeOn;
+  return report.overflow > 0 ? report.continuesOn : null;
+}
+
+/**
+ * One block on the page: its frame and title from the layout (until the engine's page is drawn under it), a ↪ chip when it
+ * continues on another page, and when selected the three resize handles. Its name says the badges (§15).
+ */
 export function BlockView(p: BlockViewProps) {
   const { block: b, cat } = p;
   const r = cellRectPt(p.geometry, b);
@@ -41,6 +51,7 @@ export function BlockView(p: BlockViewProps) {
   const arr = arrangementOf(cat, b);
   const known = !!kindOf(cat, b.kind);
   const badges = badgesOf(p.report, p.baseSize);
+  const cont = continuesOn(p.report);
   const cls = ["le-blk", `fr-${frame}`, p.selected && "sel", p.dragging && "dragging", p.swapping && "swapping", p.overlayOnly && "overlay", !known && "unknown"].filter(Boolean).join(" ");
   const label = `${name}, column ${b.x + 1}, row ${b.y + 1}, ${b.w} by ${b.h} cells${badges.length ? `. ${badges.map((x) => x.text.replace(/[⤵→]/g, "")).join(". ")}` : ""}`;
   return (
@@ -64,21 +75,12 @@ export function BlockView(p: BlockViewProps) {
           <span className="le-blk-kind">{known ? `${name} · ${arrangementName(cat, b.kind, arr)}` : name}</span>
         </div>
       )}
-      <span className="le-tag" aria-hidden="true">{name} · {b.w}×{b.h}</span>
-      {p.selected && (
-        <button type="button" className="le-xdel" tabIndex={-1} aria-label={`Remove ${name}`} title={`Remove ${name}`}
-          onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); p.onRemove(b.id); }}>×</button>
-      )}
       {p.selected && <>
         <span className="le-h le-h-e" data-h="e" aria-hidden="true" />
         <span className="le-h le-h-s" data-h="s" aria-hidden="true" />
         <span className="le-h le-h-se" data-h="se" aria-hidden="true" />
       </>}
-      {badges.length > 0 && (
-        <span className="le-badges" aria-hidden="true">
-          {badges.map((x) => <span key={x.text} className={`le-badge ${x.tone}`}>{x.text}</span>)}
-        </span>
-      )}
+      {cont !== null && <span className="le-chip-cont" data-continues={cont} aria-hidden="true"><ContinuesIcon />{cont}</span>}
     </div>
   );
 }

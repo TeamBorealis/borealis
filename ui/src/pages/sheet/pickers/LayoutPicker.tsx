@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import "./pickers.css";
 import type { LayoutList, LayoutSummary } from "../../../api/types/sheetLayout";
 import { LayoutThumb } from "./LayoutThumb";
@@ -8,9 +8,11 @@ export interface LayoutPickerProps {
   /** The selected layout id. */
   value: string;
   onChange(id: string): void;
-  /** Unsaved changes in the editor: a "*" after the name. */
+  /** Unsaved changes in the editor: a small dot after the name. */
   dirty?: boolean;
   label?: string;
+  /** A control right after the picker button (the editor's ⋯ menu). */
+  extra?: ReactNode;
 }
 
 /** Built-ins first, then the user's layouts (§10). */
@@ -21,7 +23,7 @@ export function layoutSections(list: LayoutList): { title: string; layouts: Layo
 }
 
 /** Layout picker with thumbnails (§10): a list box of every layout, the one in use marked. */
-export function LayoutPicker({ list, value, onChange, dirty, label = "Layout" }: LayoutPickerProps) {
+export function LayoutPicker({ list, value, onChange, dirty, label = "Layout", extra }: LayoutPickerProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -53,14 +55,17 @@ export function LayoutPicker({ list, value, onChange, dirty, label = "Layout" }:
   return (
     <div className="sl-layout">
       <span className="sl-label" id={`${id}-l`}>{label}</span>
+      <span className="sl-pickwrap">
       {/* No aria-haspopup (WB-26): with it iOS WebKit drops the button trait. aria-expanded and aria-controls tell the state. */}
       <button ref={button} type="button" className="sl-pick-btn" aria-expanded={open} aria-controls={open ? `${id}-pop` : undefined} aria-labelledby={`${id}-l ${id}-v`}
         onClick={() => setOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}>
         {current && <LayoutThumb pages={current.thumbnail} width={14} />}
-        <span id={`${id}-v`} className="sl-pick-text">{current?.name ?? value}{dirty ? " *" : ""}</span>
-        {dirty && <span className="sr-only">(unsaved changes)</span>}
+        <span id={`${id}-v`} className="sl-pick-text">{current?.name ?? value}{dirty && <span className="sr-only"> (unsaved changes)</span>}</span>
+        {dirty && <span className="sl-dirty" title="Unsaved changes" aria-hidden="true">●</span>}
         <span className="sl-caret" aria-hidden="true">▾</span>
       </button>
+      {extra}
+      </span>
       {open && (
         <div ref={box} id={`${id}-pop`} className="sl-pop sl-layout-pop" role="listbox" aria-label={label} onKeyDown={onKey}>
           {layoutSections(list).map((s) => (

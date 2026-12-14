@@ -20,7 +20,8 @@ export interface BlockActionDeps {
   placedOf(id: string): number | undefined;
   say(text: string): void;
   toast(text: string, opts?: { undo?: () => void; tone?: "info" | "error" }): void;
-  inspectorRef: RefObject<HTMLHeadingElement>;
+  /** The selected block's bar (Enter puts the focus on its first control). */
+  barRef: RefObject<HTMLElement>;
   pageRef: RefObject<HTMLDivElement>;
 }
 
@@ -40,11 +41,11 @@ export function focusBlock(pageEl: HTMLElement | null, id: string | null): void 
   });
 }
 
-/** How many frames to wait for the inspector to be drawn before giving up. */
-const INSPECTOR_FRAMES = 10;
+/** How many frames to wait for the block's bar to be drawn before giving up. */
+const BAR_FRAMES = 10;
 
-/** Focus an element once React has drawn it (the inspector of a block just selected may take a few frames). */
-export function focusWhenDrawn(ref: RefObject<HTMLElement>, frames = INSPECTOR_FRAMES): void {
+/** Focus an element once React has drawn it (the bar of a block just selected may take a few frames). */
+export function focusWhenDrawn(ref: RefObject<HTMLElement>, frames = BAR_FRAMES): void {
   requestAnimationFrame(() => {
     if (ref.current) ref.current.focus();
     else if (frames > 0) focusWhenDrawn(ref, frames - 1);
@@ -101,11 +102,27 @@ export function useBlockActions(d: BlockActionDeps) {
     if (doc.layout) apply(placeBlock(doc.layout, cat, page, id, r, action));
   }, [apply, cat, doc.layout, page]);
 
-  const add = useCallback((kind: string, at?: CellRect) => {
+  /** Add on `target` (a drop) or the current page; the new block is selected and focused. */
+  const add = useCallback((kind: string, at?: CellRect, target = page) => {
     if (!doc.layout) return;
-    const o = addOutcome(doc.layout, cat, page, kind, at);
-    if (apply(o) && o.kind === "change" && o.selected) focusBlock(d.pageRef.current, o.selected);
-  }, [apply, cat, d.pageRef, doc.layout, page]);
+    const o = addOutcome(doc.layout, cat, target, kind, at);
+    if (o.kind === "refused") { say(o.message); toast(o.message); return; }
+    if (o.kind !== "change") return;
+    doc.commit(o.layout, { page: target, selected: o.selected ?? null });
+    say(o.message);
+    if (o.selected) focusBlock(d.pageRef.current, o.selected);
+  }, [cat, d.pageRef, doc, page, say, toast]);
+
+  /** Select and focus a block already on the sheet (Add block, a single-use kind that is placed). */
+  const reveal = useCallback((kind: string) => {
+    const layout = doc.layout;
+    if (!layout) return;
+    const target = layout.pages.findIndex((pg) => pg.blocks.some((b) => b.kind === kind));
+    const b = layout.pages[target]?.blocks.find((x) => x.kind === kind);
+    if (!b) return;
+    doc.view({ page: target, selected: b.id });
+    focusBlock(d.pageRef.current, b.id);
+  }, [d.pageRef, doc]);
 
   /** Put an imported block that broke the grid rules back at the first free spot of its size (§10 unplaced tray). */
   const placeUnplaced = useCallback((index: number) => {
@@ -134,7 +151,7 @@ export function useBlockActions(d: BlockActionDeps) {
     e.preventDefault();
     e.stopPropagation();
     if (cmd.type === "remove") remove(id);
-    else if (cmd.type === "options") { doc.view({ selected: id }); focusWhenDrawn(d.inspectorRef); }
+    else if (cmd.type === "options") { doc.view({ selected: id }); focusWhenDrawn(d.barRef); }
     else if (cmd.type === "cancel") doc.view({ selected: null });
     else if (cmd.type === "undo") undoLast();
     else if (cmd.type === "redo") { if (doc.redo()) say("Redone."); }
@@ -143,9 +160,9 @@ export function useBlockActions(d: BlockActionDeps) {
       if (o.kind === "swap" && cmd.type === "swap") void swapToward(id, directionOf(cmd.dx, cmd.dy));
       else apply(o);
     }
-  }, [apply, cat, d.inspectorRef, doc, page, remove, say, swapToward, undoLast]);
+  }, [apply, cat, d.barRef, doc, page, remove, say, swapToward, undoLast]);
 
-  return { name, blocks, apply, swap, remove, place, add, placeUnplaced, patch, onBlockKey, undoLast };
+  return { name, blocks, apply, swap, remove, place, add, reveal, placeUnplaced, patch, onBlockKey, undoLast };
 }
 
 /** The header kind used for a new page (§11.1: a page starts with a slim header). */

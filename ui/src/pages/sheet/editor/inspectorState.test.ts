@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { BlockReport } from "../../../api/contract";
 import { CAT, blk, makeLayout } from "./__fixtures__/layout";
-import { betterArrangement, clamp, fitLine, fitValues, kindOptions, optionValue, readout, smallTextWarning } from "./inspectorState";
+import { betterArrangement, clamp, fitStatus, fitValues, kindOptions, optionValue, smallTextWarning } from "./inspectorState";
 
 const report = (extra: Partial<BlockReport> = {}): BlockReport => ({
   page: 1, pageId: "p1", blockId: "b", name: "Skills", rect: { x: 0, y: 0, w: 10, h: 10 }, arrangement: "list", fittedSize: 7.5, placed: 10, overflow: 0,
@@ -21,18 +21,13 @@ describe("inspector values", () => {
     expect(smallTextWarning(6, CAT)).toBeNull();
   });
 
-  test("readout gives 1-based position, size and comfortable size", () => {
-    expect(readout(blk("b", "skills", 6, 5, 2, 8), CAT)).toBe("Column 7, row 6 · 2 × 8 cells · comfortable 3 × 18 (smaller: text shrinks, then continues)");
-    expect(readout(blk("b", "skills", 0, 0, 3, 18), CAT)).toBe("Column 1, row 1 · 3 × 18 cells · comfortable 3 × 18");
-  });
-
-  test("fit line: nothing before the first preview; fits, shrunk, continues, printed whole", () => {
+  test("fit status: nothing before the first preview; fits, shrunk, continues, printed whole", () => {
     const fit = { shrink: true, base: 7.5, min: 6 };
-    expect(fitLine(undefined, fit)).toBeNull();
-    expect(fitLine(report(), fit)).toEqual({ text: "Fits at 7.5 pt.", tone: "ok" });
-    expect(fitLine(report({ fittedSize: 6.4 }), fit)).toEqual({ text: "Fits. Text shrunk to 6.4 pt.", tone: "ok" });
-    expect(fitLine(report({ overflow: 3, continuesOn: 4, fittedSize: 6 }), fit)?.text).toBe("3 entries continue on page 4. Text is at 6.0 pt. Make the block bigger or lower the smallest size.");
-    expect(fitLine(report({ printedWholeOn: 5 }), fit)?.tone).toBe("bad");
+    expect(fitStatus(undefined, fit)).toBeNull();
+    expect(fitStatus(report(), fit)).toEqual({ text: "Fits at 7.5 pt", tone: "ok" });
+    expect(fitStatus(report({ fittedSize: 6.4 }), fit)).toEqual({ text: "Fits, shrunk to 6.4 pt", tone: "ok" });
+    expect(fitStatus(report({ overflow: 3, continuesOn: 4, fittedSize: 6 }), fit)).toEqual({ text: "3 continue on page 4 at 6.0 pt", tone: "warn" });
+    expect(fitStatus(report({ printedWholeOn: 5 }), fit)).toEqual({ text: "Too small: prints in full on page 5", tone: "bad" });
   });
 
   test("a better arrangement is offered only when the block is below comfortable size", () => {

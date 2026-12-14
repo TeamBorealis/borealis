@@ -1,6 +1,8 @@
 /**
- * The editor's file actions (§11.1): open another layout, Save / Save as, Set as default, Export, Import (button or a file
- * dropped on the editor), the Classic switch and Close, each asking about unsaved changes first.
+ * The editor's file actions (§11 redesign): pick a layout (it becomes the one for every character, as on the preview page),
+ * Done (saves: a built-in becomes "<name> (edited)" with no name prompt), Save as, Discard changes, Export, Import (the ⋯
+ * menu or a file dropped on the editor) and the Classic switch, each asking about unsaved changes first. The editor always
+ * edits the layout in use, so a saved copy or an imported layout is put in use too.
  */
 import { type ChangeEvent, type DragEvent, Fragment, createElement, useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutImportResult } from "../../../api/contract";
@@ -11,7 +13,7 @@ import { errorMessage } from "../../../state/useAsync";
 import type { SheetLookState } from "../pickers";
 import { useLayoutImport } from "../pickers/useLayoutImport";
 import { claimLayoutFiles } from "./layoutDrops";
-import { NameDialog, defaultSaveAsName } from "./NameDialog";
+import { NameDialog, defaultSaveAsName, editedName } from "./NameDialog";
 import type { LayoutDoc } from "./useLayoutDoc";
 
 export interface FileDeps {
@@ -19,7 +21,8 @@ export interface FileDeps {
   look: SheetLookState;
   say(text: string): void;
   toast(text: string, opts?: { tone?: "info" | "error" }): void;
-  onClose(): void;
+  /** Back to the preview page; `message` is shown there (the editor's own toasts close with it). */
+  onClose(message?: string): void;
 }
 
 export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
@@ -34,29 +37,42 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
 
   const askName = useCallback((initial: string) => new Promise<string | null>((resolve) => setNaming({ initial, resolve })), []);
 
-  /** Save; a built-in or `as` asks for a name and saves a copy. Returns the stored id, or null when cancelled or failed. */
-  const save = useCallback(async (as = false): Promise<string | null> => {
+  /** Store a copy under `name` and put it in use. */
+  const saveCopy = useCallback(async (name: string): Promise<{ id: string; name: string }> => {
+    const layout = doc.layout!;
+    const r = await api.saveLayout({ layout: { ...layout, name }, saveAs: true });
+    doc.markSaved(r.layout.id, r.layout);
+    await look.setDefault(r.layout.id);
+    return { id: r.layout.id, name: r.layout.name };
+  }, [api, doc, look]);
+
+  /**
+   * Save. `as` asks for a name and saves a copy; a built-in is never overwritten: it saves "<name> (edited)" without a
+   * prompt. Returns the stored id and name, or null when cancelled or failed.
+   */
+  const save = useCallback(async (as = false): Promise<{ id: string; name: string } | null> => {
     const layout = doc.layout;
     if (!layout) return null;
     try {
       if (as || builtin) {
-        const name = await askName(defaultSaveAsName(layout.name, builtin));
+        const taken = (look.list?.layouts ?? []).map((l) => l.name);
+        const name = as ? await askName(defaultSaveAsName(layout.name, builtin)) : editedName(layout.name, taken);
         if (!name) return null;
-        const r = await api.saveLayout({ layout: { ...layout, name }, saveAs: true });
-        doc.markSaved(r.layout.id, r.layout);
-        await look.refresh();
-        say(`Saved as "${r.layout.name}" in My layouts.`);
-        toast(`Saved as "${r.layout.name}" in My layouts.`);
-        return r.layout.id;
+        const r = await saveCopy(name);
+        const m = `Saved as "${r.name}" in My layouts.`;
+        say(m);
+        toast(m);
+        return r;
       }
       const r = await api.saveLayout({ layout });
       doc.markSaved(r.layout.id, r.layout);
       await look.refresh();
-      say(`Saved "${r.layout.name}".`);
-      toast(`Saved "${r.layout.name}".`);
-      return r.layout.id;
+      const m = `Saved "${r.layout.name}".`;
+      say(m);
+      toast(m);
+      return { id: r.layout.id, name: r.layout.name };
     } catch (e) { report(e); return null; }
-  }, [api, askName, builtin, doc, look, report, say, toast]);
+  }, [api, askName, builtin, doc, look, report, saveCopy, say, toast]);
 
   /** Ask before losing unsaved changes. True when it is fine to go on. */
   const settle = useCallback(async (): Promise<boolean> => {
@@ -72,24 +88,26 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     return r === "confirm";
   }, [confirm, doc.dirty, doc.layout?.name, save]);
 
+  /** The layout picker (§11 redesign): like the preview page's, the pick becomes the layout for every character. */
   const pick = useCallback(async (id: string) => {
     if (id === doc.sourceId || !(await settle())) return;
-    if (await doc.load(id)) say(`Opened ${look.list?.layouts.find((l) => l.id === id)?.name ?? "the layout"}.`);
-  }, [doc, look.list, say, settle]);
-
-  const setDefault = useCallback(async () => {
-    let id = doc.sourceId;
-    if (doc.dirty) {
-      const r = await confirm({ title: "Save first?", body: "The default layout is the saved one. Save your changes and make it the default?", confirmLabel: "Save and set" });
-      if (r !== "confirm") return;
-      id = await save();
-    }
-    if (!id) return;
     await look.setDefault(id);
-    const name = look.list?.layouts.find((l) => l.id === id)?.name ?? doc.layout?.name ?? "";
-    say(`Every character's sheet now uses "${name}".`);
-    toast(`Every character's sheet now uses "${name}".`);
-  }, [confirm, doc.dirty, doc.layout?.name, doc.sourceId, look, save, say, toast]);
+    if (await doc.load(id)) say(`Every character's sheet now uses "${look.list?.layouts.find((l) => l.id === id)?.name ?? "the layout"}".`);
+  }, [doc, look, say, settle]);
+
+  /** Done: save what changed, then back to the preview page. */
+  const done = useCallback(async () => {
+    if (!doc.dirty) { onClose(); return; }
+    const r = await save();
+    if (r) onClose(`Saved "${r.name}". Every character's sheet uses it.`);
+  }, [doc.dirty, onClose, save]);
+
+  /** Back to the saved layout, as one undo step. */
+  const discard = useCallback(() => {
+    if (!doc.dirty) return;
+    doc.discard();
+    say("Changes discarded. Ctrl+Z to undo.");
+  }, [doc, say]);
 
   /** Export what the editor shows (§10): its draft, unsaved changes included (the edition's Borealis for a built-in). */
   const exportFile = useCallback(async () => {
@@ -108,8 +126,9 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
 
   const imported = useCallback((r: LayoutImportResult) => {
     doc.adopt(r.summary.id, r.layout, r.unplaced);
-    void look.refresh();
-    say(`Imported ${r.layout.name}.${r.unplaced.length ? ` ${r.unplaced.length} blocks wait in the unplaced tray.` : ""}`);
+    void look.setDefault(r.summary.id);
+    const n = r.unplaced.length;
+    say(`Imported ${r.layout.name}.${n ? ` ${n} ${n === 1 ? "block waits" : "blocks wait"} in Add block, under From the imported file.` : ""}`);
   }, [doc, look, say]);
   const { start, dialogs: importDialogs } = useLayoutImport(imported);
 
@@ -145,12 +164,11 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     } catch (e) { report(e); }
   }, [api, doc, look, report, say, settle]);
 
-  const close = useCallback(async () => { if (await settle()) onClose(); }, [onClose, settle]);
 
   const dialogs = createElement(Fragment, null,
     importDialogs,
     naming && createElement(NameDialog, { initial: naming.initial, onDone: (n: string | null) => { naming.resolve(n); setNaming(null); } }),
   );
 
-  return { fileRef, builtin, save, pick, setDefault, exportFile, onImportFile, onDragOver, onDrop, classic, close, dialogs };
+  return { fileRef, builtin, save, settle, pick, done, discard, exportFile, onImportFile, onDragOver, onDrop, classic, dialogs };
 }

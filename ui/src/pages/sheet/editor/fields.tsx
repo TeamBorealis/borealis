@@ -58,14 +58,3 @@ export function TextField({ id, label, value, maxLength, placeholder, onCommit, 
     </div>
   );
 }
-
-/** An on/off switch row. */
-export function SwitchField({ label, checked, onChange }: { label: string; checked: boolean; onChange(v: boolean): void }) {
-  const id = useId();
-  return (
-    <div className="le-f le-tog">
-      <span id={id}>{label}</span>
-      <button type="button" role="switch" aria-checked={checked} aria-labelledby={id} className="le-sw" onClick={() => onChange(!checked)} />
-    </div>
-  );
-}

@@ -1,9 +1,9 @@
 /**
- * What the inspector shows for a block (§11.1, §11.2.8, §7): its text sizes clamped to the catalogue ranges, the < 6 pt
- * warning, the fit line from its report, and a better-fitting arrangement to offer when it is below comfortable size.
+ * What a block's bar and More show (§11 redesign, §11.2.8, §7): its text sizes clamped to the catalogue ranges, the < 6 pt
+ * warning, the fit status from its report, and a better-fitting arrangement to offer when it is below comfortable size.
  */
 import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetLayout } from "../../../api/contract";
-import { arrangementOf, comfortableSize, kindName, kindOf } from "./layoutOps";
+import { arrangementOf, comfortableSize, kindOf } from "./layoutOps";
 
 export interface FitValues {
   shrink: boolean;
@@ -33,24 +33,12 @@ export function smallTextWarning(minSize: number, cat: LayoutCatalogue | null): 
   return minSize < (cat?.grid.textWarn ?? 6) - 1e-6 ? "Below 6 pt may be hard to read in print." : null;
 }
 
-/** "Column 7, row 6 · 6 × 8 cells · comfortable 6 × 5 (smaller: text shrinks, then continues)". */
-export function readout(b: LayoutBlock, cat: LayoutCatalogue | null): string {
-  const c = comfortableSize(cat, b);
-  const base = `Column ${b.x + 1}, row ${b.y + 1} · ${b.w} × ${b.h} cells`;
-  if (!c) return base;
-  const small = b.w < c.w || b.h < c.h;
-  return `${base} · comfortable ${c.w} × ${c.h}${small ? " (smaller: text shrinks, then continues)" : ""}`;
-}
-
-/** The fit line from the engine's report; null before the first preview. */
-export function fitLine(r: BlockReport | undefined, fit: FitValues): { text: string; tone: "ok" | "warn" | "bad" } | null {
+/** The short fit status at the top of More: "Fits at 7.4 pt", "3 continue on page 2 at 6.0 pt", "Too small: ...". */
+export function fitStatus(r: BlockReport | undefined, fit: FitValues): { text: string; tone: "ok" | "warn" | "bad" } | null {
   if (!r) return null;
-  if (r.printedWholeOn !== null) return { text: `Too small even at ${fit.min.toFixed(1)} pt, so it prints in full on page ${r.printedWholeOn}. Make it bigger or try another arrangement.`, tone: "bad" };
-  if (r.overflow > 0) {
-    const n = r.overflow;
-    return { text: `${n} ${n === 1 ? "entry continues" : "entries continue"} on page ${r.continuesOn ?? "?"}. Text is at ${r.fittedSize.toFixed(1)} pt. Make the block bigger${fit.shrink ? "" : ", turn on text fit"} or lower the smallest size.`, tone: "warn" };
-  }
-  return { text: r.fittedSize < fit.base - 1e-6 ? `Fits. Text shrunk to ${r.fittedSize.toFixed(1)} pt.` : `Fits at ${r.fittedSize.toFixed(1)} pt.`, tone: "ok" };
+  if (r.printedWholeOn !== null) return { text: `Too small: prints in full on page ${r.printedWholeOn}`, tone: "bad" };
+  if (r.overflow > 0) return { text: `${r.overflow} continue on page ${r.continuesOn ?? "?"} at ${r.fittedSize.toFixed(1)} pt`, tone: "warn" };
+  return { text: r.fittedSize < fit.base - 1e-6 ? `Fits, shrunk to ${r.fittedSize.toFixed(1)} pt` : `Fits at ${r.fittedSize.toFixed(1)} pt`, tone: "ok" };
 }
 
 /** Arrangements of the layout's family (Classic ones in a Classic-style layout), or all when the kind has none there. */
@@ -108,9 +96,4 @@ export function kindOptions(kind: string): KindOption[] {
 export function optionValue(b: LayoutBlock, o: KindOption): string {
   const v = b.options?.[o.key];
   return v === undefined || v === null ? o.fallback : String(v);
-}
-
-/** The block's name for headings. */
-export function inspectorTitle(b: LayoutBlock, cat: LayoutCatalogue | null): string {
-  return kindName(cat, b.kind);
 }

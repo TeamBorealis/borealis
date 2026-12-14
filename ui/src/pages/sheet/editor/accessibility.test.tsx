@@ -51,31 +51,33 @@ function colour(selector: string, prop: "color" | "background"): string {
 }
 
 describe("#87 editor contrast (§15: text at least 4.5:1)", () => {
-  const panel = VARS["--le-panel"]!;
-  const bar = VARS["--le-panel-2"]!;
+  const column = "#161616";
+  const pane = "#131313";
+  const pop = VARS["--le-pop"]!;
+  const bar = "#1d1d20";
   const page = "#ffffff";
   const cases: [string, string, string][] = [
-    ["body text on the panels", VARS["--le-text"]!, panel],
-    ["muted text on the panels", VARS["--le-muted"]!, panel],
-    ["muted text on the toolbar and status bar", VARS["--le-muted"]!, bar],
-    ["warnings on the status bar", VARS["--le-warn"]!, bar],
-    ["palette sizes", colour(".le-pi .mn", "color"), panel],
-    ["help text", colour(".le-help", "color"), panel],
-    ["keyboard hints", colour(".le-kbd", "color"), panel],
-    ["overflow badges", "#ffffff", colour(".le-badge", "background")],
-    ["shrunk-text badges", "#ffffff", colour(".le-badge.small", "background")],
-    ["printed-whole badges", "#ffffff", colour(".le-badge.bad", "background")],
+    ["body text in the pop-ups", VARS["--le-body"]!, pop],
+    ["muted text in the pop-ups", VARS["--le-muted"]!, pop],
+    ["the status line in the left column", colour(".le-status", "color"), column],
+    ["the bar's buttons", VARS["--le-text"]!, bar],
+    ["the fit when it fits", VARS["--le-ok"]!, pop],
+    ["the fit when entries continue", VARS["--le-warn"]!, pop],
+    ["the fit when the block is too small", VARS["--le-bad"]!, pop],
+    ["the line above a continuation page", colour(".le-gap", "color"), pane],
+    ["page numbers in the rail", colour(".le-rt", "color"), pane],
+    ["the ↪ chip on a block", colour(".le-chip-cont", "color"), colour(".le-chip-cont", "background")],
     ["block kinds drawn on the page", colour(".le-blk-kind", "color"), page],
-    ["the continuation page note", colour(".le-cont-note", "color"), page],
-    ["the selected block's tag", colour(".le-tag", "color"), colour(".le-tag", "background")],
+    ["\"on the sheet\" in Add block", colour(".le-mk", "color"), pop],
   ];
   it.each(cases)("%s", (_, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps the dim grey for disabled controls only", () => {
-    const uses = editorCss.split("\n").filter((l) => l.includes("var(--le-dim)")).map((l) => l.slice(0, l.indexOf("{")).trim());
-    expect(uses.every((sel) => sel.includes(":disabled"))).toBe(true);
+  it("uses gold only for the selection, focus, handles, drag ghosts and the preview page's own controls", () => {
+    const allowed = /:focus|\.sel\b|\.le-h\b|\.le-ghost|\.act\b|\.le-sw|range|\.le-rng|::?after/;
+    const uses = editorCss.split("\n").filter((l) => l.includes("var(--gold)")).map((l) => l.slice(0, l.indexOf("{")).trim());
+    expect(uses.filter((sel) => !allowed.test(sel))).toEqual([]);
   });
 });
 
@@ -87,16 +89,18 @@ describe("#87 reduced motion and focus (§15)", () => {
     expect(reduced).not.toBeNull();
   });
 
-  it("draws a 2 px gold focus ring on blocks at every zoom", () => {
-    expect(rule(".le-blk:focus-visible")).toContain("outline: calc(2px / var(--le-scale, 1)) solid var(--le-gold)");
+  it("draws a 2 px gold focus ring on blocks at every zoom, and the same ring for the selection", () => {
+    expect(rule(".le-blk:focus-visible")).toContain("outline: calc(2px / var(--le-scale, 1)) solid var(--gold)");
+    expect(rule(".le-blk.sel")).toContain("outline: calc(2px / var(--le-scale, 1)) solid var(--gold)");
     expect(editorCss).not.toMatch(/^\.le-blk:focus \{ outline: none; \}/m);
   });
 });
 
-describe("#87 editor frame", () => {
-  it("gives the toolbar, error banner, page and status bar a row each, so the status bar keeps its row without an error", () => {
-    expect(editorCss).toContain("grid-template-rows: auto auto 1fr 26px");
-    [".le-bar", ".le-error", ".le-main", ".le-status"].forEach((sel, i) => expect(rule(sel)).toContain(`grid-row: ${i + 1};`));
+describe("#87 editor frame (§11 redesign)", () => {
+  it("is no full-window takeover: it lives in the Sheet page's grid, inside the app's chrome", () => {
+    expect(editorCss).not.toMatch(/position:\s*fixed;\s*inset:\s*0/);
+    expect(rule(".le-scroll")).toContain("overflow: auto");
+    expect(rule(".le-scroll")).toContain("scrollbar-gutter: stable");
   });
 });
 
@@ -164,7 +168,6 @@ describe("#87 the editor's roles and names", () => {
     for (const role of ["button", "checkbox", "switch", "slider", "combobox", "textbox", "radio", "menuitemradio"] as const) {
       expect(scope.queryAllByRole(role, { name: "" }).map((c) => c.outerHTML.slice(0, 80))).toEqual([]);
     }
-    expect(scope.getAllByRole("button").length).toBeGreaterThan(20);
     const blocks = [...root.querySelectorAll<HTMLElement>(".le-blk")];
     expect(blocks.length).toBeGreaterThan(5);
     for (const b of blocks) {
@@ -173,13 +176,26 @@ describe("#87 the editor's roles and names", () => {
       expect(b.getAttribute("aria-label")).toMatch(/^.+, column \d+, row \d+, \d+ by \d+ cells/);
     }
     expect(screen.getByTestId("le-live").getAttribute("aria-live")).toBe("assertive");
-    expect(screen.getByRole("navigation", { name: "Blocks" })).toBeTruthy();
-    expect(screen.getByRole("toolbar", { name: "Pages" })).toBeTruthy();
-    expect(screen.getByRole("complementary", { name: "Inspector" })).toBeTruthy();
-    // Enter on a block reaches its options; the heading names the block.
+    expect(root.querySelector(".le-status")?.getAttribute("role")).toBe("status");
+    expect(screen.getByRole("complementary", { name: "Layout editor" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
+    // No aria-haspopup (WB-26): the buttons say open or closed with aria-expanded and name what they open.
+    expect(screen.getByRole("button", { name: "Add block" }).getAttribute("aria-expanded")).toBe("false");
+    await user.click(screen.getByRole("button", { name: "Layout menu" }));
+    expect(document.getElementById(screen.getByRole("button", { name: "Layout menu" }).getAttribute("aria-controls")!)?.getAttribute("role")).toBe("menu");
+    await user.keyboard("{Escape}");
+    // Enter on a block puts the focus on its bar, a toolbar named after the block, with More as a disclosure.
     act(() => blocks.find((b) => b.getAttribute("aria-label")?.startsWith("Vitals"))!.focus());
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
-    await vi.waitFor(() => expect(document.activeElement?.tagName).toBe("H2"));
-    expect(document.activeElement?.textContent).toBe("Vitals");
+    const bar = await screen.findByRole("toolbar", { name: "Vitals" });
+    await vi.waitFor(() => expect(bar.contains(document.activeElement)).toBe(true));
+    expect(within(bar).getByRole("button", { name: "More options for Vitals" }).getAttribute("aria-expanded")).toBe("false");
+    // Add block: a combobox driving a listbox of grouped options; placed single-use blocks are aria-disabled.
+    await user.click(screen.getByRole("button", { name: "Add block" }));
+    const box = screen.getByRole("combobox", { name: "Search blocks" });
+    expect(box.getAttribute("aria-controls")).toBe(screen.getByRole("listbox", { name: "Blocks" }).id);
+    expect(document.getElementById(box.getAttribute("aria-activedescendant")!)?.getAttribute("role")).toBe("option");
+    await user.keyboard("{End}");
+    expect(document.getElementById(box.getAttribute("aria-activedescendant")!)?.getAttribute("aria-selected")).toBe("true");
   }, 60_000);
 });

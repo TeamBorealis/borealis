@@ -121,10 +121,21 @@ function Body() {
     } catch (e) { toast.push(errorMessage(e), "error"); }
   };
   const s = settings.sheet;
-  if (editing && id && !mobile) return <Suspense fallback={<p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}><LayoutEditor characterId={id} onClose={() => { setEditing(false); void look.refresh(); }} /></Suspense>;
+  const subTabs = <ShellSubTabs><div className="tabs sub"><span className="tab" aria-current="page">Character Sheet</span></div></ShellSubTabs>;
+  // #87 (§11 redesign): the editor is this page with the sheet made editable, inside the same chrome (desktop only, §12).
+  if (editing && id && !mobile) {
+    return (
+      <>
+        {subTabs}
+        <Suspense fallback={<p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}>
+          <LayoutEditor characterId={id} look={look} onClose={(message) => { setEditing(false); void look.refresh(); if (message) toast.push(message); }} />
+        </Suspense>
+      </>
+    );
+  }
   return (
     <>
-    <ShellSubTabs><div className="tabs sub"><span className="tab" aria-current="page">Character Sheet</span></div></ShellSubTabs>
+    {subTabs}
     <div className="v4-sheet">
       <div className="v4-sheet-left">
         <div className="v4-sheet-head"><h2>Generate preview</h2><GuideLink guide="print-character-sheet" /></div>

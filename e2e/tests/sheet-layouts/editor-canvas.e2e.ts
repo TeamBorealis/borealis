@@ -1,48 +1,39 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { bootToHome, expectEqual } from '../../support/index.js';
-import { openCharacterTile } from '../../support/flows-b.js';
+import { expectEqual } from '../../support/index.js';
+import { addBlock, type EditorCtx as Ctx, focusBlock, live, menu, openEditor } from '../../support/sheet-editor.js';
 
-// #87 layout editor canvas (§11, §20) on the web mock at desktop size, hidden switch `?sheetLayouts=1`. Brannoc is a 2014
-// character, so the editor opens the Borealis 2014 layout. The web mock's engine (ui/src/api/mock/sheet-engine-mock.ts)
+// #87 layout editor canvas (§11 redesign, §11.2, §11.3, §20) on the web mock at desktop size. The pages stack in the pane
+// like the Sheet preview; the selected block carries a small bar. The web mock's engine (ui/src/api/mock/sheet-engine-mock.ts)
 // draws frames only and estimates fit from comfortable sizes; a swap exchanges the two rectangles exactly. How the real
 // engine adapts arrangements is tested in Rust (src-tauri/src/sheet_compose_tests.rs).
-// The Borealis pages are packed edge to edge, so the move, resize and delete tests build their own page: a new page with a
-// Portrait (3 x 8) and a Companion (6 x 16) added from the palette at the first free spots, column 1 and column 4 of row 4.
-// Pointer drags are sent as PointerEvents from the page so they do not depend on the runner's mouse API.
-
-type Ctx = Parameters<typeof bootToHome>[0] & Parameters<typeof openCharacterTile>[0];
-
-async function openEditor(ctx: Ctx): Promise<void> {
-  await bootToHome(ctx, '/?sheetLayouts=1#/characters');
-  await openCharacterTile(ctx, 'Brannoc Ironvale');
-  await ctx.browser.evaluate((_: null) => { location.hash = '#/sheet'; return true; }, null);
-  await ctx.screen.getByRole('button', 'Edit layout').tap();
-  await expect(ctx.screen.getByRole('toolbar', 'Layout editor')).toBeVisible();
-  await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 6/)).toBeVisible();
-}
+// The Borealis pages are packed edge to edge, so the move, resize and delete tests build their own page: a new page 6 with a
+// Portrait (3 x 8) and a Companion (6 x 16) added with Add block at the first free spots, column 1 and column 4 of row 4.
+// Pointer drags are sent as PointerEvents from the page so they do not depend on the runner's mouse API; a drag stays on
+// the page it started on, and the helpers measure that page.
 
 /** A new page 6 with a Portrait at column 1, row 4 (3 x 8) and a Companion at column 4, row 4 (6 x 16). */
 async function portraitPage(ctx: Ctx): Promise<void> {
-  await ctx.screen.getByRole('button', 'Add a page').tap();
-  await expect(ctx.screen.getByRole('button', /^Page 6, /)).toBeVisible();
-  const palette = ctx.screen.getByRole('navigation', 'Blocks');
-  await palette.getByRole('button', /^Add Portrait/).press('Enter');
+  await menu(ctx, 'Add a page');
+  await expect(live(ctx)).toHaveText('Page 6 added.');
+  await addBlock(ctx, 'Portrait');
   await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 8 cells/)).toBeVisible();
-  await palette.getByRole('button', /^Add Companion/).press('Enter');
+  await addBlock(ctx, 'Companion');
   await expect(ctx.screen.getByRole('group', /^Companion, column 4, row 4, 6 by 16 cells/)).toBeVisible();
 }
 
-/** Press on a block (or one of its resize handles) at a cell, in page cells. */
+/** Press on a block (or one of its resize handles) at a cell, in page cells. The block's page is kept for the moves. */
 async function pointerDown(ctx: Ctx, label: string, cell: [number, number], handle: string | null = null): Promise<void> {
   await ctx.browser.evaluate(({ label, cell, handle }: { label: string; cell: [number, number]; handle: string | null }) => {
-    const page = document.querySelector<HTMLElement>('.le-page')!;
+    const blk = [...document.querySelectorAll<HTMLElement>('.le-blk')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith(label))!;
+    blk.scrollIntoView({ block: 'center' });
+    const page = blk.closest<HTMLElement>('.le-page')!;
+    (window as unknown as { __lePage: HTMLElement }).__lePage = page;
     const r = page.getBoundingClientRect();
     const a4 = page.dataset.paper === 'a4';
     const [w, h, right, bottom] = a4 ? [595, 842, 553, 794] : [612, 792, 570, 736];
     const cp = (right - 42 + 6) / 12;
     const rp = (bottom - 40) / 58;
-    const blk = [...document.querySelectorAll<HTMLElement>('.le-blk')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith(label))!;
     const target = handle ? blk.querySelector<HTMLElement>(`[data-h="${handle}"]`)! : blk;
     const hr = target.getBoundingClientRect();
     const x = handle ? hr.left + hr.width / 2 : r.left + ((42 + (cell[0] + 0.5) * cp) / w) * r.width;
@@ -52,17 +43,18 @@ async function pointerDown(ctx: Ctx, label: string, cell: [number, number], hand
   }, { label, cell, handle });
 }
 
-/** Move the pointer to a page cell, by `by` cells from the handle, or over the palette. */
-async function pointerMove(ctx: Ctx, to: [number, number] | 'palette'): Promise<void> {
-  await ctx.browser.evaluate((to: [number, number] | 'palette') => {
+/** Move the pointer to a cell of the page the drag started on (or the last page), or over the editor's left column. */
+async function pointerMove(ctx: Ctx, to: [number, number] | 'column'): Promise<void> {
+  await ctx.browser.evaluate((to: [number, number] | 'column') => {
     let x: number;
     let y: number;
-    if (to === 'palette') {
-      const p = document.querySelector<HTMLElement>('nav[aria-label="Blocks"]')!.getBoundingClientRect();
+    if (to === 'column') {
+      const p = document.querySelector<HTMLElement>('aside[aria-label="Layout editor"]')!.getBoundingClientRect();
       x = p.left + p.width / 2;
-      y = p.top + 80;
+      y = p.top + p.height - 80;
     } else {
-      const page = document.querySelector<HTMLElement>('.le-page')!;
+      const pages = document.querySelectorAll<HTMLElement>('.le-sheet[data-kind="designed"] .le-page');
+      const page = (window as unknown as { __lePage?: HTMLElement }).__lePage ?? pages[pages.length - 1]!;
       const r = page.getBoundingClientRect();
       const a4 = page.dataset.paper === 'a4';
       const [w, h, right, bottom] = a4 ? [595, 842, 553, 794] : [612, 792, 570, 736];
@@ -75,40 +67,64 @@ async function pointerMove(ctx: Ctx, to: [number, number] | 'palette'): Promise<
 }
 
 async function pointerUp(ctx: Ctx): Promise<void> {
-  await ctx.browser.evaluate((_: null) => { window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); return true; }, null);
+  await ctx.browser.evaluate((_: null) => {
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+    delete (window as unknown as { __lePage?: HTMLElement }).__lePage;
+    return true;
+  }, null);
 }
 
-const ghostText = (ctx: Ctx, tone: string) => ctx.browser.evaluate((t: string) => document.querySelector(`.le-ghost[data-ghost="${t}"] .le-glb`)?.textContent ?? '', tone);
+/** The label of the ghost of a tone, once it is drawn (up to 2 s; '' when none). */
+async function ghostText(ctx: Ctx, tone: string): Promise<string> {
+  for (let i = 0; i < 20; i++) {
+    const t = await ctx.browser.evaluate((x: string) => document.querySelector(`.le-ghost[data-ghost="${x}"] .le-glb`)?.textContent ?? '', tone);
+    if (t) return t;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return '';
+}
 
 describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () => {
-  test('adds a block from the palette with Enter and by dragging it onto a new page', async (ctx) => {
+  test('stacks the pages with a numbered rail; the rail scrolls a page into view', async (ctx) => {
     await openEditor(ctx);
-    await ctx.screen.getByRole('button', 'Add a page').tap();
-    await expect(ctx.screen.getByRole('button', /^Page 6, /)).toBeVisible();
-    const palette = ctx.screen.getByRole('navigation', 'Blocks');
-    await palette.getByRole('button', /^Add Spell list/).press('Enter');
+    const rail = ctx.screen.getByRole('navigation', 'Pages');
+    await expect(rail.getByRole('button', 'Page 1')).toHaveAttribute('aria-current', 'page');
+    const pages = await ctx.browser.evaluate((_: null) => document.querySelectorAll('.le-sheet').length, null);
+    expectEqual('every page is stacked', '5', String(pages));
+    await rail.getByRole('button', 'Page 4').tap();
+    await expect(rail.getByRole('button', 'Page 4')).toHaveAttribute('aria-current', 'page');
+    await expect(ctx.browser.locator('.le-status')).toHaveText(/^Prints \d+ /);
+  });
+
+  test('adds a block with Add block and Enter, and by dragging it from the list onto a new page', async (ctx) => {
+    await openEditor(ctx);
+    await menu(ctx, 'Add a page');
+    await expect(live(ctx)).toHaveText('Page 6 added.');
+    await addBlock(ctx, 'Spell list');
     await expect(ctx.screen.getByRole('group', /^Spell list, column 1, row 4, 8 by 13 cells/)).toBeVisible();
-    // Drag Coins from the palette to column 1, row 20.
+    // Drag a Companion from the Add block list to column 1, row 20 of page 6.
+    await ctx.screen.getByRole('button', 'Add block').tap();
+    await ctx.screen.getByLabel('Search blocks').fill('Companion');
     await ctx.browser.evaluate((_: null) => {
-      const b = document.querySelector<HTMLElement>('.le-pi[data-kind="coins"]')!.getBoundingClientRect();
-      document.querySelector('.le-pi[data-kind="coins"]')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: b.left + 5, clientY: b.top + 5 }));
+      const o = document.querySelector<HTMLElement>('.le-opt[data-kind="companion"]')!;
+      const b = o.getBoundingClientRect();
+      o.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: b.left + 5, clientY: b.top + 5 }));
       return true;
     }, null);
     await pointerMove(ctx, [0, 19]);
     await expect(ctx.browser.locator('.le-chip')).toBeVisible();
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Coins & carrying, column 1, row 20, 6 by 9 cells/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Companion, column 1, row 20, 6 by 16 cells/)).toBeVisible();
   });
 
   test('moves a block by dragging; the ghost outline is the only guide and no grid is drawn', async (ctx) => {
     await openEditor(ctx);
     await portraitPage(ctx);
     const grid = await ctx.browser.evaluate((_: null) => {
-      const page = document.querySelector<HTMLElement>('.le-page')!;
-      const lined = getComputedStyle(page).backgroundImage !== 'none';
-      return lined || page.querySelector('[class*="grid"]') ? 'drawn' : 'none';
+      const lined = [...document.querySelectorAll<HTMLElement>('.le-page')].some((p) => getComputedStyle(p).backgroundImage !== 'none' || p.querySelector('[class*="grid"]'));
+      return lined ? 'drawn' : 'none';
     }, null);
-    expectEqual('no grid on the page', 'none', grid);
+    expectEqual('no grid on the pages', 'none', grid);
     await pointerDown(ctx, 'Portrait', [1, 10]);
     await pointerMove(ctx, [1, 37]);
     expectEqual('the ghost shows the size', '3 × 8', await ghostText(ctx, 'ok'));
@@ -153,7 +169,6 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(ctx.screen.getByRole('group', /^Vitals, column 5, row 13, 8 by 3 cells/)).toBeVisible();
     await expect(ctx.screen.getByRole('group', /^Combat stats, column 5, row 6, 8 by 7 cells/)).toBeVisible();
     const toast = ctx.screen.getByTestId('le-toast');
-    await expect(toast).toHaveText(/^Swapped Vitals \(.+\) and Combat stats \(.+\)\./);
     // Each side says how it fits in its new place (the engine's badge text, §11.2.4).
     await expect(toast).toHaveText(/^Swapped Vitals \(.*fits\) and Combat stats \(.*fits\)\./);
     await toast.getByRole('button', 'Undo').tap();
@@ -171,26 +186,42 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(ctx.screen.getByRole('group', /^Portrait, column 1, row 4, 3 by 8 cells/)).toBeVisible();
   });
 
-  test('deletes by the x, by dragging to the palette and by key; each can be undone', async (ctx) => {
+  test("deletes with the bar's bin, by dragging to the left column and by key; each can be undone", async (ctx) => {
     await openEditor(ctx);
     await portraitPage(ctx);
     await ctx.screen.getByRole('group', /^Portrait,/).tap();
-    await ctx.screen.getByRole('button', 'Remove Portrait').tap();
+    await ctx.screen.getByRole('toolbar', 'Portrait').getByRole('button', 'Remove Portrait').tap();
     await expect(ctx.screen.getByRole('group', /^Portrait,/)).toBeHidden();
     await expect(ctx.screen.getByTestId('le-toast')).toHaveText(/^Removed Portrait\./);
     await ctx.screen.getByTestId('le-toast').getByRole('button', 'Undo').tap();
     await expect(ctx.screen.getByRole('group', /^Portrait,/)).toBeVisible();
 
-    await pointerDown(ctx, 'Companion', [6, 8]);
-    await pointerMove(ctx, 'palette');
+    await pointerDown(ctx, 'Companion, column 4, row 4', [6, 8]);
+    await pointerMove(ctx, 'column');
     await expect(ctx.screen.getByText('Drop here to remove Companion')).toBeVisible();
     await pointerUp(ctx);
-    await expect(ctx.screen.getByRole('group', /^Companion,/)).toBeHidden();
+    await expect(ctx.screen.getByRole('group', /^Companion, column 4, row 4/)).toBeHidden();
     await ctx.browser.keyboard.press('Control+z');
-    await expect(ctx.screen.getByRole('group', /^Companion,/)).toBeVisible();
+    await expect(ctx.screen.getByRole('group', /^Companion, column 4, row 4/)).toBeVisible();
 
-    await ctx.browser.evaluate((_: null) => { [...document.querySelectorAll<HTMLElement>('.le-blk')].find((b) => b.getAttribute('aria-label')?.startsWith('Portrait'))?.focus(); return true; }, null);
+    await focusBlock(ctx, 'Portrait');
     await ctx.browser.keyboard.press('Delete');
-    await expect(ctx.screen.getByTestId('le-live')).toHaveText('Portrait removed. Ctrl+Z to undo.');
+    await expect(live(ctx)).toHaveText('Portrait removed. Ctrl+Z to undo.');
+  });
+
+  test("the block's bar: More changes the frame, the arrangement list picks another arrangement", async (ctx) => {
+    await openEditor(ctx);
+    await ctx.screen.getByRole('group', /^Skills,/).tap();
+    const bar = ctx.screen.getByRole('toolbar', 'Skills');
+    await bar.getByRole('button', 'More options for Skills').tap();
+    const more = ctx.screen.getByRole('group', 'More options for Skills');
+    await expect(more).toBeVisible();
+    await more.getByRole('button', 'Card').tap();
+    await expect(more.getByRole('button', 'Card')).toHaveAttribute('aria-pressed', 'true');
+    await ctx.browser.keyboard.press('Escape');
+    await expect(more).toBeHidden();
+    await bar.getByRole('button', /^Arrangement: /).tap();
+    await ctx.screen.getByRole('menu', 'Arrangement').getByRole('menuitemradio', /^2 columns/).tap();
+    await expect(live(ctx)).toHaveText('Arrangement: 2 columns.');
   });
 });

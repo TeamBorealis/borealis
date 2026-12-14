@@ -9,7 +9,7 @@ import { renderApp, seededId } from "./utils";
 // #87 (sheet layouts, hidden switch): the Sheet page's layout, design and art controls, the phone's Layout & design
 // screen, and nothing new while the switch is off. The editor itself has its own tests (pages/sheet/editor).
 vi.mock("../pages/sheet/editor/LayoutEditor", () => ({
-  LayoutEditor: ({ onClose }: { onClose(): void }) => <button type="button" onClick={onClose}>Close the layout editor</button>,
+  LayoutEditor: ({ onClose }: { onClose(message?: string): void }) => <button type="button" onClick={() => onClose()}>Close the layout editor</button>,
 }));
 
 afterEach(() => {

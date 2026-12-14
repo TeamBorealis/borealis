@@ -1,5 +1,6 @@
 /**
- * What a pointer drag means at each moment (spec §11.2.1, §11.3): over the palette = delete; the pointer over another
+ * What a pointer drag means at each moment (spec §11.2.1, §11.3): over the drop target that removes (`overPalette`: since the
+ * §11 redesign the editor's left column, which replaced the palette) = delete; the pointer over another
  * block = swap with that block (the cell the POINTER is over decides, never ghost overlap); over empty cells = move, refused
  * when the ghost would partly overlap another block. Resizing never swaps.
  */
