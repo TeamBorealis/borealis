@@ -22,6 +22,8 @@ export interface EditorPaneProps {
   /** Where the blocks of a layout page are drawn (their printed rectangles), by block id. */
   rectsOf(page: number): ReadonlyMap<string, PtRect>;
   stack: StackPage[];
+  /** The page rail shows (more than one page): the pages are centred in the room left of it. */
+  rail: boolean;
   /** The current layout page. */
   page: number;
   selected: string | null;
@@ -44,6 +46,10 @@ export interface EditorPaneProps {
   onGo(p: StackPage): void;
   onPinch(deltaY: number): void;
   pageEntries(index: number): MenuEntry[];
+  /** An engine page has been drawn. */
+  onArtLoad(): void;
+  /** Drawn over the pane while the editor's first page is not drawn yet (the held preview). */
+  hold: ReactNode;
 }
 
 /** The layout page whose sheet covers the middle of the scroller, or null. */
@@ -85,7 +91,7 @@ export function EditorPane(p: EditorPaneProps) {
   };
 
   return (
-    <div className="v4-sheet-pane le-pane">
+    <div className={`v4-sheet-pane le-pane${p.rail ? " has-rail" : ""}`}>
       <div className="le-scroll" ref={p.scrollRef} onScroll={onScroll}
         onPointerDown={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains("le-sheet")) p.onSelect(p.page, null); }}>
         {p.stack.map((s) => {
@@ -110,6 +116,7 @@ export function EditorPane(p: EditorPaneProps) {
               drag={p.drag}
               ghosts={designed ? p.ghostsOf(s.index) : []}
               pageEl={(el) => { if (designed) p.pageEl(s.index, el); }}
+              onArtLoad={designed ? p.onArtLoad : undefined}
               onBlockKey={p.onBlockKey}
               onSelect={(id) => p.onSelect(s.index, id)}
             >
@@ -119,6 +126,7 @@ export function EditorPane(p: EditorPaneProps) {
         })}
       </div>
       <PageRail layout={p.layout} pages={p.stack} page={p.page} onGo={p.onGo} pageEntries={p.pageEntries} />
+      {p.hold}
     </div>
   );
 }

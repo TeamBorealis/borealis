@@ -3,6 +3,7 @@ import type { SheetPaper } from "../../../api/contract";
 import { sheetPaper } from "../../../lib/paper";
 import { useCharacter } from "../../../state/CharacterContext";
 import { useSettings } from "../../../state/SettingsContext";
+import { HeldPreview } from "../HeldPreview";
 import type { SheetLookState } from "../pickers";
 import { designText } from "./announce";
 import { BlockBar } from "./BlockBar";
@@ -28,11 +29,11 @@ import { useNewBlockDrag } from "./useNewBlockDrag";
 import { usePageActions } from "./usePageActions";
 import { usePageElements } from "./usePageElements";
 import { usePaneSize } from "./usePaneSize";
-import { fitScale, pinchZoom, stepZoom, type Zoom, zoomKey } from "./zoom";
+import { paneFit, pinchZoom, stepZoom, type Zoom, zoomKey } from "./zoom";
 import "./editor.css";
 
-/** Room the page rail takes at the pane's right edge (px); the page stays centred clear of it. */
-const RAIL_SPACE_PX = 64;
+/** Longest the preview is held once the editor's first page is composed, in case its picture never reports drawn (ms). */
+const HOLD_MAX_MS = 3000;
 const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** True when any part of `el` shows in the scroller. */
@@ -45,6 +46,8 @@ function inSight(el: HTMLElement | null, scroller: HTMLElement | null): boolean 
 
 export interface LayoutEditorProps {
   characterId: string;
+  /** The Sheet preview's last render, held over the pane until the editor's first page is drawn (null: none). */
+  held?: string | null;
   /** The Sheet page's layout, design and art amount (the editor shows the same controls). */
   look: SheetLookState;
   /** Back to the preview; `message` is shown there. */
@@ -57,7 +60,7 @@ export interface LayoutEditorProps {
  * the pane stacks the pages, and the selected block carries a small bar. The layout is one app-wide default; the design and
  * art amount belong to the character being previewed.
  */
-export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) {
+export function LayoutEditor({ characterId, look, held = null, onClose }: LayoutEditorProps) {
   const { settings } = useSettings();
   const { snapshot } = useCharacter();
   const [paper, setPaper] = useState<SheetPaper>(() => sheetPaper(settings.sheet.paper));
@@ -89,9 +92,22 @@ export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) 
     drawnRects(layout?.pages[i], geometry, paper, reportsOf(preview, layout, i), composedFor), [composedFor, geometry, layout, paper, preview]);
   const rects = useMemo(() => rectsOf(page), [rectsOf, page]);
   const size = usePaneSize(scrollRef, !!layout);
-  const fit = fitScale(size.width - (stack.length > 1 ? 2 * RAIL_SPACE_PX : 0), size.height, geometry);
+  const rail = stack.length > 1;
+  const fit = paneFit(size.width, size.height, geometry, rail);
   const scale = zoom === "fit" ? fit : zoom;
   const els = usePageElements(page, scrollRef);
+
+  // §11 redesign: the preview's own render stays on screen until the editor's first composed page is drawn, so Edit layout
+  // never flashes an empty page with block labels.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (drawn) return;
+    if (doc.error || (preview && !stack.some((s) => s.html))) { setDrawn(true); return; }
+    if (!preview) return;
+    const t = window.setTimeout(() => setDrawn(true), HOLD_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, [drawn, doc.error, preview, stack]);
+  const hold = held && !drawn ? <HeldPreview html={held} /> : null;
 
   // Open the layout in use once the list is here.
   const opened = useRef(false);
@@ -217,18 +233,19 @@ export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) 
       />
       {layout ? (
         <EditorPane
-          scrollRef={scrollRef} layout={layout} preview={preview} rectsOf={rectsOf} stack={stack} page={page} selected={selected} cat={cat}
+          scrollRef={scrollRef} layout={layout} preview={preview} rectsOf={rectsOf} stack={stack} rail={rail} page={page} selected={selected} cat={cat}
           geometry={geometry} scale={scale} classic={classic} ink={ink} accent={accent} drag={drag} ghostsOf={ghostsOf}
           pageEl={els.set} onBlockKey={acts.onBlockKey} onSelect={(i, id) => doc.view({ page: i, selected: id })}
           onScrolledTo={onScrolledTo} onGo={onGo} onPinch={(dy) => setZoom(pinchZoom(scale, dy))}
           pageEntries={(i) => pageEntries({ page: i, pageCount }, menuActions)}
+          onArtLoad={() => setDrawn(true)} hold={hold}
           bar={sel && (
             <BlockBar key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)} rect={rects.get(sel.id) ?? cellRectPt(geometry, sel)} scale={scale} barRef={barRef}
               onChange={(p, m) => acts.patch(sel.id, p, m)} onRemove={() => acts.remove(sel.id)} onBack={() => focusBlock(els.pageRef.current, sel.id)} />
           )}
         />
       ) : (
-        <div className="v4-sheet-pane le-pane"><p className="v4-sheet-empty" role="status">{doc.error ? "" : "Opening the layout..."}</p></div>
+        <div className="v4-sheet-pane le-pane">{hold ?? <p className="v4-sheet-empty" role="status">{doc.error ? "" : "Opening the layout..."}</p>}</div>
       )}
       {newDrag.chip && <div className="le-chip" style={{ left: newDrag.chip.x, top: newDrag.chip.y }} aria-hidden="true">{newDrag.chip.name}</div>}
       <EditorToasts toasts={toasts} onDismiss={dismiss} />

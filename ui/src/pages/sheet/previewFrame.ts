@@ -66,9 +66,25 @@ export function paperOf(html: string): PreviewPaper {
   return /class="page a4\b/.test(html) ? "a4" : "letter";
 }
 
-/** Insert the preview CSS into a generated sheet document (before `</head>`; prepended when the document has no head). */
-export function framePreviewHtml(html: string): string {
-  const style = `<style>${PREVIEW_CSS}${scaleCss(paperOf(html))}</style>`;
+/** Insert `css` into a generated sheet document (before `</head>`; prepended when the document has no head). */
+function withStyle(html: string, css: string): string {
+  const style = `<style>${css}</style>`;
   const at = html.indexOf("</head>");
   return at >= 0 ? `${html.slice(0, at)}${style}${html.slice(at)}` : `${style}${html}`;
+}
+
+/** Insert the preview CSS into a generated sheet document. */
+export function framePreviewHtml(html: string): string {
+  return withStyle(html, `${PREVIEW_CSS}${scaleCss(paperOf(html))}`);
+}
+
+/**
+ * One engine page drawn under the layout editor's blocks: the page alone at its printed size, without the desk's grey
+ * margins around it, so it lines up with the block outlines and its frame (exactly one page) never scrolls.
+ */
+export const PAGE_ART_CSS = "html,body{margin:0;padding:0;overflow:hidden;background:#fff}body.sheet .desk{padding:0}body.sheet .page{margin:0;box-shadow:none}";
+
+/** Insert the editor's page CSS into the engine's document of one page. */
+export function framePageArt(html: string): string {
+  return withStyle(html, PAGE_ART_CSS);
 }

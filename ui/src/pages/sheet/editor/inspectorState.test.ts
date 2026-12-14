@@ -27,6 +27,7 @@ describe("inspector values", () => {
     expect(fitStatus(report(), fit)).toEqual({ text: "Fits at 7.5 pt", tone: "ok" });
     expect(fitStatus(report({ fittedSize: 6.4 }), fit)).toEqual({ text: "Fits, shrunk to 6.4 pt", tone: "ok" });
     expect(fitStatus(report({ overflow: 3, continuesOn: 4, fittedSize: 6 }), fit)).toEqual({ text: "3 continue on page 4 at 6.0 pt", tone: "warn" });
+    expect(fitStatus(report({ page: 1, overflow: 3, continuesOn: 1, fittedSize: 5.8 }), fit)).toEqual({ text: "Goes on in the next block at 5.8 pt", tone: "ok" });
     expect(fitStatus(report({ printedWholeOn: 5 }), fit)).toEqual({ text: "Too small: prints in full on page 5", tone: "bad" });
   });
 

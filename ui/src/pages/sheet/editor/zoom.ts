@@ -17,6 +17,17 @@ export const FIT_PAD_X = 20;
 
 const clampZoom = (z: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
 
+/** Room the page rail takes at the pane's right edge (px), only while it shows (more than one page). */
+export const RAIL_SPACE_PX = 64;
+
+/**
+ * Fit page in the pane (§11 redesign): the page is centred in the pane as on the preview page; while the rail shows, the
+ * page is centred in the room left of it.
+ */
+export function paneFit(widthPx: number, heightPx: number, page: { width: number; height: number }, rail: boolean): number {
+  return fitScale(widthPx - (rail ? RAIL_SPACE_PX : 0), heightPx, page);
+}
+
 /** The scale that shows one whole page (rounded down, so nothing scrolls at Fit with one page). */
 export function fitScale(widthPx: number, heightPx: number, page: { width: number; height: number }): number {
   if (widthPx <= 0 || heightPx <= 0) return 1;

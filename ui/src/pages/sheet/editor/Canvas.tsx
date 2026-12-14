@@ -1,5 +1,6 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, type ReactNode, useMemo } from "react";
 import type { BlockReport, LayoutCatalogue, LayoutPage } from "../../../api/contract";
+import { framePageArt } from "../previewFrame";
 import { BlockView } from "./BlockView";
 import { cellRectPt, readingOrder, type PaperGeometry } from "./geometry";
 import { gapLine, type StackPage } from "./pageStack";
@@ -28,6 +29,8 @@ export interface CanvasProps {
   pageEl(el: HTMLDivElement | null): void;
   onBlockKey(e: KeyboardEvent<HTMLDivElement>, id: string): void;
   onSelect(id: string | null): void;
+  /** The engine's page has been drawn under the blocks. */
+  onArtLoad?(): void;
   /** Drawn over the page at screen size (the selected block's bar). */
   children?: ReactNode;
 }
@@ -41,10 +44,11 @@ function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
   );
 }
 
-/** The engine's HTML of a page, drawn under the block outlines. */
-function PageArt({ html }: { html: string }) {
-  if (!html) return null;
-  return <iframe className="le-page-art" title="Page preview" sandbox="" srcDoc={html} tabIndex={-1} aria-hidden="true" />;
+/** The engine's HTML of a page, drawn under the block outlines; `onLoad` once it is drawn. */
+function PageArt({ html, onLoad }: { html: string; onLoad?: () => void }) {
+  const doc = useMemo(() => (html ? framePageArt(html) : ""), [html]);
+  if (!doc) return null;
+  return <iframe className="le-page-art" title="Page preview" sandbox="" srcDoc={doc} tabIndex={-1} aria-hidden="true" onLoad={onLoad} />;
 }
 
 function pageName(s: StackPage): string {
@@ -77,7 +81,7 @@ export function Canvas(p: CanvasProps) {
           tabIndex={-1}
           onPointerDown={(e) => { if (e.target === e.currentTarget) p.onSelect(null); }}
         >
-          <PageArt html={html} />
+          <PageArt html={html} onLoad={p.onArtLoad} />
           {!cont && p.page && readingOrder(p.page.blocks, p.page.order).map((b) => (
             <BlockView
               key={b.id}

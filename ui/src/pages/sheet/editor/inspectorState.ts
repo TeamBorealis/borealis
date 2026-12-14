@@ -4,6 +4,7 @@
  */
 import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetLayout } from "../../../api/contract";
 import { arrangementOf, comfortableSize, kindOf } from "./layoutOps";
+import { goesOnHere } from "./previewPages";
 
 export interface FitValues {
   shrink: boolean;
@@ -37,6 +38,7 @@ export function smallTextWarning(minSize: number, cat: LayoutCatalogue | null): 
 export function fitStatus(r: BlockReport | undefined, fit: FitValues): { text: string; tone: "ok" | "warn" | "bad" } | null {
   if (!r) return null;
   if (r.printedWholeOn !== null) return { text: `Too small: prints in full on page ${r.printedWholeOn}`, tone: "bad" };
+  if (goesOnHere(r)) return { text: `Goes on in the next block at ${r.fittedSize.toFixed(1)} pt`, tone: "ok" };
   if (r.overflow > 0) return { text: `${r.overflow} continue on page ${r.continuesOn ?? "?"} at ${r.fittedSize.toFixed(1)} pt`, tone: "warn" };
   return { text: r.fittedSize < fit.base - 1e-6 ? `Fits, shrunk to ${r.fittedSize.toFixed(1)} pt` : `Fits at ${r.fittedSize.toFixed(1)} pt`, tone: "ok" };
 }

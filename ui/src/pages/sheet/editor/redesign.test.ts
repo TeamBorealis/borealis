@@ -3,7 +3,7 @@ import type { ComposedPreview, UnplacedBlockInfo } from "../../../api/contract";
 import { CAT, blk, makeLayout, report, threePages } from "./__fixtures__/layout";
 import { addGroups, flatOptions, kindMark } from "./addBlockModel";
 import { arrangementEntries } from "./BlockBar";
-import { continuesOn } from "./BlockView";
+import { continuesOn } from "./previewPages";
 import { shortcutRows } from "./EditorDialogs";
 import { layoutMenuEntries, pageEntries, type LayoutMenuActions } from "./layoutMenu";
 import { editedName } from "./NameDialog";
@@ -48,8 +48,9 @@ describe("the status line agrees with what is shown", () => {
 
   test("counts sheet pages, and card pages apart from them", () => {
     expect(printsText(preview({ sheetPageCount: 3, cardPageCount: 0 }))).toBe("Prints 3 pages");
-    expect(printsText(preview({ sheetPageCount: 3, cardPageCount: 7 }))).toBe("Prints 3 sheet pages + 7 card pages");
-    expect(printsText(preview({ sheetPageCount: 1, cardPageCount: 1 }))).toBe("Prints 1 sheet page + 1 card page");
+    expect(printsText(preview({ sheetPageCount: 3, cardPageCount: 7 }))).toBe("Prints 3 pages + 7 card pages");
+    expect(printsText(preview({ sheetPageCount: 1, cardPageCount: 1 }))).toBe("Prints 1 page + 1 card page");
+    expect(printsText(preview({ sheetPageCount: 1, cardPageCount: 8 }))).toBe("Prints 1 page + 8 card pages");
   });
 
   test("names the pages blocks continue on, and what is not on the sheet", () => {
@@ -64,6 +65,14 @@ describe("the status line agrees with what is shown", () => {
       .toBe("Prints 3 pages · 2 blocks continue on page 2 · Not on the sheet: Equipment");
     expect(statusLine(null, ["Vitals", "Skills"])).toBe("Not on the sheet: Vitals, Skills");
     expect(pageList([2, 4, 6])).toBe("2, 4 and 6");
+  });
+
+  test("a block that goes on in a block of its own page is not news", () => {
+    // Compact: the species traits go on in the next column of page 1.
+    const same = [{ ...report("p1", "traits", 1), overflow: 2, continuesOn: 1 }];
+    expect(continuesText(preview({ blocks: same }))).toBeNull();
+    expect(statusLine(preview({ sheetPageCount: 1, cardPageCount: 8, blocks: same }), [])).toBe("Prints 1 page + 8 card pages");
+    expect(continuesOn(same[0])).toBeNull();
   });
 
   test("a block's ↪ chip names the page it continues on", () => {

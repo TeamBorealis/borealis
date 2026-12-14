@@ -14,6 +14,7 @@ import { GuideLink, useShell, useToast } from "../../components";
 import { DetailField } from "../manage/DetailField";
 import { mdiFileFind } from "@mdi/js";
 import { MgIcon } from "../manage/mgIcons";
+import { HeldPreview } from "./HeldPreview";
 import { framePreviewHtml } from "./previewFrame";
 import { regionPaper, deviceLanguages } from "../../lib/paper";
 import { usePhone } from "../../lib/phone";
@@ -127,8 +128,11 @@ function Body() {
     return (
       <>
         {subTabs}
-        <Suspense fallback={<p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}>
-          <LayoutEditor characterId={id} look={look} onClose={(message) => { setEditing(false); void look.refresh(); if (message) toast.push(message); }} />
+        <Suspense fallback={preview
+          ? <div className="v4-sheet"><div className="v4-sheet-left" /><div className="v4-sheet-pane held"><HeldPreview html={preview.html} /></div></div>
+          : <p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}>
+          <LayoutEditor characterId={id} look={look} held={preview?.html ?? null}
+            onClose={(message) => { setEditing(false); void look.refresh(); if (message) toast.push(message); }} />
         </Suspense>
       </>
     );

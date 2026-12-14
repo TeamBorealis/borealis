@@ -1,7 +1,7 @@
 /**
  * More options for the selected block (§11 redesign, variant A): beside its bar, so the block stays in view. The fit as the
- * only status, the kind's own options, text size, the frame as four small pictures, the title and what prints when empty.
- * Every change is one undo step.
+ * only status (and the engine's warnings, which never show on hover), the kind's own options, text size, the frame as four
+ * small pictures, the title and what prints when empty. Every change is one undo step.
  */
 import { useEffect, useId, useState } from "react";
 import type { BlockReport, FrameId, LayoutBlock, LayoutCatalogue, SheetLayout, WhenEmpty } from "../../../api/contract";
@@ -74,6 +74,7 @@ export function BlockMore({ layout, block: b, cat, report, onChange }: BlockMore
     <>
       <div className="le-mh"><b>{name}</b>{status && <span className={`le-fit ${status.tone}`} role="status">{status.text}</span>}</div>
       {!kind && <p className="le-help warn">This block needs a newer Borealis. Its space prints blank.</p>}
+      {report?.warnings.map((w) => <p key={w} className="le-help warn" role="note">{w}</p>)}
       {kindOptions(b.kind).map((o) => {
         const set = (v: string) => onChange({ options: { ...(b.options ?? {}), [o.key]: o.numeric ? Number(v) : v } });
         return (

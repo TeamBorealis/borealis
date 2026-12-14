@@ -47,3 +47,19 @@ export function reportsOf(preview: ComposedPreview | null, layout: SheetLayout |
   if (!preview || id === undefined) return new Map();
   return new Map(preview.blocks.filter((r) => r.pageId === id).map((r) => [r.blockId, r]));
 }
+
+/**
+ * The page a block continues on for its ↪ chip and the status line, or null: nothing continues, or it goes on in a block of
+ * its own page (the next column of a chain), which is not news. A block printed in full elsewhere names that page.
+ */
+export function continuesOn(report: BlockReport | undefined): number | null {
+  if (!report) return null;
+  if (report.printedWholeOn !== null) return report.printedWholeOn;
+  if (report.overflow <= 0 || report.continuesOn === report.page) return null;
+  return report.continuesOn;
+}
+
+/** True when the rest of a block goes on in another block of its own page. */
+export function goesOnHere(report: BlockReport | undefined): boolean {
+  return !!report && report.printedWholeOn === null && report.overflow > 0 && report.continuesOn === report.page;
+}
