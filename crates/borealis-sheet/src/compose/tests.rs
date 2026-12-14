@@ -281,9 +281,13 @@ pub(super) fn fixtures() -> Vec<(&'static str, SheetData)> {
 }
 
 /// Whether a difference is allowed: an empty write-in area the composer prints where today's
-/// renderer dropped it with an otherwise blank page.
+/// renderer dropped it with an otherwise blank page, and the attack table's column labels.
 fn allowed(diff: &str) -> bool {
     diff.starts_with("extra field name story.")
+        // The composed attack table heads its Range and Mastery columns apart (spec §6); the
+        // fixed pages' "Range, properties, mastery" and their floating "mastery" are gone.
+        || diff == "word \"mastery\" missing"
+        || diff == "word \"properties\" missing"
 }
 
 /// The built-in Borealis layouts print what today's fixed pages print: the same pages, the same

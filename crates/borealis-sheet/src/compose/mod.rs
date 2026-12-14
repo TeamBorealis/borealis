@@ -7,6 +7,7 @@
 //! Composition runs twice: the first pass finds where everything lands, the second draws the
 //! same layout with the page numbers of the "continued on page N" notes filled in.
 
+mod attack_table;
 mod classic;
 mod classic_more;
 mod cont;
@@ -44,6 +45,8 @@ mod tests_one_page;
 mod tests_props;
 #[cfg(test)]
 mod tests_seams;
+#[cfg(test)]
+mod tests_tables;
 #[cfg(test)]
 mod tests_text;
 

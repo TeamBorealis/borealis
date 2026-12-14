@@ -5,7 +5,7 @@ use super::items::Dx;
 use super::labels::fit_label;
 use super::plan::Title;
 use super::units::{set_heading, Atk, SlotStyle, Unit};
-use super::{classic_more, units_alt};
+use super::{attack_table, classic_more, units_alt};
 use crate::fonts::Style;
 use crate::layout::grid::{Align, Canvas, Txt, LABEL_SIZE};
 use crate::layout::lists;
@@ -56,9 +56,9 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         Unit::AtkRow(i, Atk::Classic) => classic_more::attack_row(c, d, rect, *i),
         Unit::AtkNotes => classic_more::attack_notes(c, rect),
         Unit::AtkHead(title, style) if narrow(*style, w) => narrow_head(c, rect, title.as_deref()),
-        Unit::AtkHead(title, _) => lists::attack_head(c, rect, d, title.as_deref()) - y,
+        Unit::AtkHead(title, _) => attack_table::head(c, rect, d, title.as_deref()) - y,
         Unit::AtkRow(i, style) if narrow(*style, w) => narrow_row(c, d, rect, *i),
-        Unit::AtkRow(i, _) => lists::attack_row(c, rect, d, *i) - y,
+        Unit::AtkRow(i, _) => attack_table::row(c, rect, d, *i) - y,
         Unit::UseHead(title) => lists::uses_head(c, rect, title.as_deref()) - y,
         Unit::UseRow(i) => lists::use_row(c, rect, d, *i) - y,
         Unit::SpellPooled(t) => match d.spellcasting.pooled {

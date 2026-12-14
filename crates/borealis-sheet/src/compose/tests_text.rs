@@ -16,7 +16,7 @@ use borealis_content::Ruleset;
 
 /// The fixtures, the two showcase characters, and the 2024 Sorcerer 20 whose Classic
 /// continuation page used to lose its "Feats" heading.
-fn characters() -> Vec<(String, SheetData)> {
+pub(super) fn characters() -> Vec<(String, SheetData)> {
     let mut out: Vec<(String, SheetData)> = fixtures()
         .into_iter()
         .map(|(n, d)| (n.to_string(), d))
@@ -37,10 +37,10 @@ fn edition(d: &SheetData) -> LayoutEdition {
     }
 }
 
-const LAYOUTS: [&str; 3] = ["builtin:borealis", "builtin:compact", "builtin:classic"];
+pub(super) const LAYOUTS: [&str; 3] = ["builtin:borealis", "builtin:compact", "builtin:classic"];
 
 /// `d` printed from built-in layout `id` on `paper`.
-fn composed(d: &SheetData, id: &str, paper: Paper) -> Composed {
+pub(super) fn composed(d: &SheetData, id: &str, paper: Paper) -> Composed {
     let l = builtin_for(id, edition(d)).expect("built-in layout");
     let o = SheetOptions { paper, ..options() };
     let o = ComposeOptions {
@@ -176,6 +176,69 @@ fn the_header_never_cuts_the_class_and_level() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The identity line's values: species to origin feat.
+const IDENTITY: [&str; 9] = [
+    crate::model_ids::RACE,
+    crate::model_ids::SUBRACE,
+    crate::model_ids::SPECIES,
+    crate::model_ids::LINEAGE,
+    crate::model_ids::CHAR_ALIGNMENT,
+    crate::model_ids::CHAR_CLASS,
+    crate::model_ids::CHAR_SUBCLASS,
+    crate::model_ids::CHAR_BACKGROUND,
+    crate::model_ids::ORIGIN_FEAT,
+];
+
+/// The identity values of page 1 (field id, value) and whether the word "background" printed.
+fn identity_line(c: &Composed) -> (Vec<(String, String)>, bool) {
+    let mut values = Vec::new();
+    let mut word = false;
+    for op in &c.pages[0].ops {
+        match op {
+            PageOp::Field(f) if IDENTITY.contains(&f.name.as_str()) => {
+                if let FieldKind::Text(t) = &f.kind {
+                    values.push((f.name.clone(), t.value.clone()));
+                }
+            }
+            PageOp::Text { text, .. } if text == " background" => word = true,
+            _ => {}
+        }
+    }
+    (values, word)
+}
+
+#[test]
+fn the_header_prints_the_whole_identity_line_when_it_can() {
+    let mut problems = Vec::new();
+    for (name, d) in characters() {
+        for paper in [Paper::Letter, Paper::A4] {
+            let (values, _) = identity_line(&composed(&d, "builtin:borealis", paper));
+            for (id, v) in values.iter().filter(|(_, v)| v.contains('\u{2026}')) {
+                problems.push(format!("{name} {paper:?}: {id} cut to {v:?}"));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+    // Seraphine's line is too long for A4 at full size: the label "background" goes first and
+    // her origin feat prints whole on both papers.
+    let d = demo::seraphine_2024();
+    for paper in [Paper::Letter, Paper::A4] {
+        let (values, word) = identity_line(&composed(&d, "builtin:borealis", paper));
+        let feat = values
+            .iter()
+            .find(|(id, _)| id == crate::model_ids::ORIGIN_FEAT);
+        assert_eq!(
+            feat.map(|(_, v)| v.as_str()),
+            Some("Magic Initiate"),
+            "{paper:?}"
+        );
+        assert!(
+            !word || paper == Paper::Letter,
+            "{paper:?}: the word \"background\" goes first"
+        );
+    }
 }
 
 /// Text and field values of each block of the designed pages that leave the block's box.

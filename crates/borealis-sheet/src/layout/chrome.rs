@@ -113,6 +113,8 @@ const BACKGROUND_WORD: &str = " background";
 
 /// Space kept between the identity line and the meta cells, in points.
 const IDENT_GAP: f32 = 12.0;
+/// Size of the identity line when it fits.
+const IDENT_SIZE: f32 = 9.0;
 /// Smallest size of the identity line before its longest values are cut with an ellipsis.
 const IDENT_MIN: f32 = 7.0;
 
@@ -195,8 +197,15 @@ fn fitted_values(items: &[Seq<'_>], size: f32, max: f32, by_rank: bool) -> Vec<S
 /// runs past `max` (into the meta cells).
 fn inline(c: &mut Canvas, x: f32, base: f32, max: f32, size: f32, items: &[Seq<'_>]) {
     let natural = seq_width(items, size);
+    // Composed pages shrink a hair inside the room: a size scaled to the exact width can
+    // measure a rounding over it and cut the last value.
+    let room = if c.uncut {
+        max - super::grid::FIT_SLACK
+    } else {
+        max
+    };
     let size = if natural > max {
-        (size * max / natural).max(IDENT_MIN)
+        (size * room / natural).max(IDENT_MIN)
     } else {
         size
     };
@@ -400,8 +409,9 @@ pub(crate) fn header(c: &mut Canvas, g: &Grid, d: &SheetData) {
     // The line stops short of the meta cells (level, XP, player, rules) on its right.
     let ident_max =
         (left_limit - IDENT_GAP - MARGIN_X - HEADER_INSET).min(g.content_w() - 2.0 * HEADER_INSET);
-    // Composed pages drop the word "background" (a label) before any value is cut.
-    if c.uncut && seq_width(&items, IDENT_MIN) > ident_max {
+    // Composed pages drop the word "background" (a label) first, before the line shrinks or
+    // any value is cut.
+    if c.uncut && seq_width(&items, IDENT_SIZE) > ident_max {
         items.retain(|i| !matches!(i, Seq::Fixed(BACKGROUND_WORD, _)));
     }
     inline(
@@ -409,7 +419,7 @@ pub(crate) fn header(c: &mut Canvas, g: &Grid, d: &SheetData) {
         MARGIN_X + HEADER_INSET,
         IDENT_BASE,
         ident_max,
-        9.0,
+        IDENT_SIZE,
         &items,
     );
 }

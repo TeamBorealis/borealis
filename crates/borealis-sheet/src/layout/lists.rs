@@ -71,7 +71,7 @@ pub(crate) const ATTACK_ROW: f32 = ATTACK_ROW_H;
 /// The attack table head: the heading (`title`, none when `None`), the column labels and the
 /// rule under them. Opens the `Table` group the rows go in (close it with `close_group`).
 /// Returns the y of the first row.
-pub(crate) fn attack_head(
+fn attack_head(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     d: &SheetData,
@@ -106,12 +106,7 @@ pub(crate) fn attack_head(
 }
 
 /// Attack row `i` (0-based; ids `atk.{i+1}.*`) at `y`, a `TR`. Returns the y below it.
-pub(crate) fn attack_row(
-    c: &mut Canvas,
-    (x, y, w): (f32, f32, f32),
-    d: &SheetData,
-    i: usize,
-) -> f32 {
+fn attack_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
     let Some(a) = d.combat.attacks.get(i) else {
         return y;
     };
@@ -779,12 +774,33 @@ pub(crate) fn notes_to(
     bottom: f32,
     title: Option<&str>,
 ) {
+    rule_notes(c, (x, y, w), title, |y, pitch| y + pitch * 0.5 < bottom);
+}
+
+/// Notes lines down to `bottom` and never past it (composed pages: a block draws only inside
+/// its rectangle).
+pub(crate) fn notes_within(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    bottom: f32,
+    title: Option<&str>,
+) {
+    rule_notes(c, (x, y, w), title, |y, pitch| y + pitch <= bottom + 0.01);
+}
+
+/// The heading and a ruled line every pitch while `more(y, pitch)` allows the next one.
+fn rule_notes(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    title: Option<&str>,
+    more: impl Fn(f32, f32) -> bool,
+) {
     let mut y = match title {
         Some(t) => c.heading(x, y, w, t, None),
         None => y,
     } + 4.0;
     let pitch = c.s(11.0);
-    while y + pitch * 0.5 < bottom {
+    while more(y, pitch) {
         y += pitch;
         c.hline(x, x + w, y, c.pal.rule, 0.5);
     }

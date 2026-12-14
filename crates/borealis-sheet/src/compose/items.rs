@@ -251,13 +251,14 @@ fn draw_filler(dx: &mut Dx, f: &Filler, (x, y, w): (f32, f32, f32), avail: f32) 
             flow::blank_rows(c, (x, y, w), y + avail);
             avail.max(0.0)
         }
-        Filler::Notes(title, inside) => {
-            let bottom = if *inside {
-                y + avail - c.s(NOTES_PITCH) * 0.5
-            } else {
-                y + avail
-            };
+        // The lines stop inside the block (a Classic frame keeps half a line clear at its foot).
+        Filler::Notes(title, true) => {
+            let bottom = y + avail - c.s(NOTES_PITCH) * 0.5;
             crate::layout::notes_to(c, (x, y, w), bottom, title.as_deref());
+            avail.max(0.0)
+        }
+        Filler::Notes(title, false) => {
+            crate::layout::notes_within(c, (x, y, w), y + avail, title.as_deref());
             avail.max(0.0)
         }
     }

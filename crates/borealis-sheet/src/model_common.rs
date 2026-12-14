@@ -327,7 +327,7 @@ fn attacks(
             kind: AttackKind::Weapon,
             bonus: typed(&edit_of(&a.uid).attack, &signed_text(a.attack)),
             damage: typed(&edit_of(&a.uid).damage, &a.damage),
-            range: typed(&edit_of(&a.uid).range, &a.range),
+            range: range_text(&typed(&edit_of(&a.uid).range, &weapon_range(a))),
             mastery: mastered_names(a),
             notes: a
                 .offhand_damage
@@ -349,7 +349,7 @@ fn attacks(
                     kind: AttackKind::Manual,
                     bonus,
                     damage,
-                    range: a.range.clone(),
+                    range: range_text(&a.range),
                     mastery: None,
                     notes: String::new(),
                 }
@@ -382,17 +382,54 @@ fn attacks(
                 kind: AttackKind::Cantrip,
                 bonus: cantrip_hit_dc(c, sp),
                 damage: sp.damage.clone().unwrap_or_default(),
-                range: sp
-                    .facts
-                    .as_ref()
-                    .and_then(|f| f.range.clone())
-                    .unwrap_or_default(),
+                range: range_text(
+                    &sp.facts
+                        .as_ref()
+                        .and_then(|f| f.range.clone())
+                        .unwrap_or_default(),
+                ),
                 mastery: None,
                 notes: format!("{} cantrip", c.class),
             });
         }
     }
     rows
+}
+
+/// A weapon's range as the engine gives it, without the Unarmed Strike's 5 ft. reach: no
+/// melee weapon shows its reach (the engine gives the others none), only ranged and thrown
+/// weapons a range.
+fn weapon_range(a: &borealis_engine::snapshot::AttackSnapshot) -> String {
+    if a.uid == borealis_engine::gear::UNARMED_UID && range_text(&a.range) == "5 ft." {
+        String::new()
+    } else {
+        a.range.clone()
+    }
+}
+
+/// A range in one unit: "120 feet", "120 ft" and "120" print as "120 ft.", "20/60" as
+/// "20/60 ft."; any other text ("Self", "Touch", "Self (15-foot cone)") as written.
+pub(crate) fn range_text(raw: &str) -> String {
+    let t = raw.trim();
+    let number = |s: &str| {
+        let mut parts = s.split('/');
+        let ok = |p: Option<&str>| {
+            p.is_some_and(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+        };
+        let first = ok(parts.next());
+        let rest: Vec<&str> = parts.collect();
+        first && rest.len() <= 1 && rest.iter().all(|p| ok(Some(p)))
+    };
+    let lower = t.to_ascii_lowercase();
+    let head = ["ft.", "feet", "foot", "ft"]
+        .iter()
+        .find_map(|u| lower.strip_suffix(u).map(|h| t[..h.len()].trim_end()))
+        .unwrap_or(t);
+    if number(head) {
+        format!("{head} ft.")
+    } else {
+        t.to_string()
+    }
 }
 
 /// The engine lists damaging cantrips among `snap.attacks` with uid `spell:<casting name>:<id>`.
@@ -434,7 +471,7 @@ fn engine_cantrip_row(
         kind: AttackKind::Cantrip,
         bonus,
         damage: a.damage.clone(),
-        range: a.range.clone(),
+        range: range_text(&a.range),
         mastery: None,
         notes: caster
             .map(|c| format!("{} cantrip", c.class))

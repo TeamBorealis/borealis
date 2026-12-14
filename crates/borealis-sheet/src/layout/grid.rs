@@ -262,7 +262,7 @@ pub(crate) fn fit_size(style: Style, text: &str, size: f32, min: f32, max: f32) 
 pub(crate) const LEGIBLE_MIN: f32 = 6.0;
 
 /// How far inside its room a shrunk value is set on composed pages (rounding).
-const FIT_SLACK: f32 = 0.05;
+pub(crate) const FIT_SLACK: f32 = 0.05;
 
 /// `text` wrapped to `width` and cut to `max_lines`, the last kept line ending in an ellipsis
 /// when lines were cut. Lines are joined with `\n` (each already fits, so it re-wraps the same).

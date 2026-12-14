@@ -64,7 +64,7 @@ pub(crate) use grid::Grid;
 pub(crate) use legacy_plan::{
     dropped_note as legacy_dropped_note, level_title as legacy_level_title, plan as legacy_plan,
 };
-pub(crate) use lists::{notes_to, ATTACK_CAPACITY, ATTACK_ROW, USE_CAPACITY};
+pub(crate) use lists::{notes_to, notes_within, ATTACK_CAPACITY, ATTACK_ROW, USE_CAPACITY};
 pub(crate) use p1_band::{Band, BandRefs};
 pub(crate) use page_cards::build as build_cards;
 pub(crate) use page_companion::build as build_companion;
