@@ -25,7 +25,7 @@ function threePages(): { layout: SheetLayout; preview: ComposedPreview } {
   const preview: ComposedPreview = {
     pages: [pg({ type: "designed", index: 0 }, 1), pg({ type: "continuation", index: 0 }, 2), pg({ type: "designed", index: 1 }, 3)],
     blocks: [report("p1", "p1-vitals", 1), report("p1", "p1-attacks", 1), report("p3", "p3-notes", 3)],
-    notOnSheet: [], pageCount: 3, design: { id: "general", name: "Borealis", reason: "", fellBack: false },
+    notOnSheet: [], pageCount: 3, sheetPageCount: 3, cardPageCount: 0, design: { id: "general", name: "Borealis", reason: "", fellBack: false },
     inkUse: { tier: "low", percent: 2, pdfKb: 60 },
   };
   return { layout, preview };

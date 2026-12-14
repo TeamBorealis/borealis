@@ -67,7 +67,7 @@ export function mockComposePreview(layout: SheetLayout, paper: SheetPaper, info:
     };
   }));
   return {
-    pages, blocks, notOnSheet, pageCount: pages.length, inkUse: info.inkUse,
+    pages, blocks, notOnSheet, pageCount: pages.length, sheetPageCount: pages.length, cardPageCount: 0, inkUse: info.inkUse,
     design: { id: info.design.id, name: info.design.label, reason: info.reason, fellBack: info.fellBack },
   };
 }

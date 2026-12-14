@@ -300,7 +300,12 @@ export interface ComposedPreview {
   blocks: BlockReport[];
   /** Names of core kinds with content for this character that no block shows (§11.3). */
   notOnSheet: string[];
+  /** Every page the sheet prints (`pages.length`): `sheetPageCount + cardPageCount`. */
   pageCount: number;
+  /** The sheet's own pages: designed pages that printed and their continuation pages. */
+  sheetPageCount: number;
+  /** Pages of generated cards after the sheet (the card settings). */
+  cardPageCount: number;
   design: DesignReport;
   /** The art's print cost (no art in a Classic-style layout). */
   inkUse: InkUse;

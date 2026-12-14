@@ -6,7 +6,7 @@ use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use borealis_sheet::design::DesignSummary;
 use borealis_sheet::sheet_layout::Layout;
-use borealis_sheet::{ComposedPreview, Direction, SwapOutcome};
+use borealis_sheet::{Direction, SwapOutcome};
 use tauri::State;
 
 use crate::dto::{CharacterSnapshot, ExportResult};
@@ -221,7 +221,7 @@ pub fn compose_preview(
     look: SheetLookDto,
     paper: SheetPaperSetting,
     ink: bool,
-) -> ApiResult<ComposedPreview> {
+) -> ApiResult<crate::sheet_compose::ComposedPreviewDto> {
     state.compose_preview(&character_id, &layout, &look, PreviewView { paper, ink })
 }
 

@@ -6070,6 +6070,12 @@
       }
      }
     },
+    "cardPageCount": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
     "design": {
      "opt": false,
      "t": {
@@ -6107,6 +6113,12 @@
        "k": "ref",
        "name": "PreviewPage"
       }
+     }
+    },
+    "sheetPageCount": {
+     "opt": false,
+     "t": {
+      "k": "prim"
      }
     }
    }

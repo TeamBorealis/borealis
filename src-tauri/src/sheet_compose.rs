@@ -4,10 +4,10 @@
 
 use borealis_sheet::sheet_layout::Layout;
 use borealis_sheet::{
-    adapt_swap, compose_preview, nearest_neighbour, ComposedPreview, Direction, Paper, SheetInput,
-    SheetLook, SheetOptions, SheetTheme, SwapOutcome,
+    adapt_swap, compose_preview, nearest_neighbour, ComposedPreview, Direction, PageKind, Paper,
+    SheetInput, SheetLook, SheetOptions, SheetTheme, SwapOutcome,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::error::{ApiError, ApiResult};
 use crate::settings::SheetPaperSetting;
@@ -30,6 +30,42 @@ impl SheetLookDto {
     #[must_use]
     pub fn look(&self) -> SheetLook {
         look_of(Some(&self.design), Some(self.art_amount), self.art_amount)
+    }
+}
+
+/// The engine's preview with the printed pages counted by what they are (#87, §7, §11.1), so any
+/// view (the editor's page strip and status bar, the Sheet page) shows the same numbers:
+/// `pageCount` = `pages.length` = `sheetPageCount` + `cardPageCount`, every page the PDF prints.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ComposedPreviewDto {
+    #[serde(flatten)]
+    pub preview: ComposedPreview,
+    /// The sheet's own pages: designed pages that printed plus their continuation pages.
+    pub sheet_page_count: usize,
+    /// Pages of spell, item, attack and feature cards after the sheet (the card settings).
+    pub card_page_count: usize,
+}
+
+impl From<ComposedPreview> for ComposedPreviewDto {
+    fn from(preview: ComposedPreview) -> Self {
+        let cards = preview
+            .pages
+            .iter()
+            .filter(|p| matches!(p.kind, PageKind::Cards))
+            .count();
+        Self {
+            sheet_page_count: preview.page_count.saturating_sub(cards),
+            card_page_count: cards,
+            preview,
+        }
+    }
+}
+
+impl std::ops::Deref for ComposedPreviewDto {
+    type Target = ComposedPreview;
+    fn deref(&self) -> &ComposedPreview {
+        &self.preview
     }
 }
 
@@ -88,11 +124,13 @@ impl AppState {
         layout: &Layout,
         look: &SheetLookDto,
         view: PreviewView,
-    ) -> ApiResult<ComposedPreview> {
+    ) -> ApiResult<ComposedPreviewDto> {
         let options = view_options(self, view)?;
         let look = look.look();
         self.with_sheet(character_id, |c, snap, content| {
-            compose_preview(c, snap, &options, content, layout, &look).map_err(|e| sheet_error(&e))
+            compose_preview(c, snap, &options, content, layout, &look)
+                .map(ComposedPreviewDto::from)
+                .map_err(|e| sheet_error(&e))
         })
     }
 

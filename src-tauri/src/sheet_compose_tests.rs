@@ -175,3 +175,54 @@ fn alt_arrow_finds_the_engines_neighbour() {
     assert_eq!(neighbour_of(&layout, 0, "p1-skills", Direction::Down), None);
     assert_eq!(neighbour_of(&layout, 7, "p1-skills", Direction::Up), None);
 }
+
+/// #87 bug 6 (2026-12-14): the editor's strip showed the sheet's pages while its status bar
+/// counted the card pages too. The preview now says which is which, and its total is what the
+/// Sheet page's preview (and so the PDF) prints.
+#[test]
+fn the_preview_counts_sheet_pages_and_card_pages_as_the_sheet_prints_them() {
+    let (_dir, app, id) = app();
+    let mut settings = app.settings().expect("settings");
+    settings.sheet.cards = crate::settings::CardSettings {
+        spell: true,
+        item: true,
+        attack: true,
+        feature: true,
+    };
+    app.set_settings(settings).expect("cards on");
+    app.add_item(&id, "ID_WOTC_PHB_WEAPON_LONGSWORD", 1, false, None)
+        .expect("a sword for an item and an attack card");
+    let layout = borealis_2014();
+    let p = app
+        .compose_preview(&id, &layout, &look(), LETTER)
+        .expect("preview");
+    let kinds = |pred: fn(&PageKind) -> bool| p.pages.iter().filter(|pg| pred(&pg.kind)).count();
+    let cards = kinds(|k| matches!(k, PageKind::Cards));
+    let sheet = kinds(|k| matches!(k, PageKind::Designed(_) | PageKind::Continuation(_)));
+    assert!(cards > 0, "a sword gets cards");
+    assert_eq!((p.card_page_count, p.sheet_page_count), (cards, sheet));
+    assert_eq!(p.page_count, p.pages.len());
+    assert_eq!(p.page_count, sheet + cards);
+    // Numbered 1..N in print order, the cards last.
+    let numbers: Vec<usize> = p.pages.iter().map(|pg| pg.number).collect();
+    assert_eq!(numbers, (1..=p.page_count).collect::<Vec<_>>());
+    assert!(p.pages[sheet..]
+        .iter()
+        .all(|pg| matches!(pg.kind, PageKind::Cards)));
+
+    let wire = serde_json::to_value(&p).expect("json");
+    assert_eq!(wire["sheetPageCount"], sheet);
+    assert_eq!(wire["cardPageCount"], cards);
+    assert_eq!(wire["pageCount"], p.page_count);
+    assert!(wire.get("preview").is_none(), "flattened");
+
+    // The Sheet page's preview of the same layout prints the same number of pages.
+    app.set_default_layout("builtin:borealis").expect("default");
+    let options = crate::dto_ext::SheetOptionsDto {
+        default_paper: Some(SheetPaperSetting::Letter),
+        art_amount: Some(45),
+        ..crate::dto_ext::SheetOptionsDto::default()
+    };
+    let sheet_tab = app.render_sheet_as(&id, &options, true).expect("sheet tab");
+    assert_eq!(sheet_tab.page_count, p.page_count);
+}
