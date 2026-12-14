@@ -31,6 +31,10 @@ mod model_2024;
 mod model_common;
 #[cfg(test)]
 mod model_fixtures;
+#[cfg(test)]
+mod model_fixtures_demo;
+#[cfg(test)]
+mod model_fixtures_sweep;
 pub mod model_ids;
 #[cfg(test)]
 mod model_tests;

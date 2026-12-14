@@ -113,7 +113,7 @@ fn species_hint(d: &SheetData) -> Option<String> {
 
 /// Feature `i` as pieces: its block, then the tables of its full text that fit width `w` (their
 /// rows leave the text). `group` is the heading a continuation repeats.
-fn feature_pieces(
+pub(crate) fn feature_pieces(
     d: &SheetData,
     i: usize,
     summary: bool,
@@ -145,7 +145,7 @@ fn feature_pieces(
 
 /// One entry of the feature queue's outline: a piece that never changes, or feature `i` under
 /// the group heading a continuation repeats.
-enum Entry {
+pub(crate) enum Entry {
     Fixed(Piece),
     Feature(usize, String),
 }
@@ -153,7 +153,7 @@ enum Entry {
 /// The feature queue's outline in reading order: class groups, species, feats, background and
 /// other, then the "other features" write-in area. Which features are summarised only changes
 /// the pieces of each `Entry::Feature`.
-fn feature_outline(d: &SheetData) -> Vec<Entry> {
+pub(crate) fn feature_outline(d: &SheetData) -> Vec<Entry> {
     let mut q = Vec::new();
     let of = |g: &[FeatureGroup]| -> Vec<usize> {
         (0..d.features.len())

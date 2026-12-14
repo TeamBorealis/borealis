@@ -100,7 +100,7 @@ pub(crate) fn continuation_pages(run: &mut Run, p: usize, sections: Vec<Section>
                     let mut with_head: VecDeque<Item> = VecDeque::new();
                     items::restart(&mut q);
                     with_head.push_back(Item::P(Piece::Heading {
-                        title: heading,
+                        title: heading.clone(),
                         hint: None,
                     }));
                     with_head.extend(std::mem::take(&mut q));
@@ -114,8 +114,12 @@ pub(crate) fn continuation_pages(run: &mut Run, p: usize, sections: Vec<Section>
                     let poured = run.with_dx(&mut page.c, (k, ordinal), |dx| {
                         pour(dx, &mut with_head, (x, y, w), room, at_top)
                     });
-                    // A heading left alone at the front (nothing placed) is dropped and redrawn.
-                    if matches!(with_head.front(), Some(Item::P(Piece::Heading { .. }))) {
+                    // The section heading left alone at the front (nothing placed) is dropped
+                    // and redrawn in the next column. Only that one: a group heading the column
+                    // stopped in front of ("Feats") stays, so it prints in the next column (its
+                    // features would otherwise go on under "Feats (continued)" with no "Feats").
+                    if matches!(with_head.front(), Some(Item::P(Piece::Heading { title, .. })) if *title == heading)
+                    {
                         with_head.pop_front();
                     }
                     q = with_head;

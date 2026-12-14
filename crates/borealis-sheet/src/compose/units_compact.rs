@@ -231,14 +231,16 @@ fn slot_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), slots: [i32; 9], names: 
     h.max(LEVEL_LINE * k + TICK_ROW)
 }
 
-/// Every caster's strip with its slots (pooled slots after the casters), then pact magic.
+/// Every caster's strip with its slots (pooled slots after the casters; a caster without slots
+/// of its own has no slot row), then pact magic.
 /// Returns the height.
 pub(crate) fn slots(c: &mut Canvas, d: &SheetData, (x, y, w): (f32, f32, f32), sfx: &str) -> f32 {
     let mut top = c.heading(x, y, w, "Spellcasting", Some("tick slots when expended"));
     for (i, k) in d.spellcasting.casters.iter().enumerate() {
         let n = i + 1;
         top += strip(c, (x, top, w), &caster_cells(n, k, sfx)) + PART_GAP;
-        if k.has_slot_tracker() {
+        // A caster with no slots of its own (a species or feat's spells) has nothing to tick.
+        if k.has_slot_tracker() && k.slots.iter().any(|&s| s > 0) {
             let total = |level| format!("{}{sfx}", id::spell_slot_total(n, level));
             let used = |level, t| format!("{}{sfx}", id::spell_slot_used(n, level, t));
             let names = SlotNames {

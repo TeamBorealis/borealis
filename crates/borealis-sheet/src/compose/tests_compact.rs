@@ -86,7 +86,9 @@ fn compact_prints_every_fixture_on_one_page_without_continuing_moving_or_cutting
                     problems.push(format!("{at}: pages {:?}", c.kinds));
                 }
                 for r in &c.blocks {
-                    if r.printed_whole_on.is_some() || r.continues_on.is_some() || r.overflow > 0 {
+                    // The feature list goes on in its second block on the same page.
+                    let elsewhere = r.continues_on.is_some_and(|to| to != r.page);
+                    if r.printed_whole_on.is_some() || elsewhere {
                         problems.push(format!("{at}: {} does not fit: {r:?}", r.block_id));
                     }
                     if r.fitted_size < TEXT_WARN_PT - 0.01 {

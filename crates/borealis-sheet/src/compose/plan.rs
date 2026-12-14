@@ -38,6 +38,8 @@ pub(crate) struct BlockSpec {
     /// Effective arrangement id (empty for an unknown kind).
     pub arrangement: String,
     pub rect: RectPt,
+    /// Grid cells `(x, y, w, h)` of `rect` (flexible edges move `y` and `h`).
+    pub cells: (u32, u32, u32, u32),
     pub base: f32,
     pub min: f32,
     pub shrink: bool,
@@ -169,6 +171,7 @@ fn spec_for(env: &Env, page: usize, b: &Block, geo: &GridGeometry) -> BlockSpec 
         kind,
         arrangement: arrangement_for(env, b),
         rect: geo.cell_rect(cells(b.x), cells(b.y), cells(b.w), cells(b.h)),
+        cells: (cells(b.x), cells(b.y), cells(b.w), cells(b.h)),
         base,
         min,
         shrink,
@@ -213,12 +216,19 @@ fn stand_in(env: &Env, spec: BlockSpec) -> BlockSpec {
         Some(Value::String(t)) => Title::Text(t.clone()),
         _ => Title::Default,
     };
+    // The stand-in takes its own default options; the block's flexible edges stay.
+    let options: Map<String, Value> = spec
+        .options
+        .iter()
+        .filter(|(k, _)| k.as_str() == super::flex::FLEX)
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     BlockSpec {
         kind_id: kind.id.to_string(),
         kind: Some(kind),
         arrangement: arrangement.id.to_string(),
         title,
-        options: Map::new(),
+        options,
         ..spec
     }
 }

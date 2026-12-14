@@ -590,8 +590,66 @@ fn wide_note(
     extra
 }
 
-/// A use in a narrow table: the name on its own line, then the boxes and the recharge note.
+/// A use in a narrow table on a composed page, in one line when the name, the boxes and the
+/// recharge note all fit side by side (text at the block's scale); `None` when they do not.
+fn use_line_narrow(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    u: &LimitedUse,
+    n: usize,
+) -> Option<f32> {
+    let bt = Txt::new(c.s(8.0), Style::SansBold, c.pal.ink);
+    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).align(Align::End);
+    let note = u.note();
+    let drawn = u.max.min(MAX_USE_BOXES);
+    let (step, size) = (c.s(9.2).max(USE_BOX_MIN + 1.5), c.s(7.0).max(USE_BOX_MIN));
+    let name_w = text_width(bt.style, &u.name, bt.size) + 2.0;
+    let note_w = text_width(rt.style, &note, rt.size);
+    let boxes_w = drawn.max(0) as f32 * step;
+    if name_w + USE_GAP + boxes_w + USE_GAP + note_w > w - 2.0 {
+        return None;
+    }
+    let h = c.s(12.0).max(size + 3.0);
+    c.open_group("LI");
+    let base = y + h / 2.0 + bt.size * 0.35;
+    c.text_field(
+        &id::use_name(n),
+        "Limited use name",
+        (x + 1.0, y + 0.5, name_w, h - 1.0),
+        base,
+        &u.name,
+        &bt,
+    );
+    let left = x + 1.0 + name_w + USE_GAP;
+    for m in 1..=drawn {
+        c.check(
+            &id::use_box(n, m),
+            "Use",
+            (left + (m - 1) as f32 * step, y + (h - size) / 2.0, size),
+            Shape::Circle,
+            Mark::Fill,
+            false,
+            true,
+        );
+    }
+    c.put(x + w, base, &rt, &note);
+    c.hline(x, x + w, y + h, c.pal.rule, 0.5);
+    c.close_group();
+    Some(y + h)
+}
+
+/// Smallest use box on a composed page, and the gap between the parts of a one-line use.
+const USE_BOX_MIN: f32 = 5.5;
+const USE_GAP: f32 = 4.0;
+
+/// A use in a narrow table: the name on its own line, then the boxes and the recharge note
+/// (composed pages put it in one line when it fits, [`use_line_narrow`]).
 fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n: usize) -> f32 {
+    if c.uncut {
+        if let Some(end) = use_line_narrow(c, (x, y, w), u, n) {
+            return end;
+        }
+    }
     c.open_group("LI");
     let size = fit_size(Style::SansBold, &u.name, c.s(8.0), LEGIBLE_MIN, w - 2.0);
     let bt = Txt::new(size, Style::SansBold, c.pal.ink);

@@ -48,7 +48,8 @@
           "h": 10,
           "arrangement": "two-columns",
           "options": {
-            "sort": "name"
+            "sort": "name",
+            "flex": true
           }
         },
         {
@@ -58,7 +59,10 @@
           "y": 8,
           "w": 6,
           "h": 8,
-          "arrangement": "row"
+          "arrangement": "row",
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-stats",
@@ -67,7 +71,10 @@
           "y": 16,
           "w": 6,
           "h": 3,
-          "arrangement": "row"
+          "arrangement": "row",
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-attacks",
@@ -76,7 +83,10 @@
           "y": 18,
           "w": 6,
           "h": 7,
-          "arrangement": "full"
+          "arrangement": "full",
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-slots",
@@ -91,7 +101,8 @@
             "emptyAs": {
               "kind": "conditions",
               "arrangement": "grid"
-            }
+            },
+            "flex": true
           }
         },
         {
@@ -104,7 +115,8 @@
           "arrangement": "summary",
           "options": {
             "columns": 2,
-            "summaries": "to-fit"
+            "summaries": "to-fit",
+            "flex": true
           },
           "fit": {
             "shrink": true
@@ -116,14 +128,32 @@
           "x": 8,
           "y": 25,
           "w": 4,
-          "h": 25,
+          "h": 23,
           "arrangement": "by-level",
           "options": {
             "columns": 1,
             "emptyAs": {
               "kind": "notes",
               "title": "Notes"
-            }
+            },
+            "flex": true
+          }
+        },
+        {
+          "id": "p1-features-more",
+          "kind": "features",
+          "x": 8,
+          "y": 48,
+          "w": 4,
+          "h": 2,
+          "arrangement": "summary",
+          "options": {
+            "columns": 1,
+            "summaries": "to-fit",
+            "flex": true
+          },
+          "fit": {
+            "shrink": true
           }
         },
         {
@@ -137,7 +167,9 @@
             "emptyAs": {
               "kind": "notes",
               "title": "Notes"
-            }
+            },
+            "flex": true,
+            "writeIn": true
           }
         },
         {
@@ -147,7 +179,10 @@
           "y": 46,
           "w": 4,
           "h": 9,
-          "arrangement": "table"
+          "arrangement": "table",
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-proficiencies",
@@ -155,7 +190,10 @@
           "x": 8,
           "y": 50,
           "w": 4,
-          "h": 8
+          "h": 8,
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-senses",
@@ -163,7 +201,10 @@
           "x": 0,
           "y": 54,
           "w": 4,
-          "h": 4
+          "h": 4,
+          "options": {
+            "flex": true
+          }
         },
         {
           "id": "p1-coins",
@@ -172,7 +213,10 @@
           "y": 55,
           "w": 4,
           "h": 3,
-          "arrangement": "strip"
+          "arrangement": "strip",
+          "options": {
+            "flex": true
+          }
         }
       ]
     }

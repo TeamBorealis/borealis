@@ -37,6 +37,10 @@ fn region_lines(d: &SheetData, key: &str) -> usize {
         _ => 1,
     }
 }
+/// Block option of a list: ruled write-in lines fill the room under its rows (the limited uses
+/// of the Compact layout, whose block grows with its neighbours).
+pub(crate) const WRITE_IN: &str = "writeIn";
+
 /// Size of the names-only feature list.
 const NAMES_SIZE: f32 = 7.2;
 
@@ -420,6 +424,9 @@ fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDequ
         "uses" => {
             let mut q = units(vec![Unit::UseHead(title)]);
             q.extend((0..d.limited_uses.len()).map(|i| Item::U(Unit::UseRow(i))));
+            if spec.opt_bool(WRITE_IN) == Some(true) {
+                q.push_back(Item::F(Filler::Notes(None, false)));
+            }
             q
         }
         "features" => feature_items(env, spec, k, w, room),
@@ -555,7 +562,7 @@ pub(crate) fn summary_queue(
 
 /// The features with the block's own title in place of their first heading (a deity row may
 /// come first); with no heading to replace, the title goes on top.
-fn retitled(mut q: VecDeque<Item>, title: &Title) -> VecDeque<Item> {
+pub(crate) fn retitled(mut q: VecDeque<Item>, title: &Title) -> VecDeque<Item> {
     let Title::Text(t) = title else {
         return q;
     };
@@ -574,7 +581,15 @@ fn retitled(mut q: VecDeque<Item>, title: &Title) -> VecDeque<Item> {
 fn name_lines(d: &SheetData, k: f32, w: f32, title: Option<String>) -> VecDeque<Item> {
     let names: Vec<String> = d.features.iter().map(FeatureData::shown_name).collect();
     let mut q = VecDeque::from([Item::U(Unit::NamesHead(title))]);
+    q.extend(name_line_units(names, k, w).into_iter().map(Item::U));
+    let _ = wrap_lines;
+    q
+}
+
+/// `names` joined with " · " in lines `w` wide at scale `k`, one unit per line.
+pub(crate) fn name_line_units(names: Vec<String>, k: f32, w: f32) -> Vec<Unit> {
     let size = NAMES_SIZE * k;
+    let mut out = Vec::new();
     let mut line = String::new();
     let mut count = 0;
     for name in names {
@@ -584,7 +599,7 @@ fn name_lines(d: &SheetData, k: f32, w: f32, title: Option<String>) -> VecDeque<
             format!("{line} \u{b7} {name}")
         };
         if !line.is_empty() && crate::fonts::text_width(Style::Sans, &trial, size) > w {
-            q.push_back(Item::U(Unit::NameLine(std::mem::take(&mut line), count)));
+            out.push(Unit::NameLine(std::mem::take(&mut line), count));
             count = 0;
             line = name;
         } else {
@@ -593,10 +608,9 @@ fn name_lines(d: &SheetData, k: f32, w: f32, title: Option<String>) -> VecDeque<
         count += 1;
     }
     if count > 0 {
-        q.push_back(Item::U(Unit::NameLine(line, count)));
+        out.push(Unit::NameLine(line, count));
     }
-    let _ = wrap_lines;
-    q
+    out
 }
 
 fn spell_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item> {

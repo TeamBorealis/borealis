@@ -12,9 +12,11 @@ mod classic_more;
 mod cont;
 pub(crate) mod content;
 mod fit;
+mod flex;
 mod geom;
 mod items;
 pub(crate) mod labels;
+mod ladder;
 pub(crate) mod look;
 mod page;
 pub(crate) mod plan;
@@ -36,6 +38,8 @@ mod tests_compact;
 mod tests_m5;
 #[cfg(test)]
 mod tests_m8;
+#[cfg(test)]
+mod tests_one_page;
 #[cfg(test)]
 mod tests_props;
 #[cfg(test)]
@@ -172,12 +176,13 @@ fn prepare<'a>(
         geo: GridGeometry::for_paper(o.lopts.paper),
         slots_placed: false,
     };
-    let plan = plan::plan(&env);
+    let mut plan = plan::plan(&env);
     env.slots_placed = plan
         .pages
         .iter()
         .flat_map(|p| &p.blocks)
         .any(|b| b.kind_id == "slots");
+    flex::apply(&env, &mut plan);
     (env, plan)
 }
 

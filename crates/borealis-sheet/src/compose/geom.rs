@@ -143,3 +143,34 @@ pub(crate) fn bounds(ops: &[PageOp]) -> Result<Option<Bounds>, ()> {
     }
     Ok(out)
 }
+
+/// Where a field's value prints: the text of a one-line text field (its alignment, padding and
+/// baseline), the box of a multi-line one; `None` for an empty value or a check box.
+pub(crate) fn field_text_bounds(f: &crate::pdf_form::FormField) -> Option<Bounds> {
+    use crate::pdf_form::{FieldKind, TextAlign};
+    let FieldKind::Text(t) = &f.kind else {
+        return None;
+    };
+    if t.value.trim().is_empty() {
+        return None;
+    }
+    if t.multiline {
+        return Some(Bounds::rect(f.x, f.y, f.w, f.h));
+    }
+    let w = text_width(t.style, &t.value, t.size);
+    let x = match t.align {
+        TextAlign::Start => f.x + t.pad,
+        TextAlign::Center => f.x + (f.w - w) / 2.0,
+        TextAlign::End => f.x + f.w - t.pad - w,
+    };
+    let base = f.y + t.baseline.unwrap_or((f.h + CAP_HEIGHT * t.size) / 2.0);
+    Some(Bounds::rect(
+        x,
+        base - crate::pdf::BASELINE * t.size,
+        w,
+        t.size,
+    ))
+}
+
+/// Cap height of the sheet fonts, as a share of the size (a one-line field centres it).
+const CAP_HEIGHT: f32 = 0.7;

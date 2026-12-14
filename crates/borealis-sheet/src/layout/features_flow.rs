@@ -379,6 +379,9 @@ fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb, uncut: boo
     }
 }
 
+/// Least room left at a feature row's end after its level tag.
+const TAG_EDGE: f32 = 1.0;
+
 fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
     let (ord, base_name, base_text) = (cx.ordinal, id::feat(f.n, "name"), id::feat(f.n, "text"));
@@ -407,7 +410,12 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
             );
         }
         let mut cur = x + nw + 4.0;
-        if !f.tag.is_empty() {
+        // Composed pages drop the level tag (optional, spec §7 rule 11) when it would run past
+        // the column with the use pips after it.
+        let tag_room = x + w - cur - f.pips as f32 * 6.4;
+        let tag_fits =
+            !cx.c.uncut || tracked_width(Style::SansBold, &f.tag, 5.2 * k) <= tag_room - TAG_EDGE;
+        if !f.tag.is_empty() && tag_fits {
             let tw = cx.c.label_in(
                 cur,
                 y + 7.8 * k,

@@ -6,6 +6,7 @@ use super::content;
 use super::fit;
 use super::geom::{bounds, Bounds};
 use super::items::{self, Item, Scratch};
+use super::ladder;
 use super::plan::{preview_target, BlockSpec, Plan, BODY_PT};
 use super::pour::{self, pour_columns};
 use super::units::{self, Unit};
@@ -39,6 +40,8 @@ pub(crate) struct ChainRun {
     pub name: String,
     /// `(page, block)` of the chain's last member.
     pub last_member: (usize, usize),
+    /// Every member, in reading order.
+    pub members: Vec<(usize, usize)>,
 }
 
 /// The output of one pass.
@@ -212,7 +215,7 @@ pub(crate) fn run(env: &Env, plan: &Plan, nums: &Numbers) -> Pass {
 
 /// The rect a block's content goes in (inside its frame; a Classic frame keeps room for its
 /// caption under the content).
-fn content_rect(spec: &BlockSpec) -> RectPt {
+pub(crate) fn content_rect(spec: &BlockSpec) -> RectPt {
     let r = spec.rect;
     if framed(spec).is_some() {
         let caption = if classic_caption_room(spec) {
@@ -259,17 +262,64 @@ fn member_rects(plan: &Plan, members: &[(usize, usize)]) -> Vec<(RectPt, usize)>
 }
 
 /// Whether `q` fits entirely in `rects` at scale `k` (a dry run).
-fn chain_fits(env: &Env, q: &VecDeque<Item>, rects: &[(RectPt, usize)], k: f32) -> bool {
+pub(crate) fn chain_fits(env: &Env, q: &VecDeque<Item>, rects: &[(RectPt, usize)], k: f32) -> bool {
+    chain_fits_noted(env, q, rects, &[], k)
+}
+
+/// [`chain_fits`] for the members of a chain: a member that cannot hold the rest and continues
+/// on another page (`noted[n]`) keeps room at its bottom for its "continued on page N" note, as
+/// [`flow_block`] does.
+pub(crate) fn chain_fits_noted(
+    env: &Env,
+    q: &VecDeque<Item>,
+    rects: &[(RectPt, usize)],
+    noted: &[bool],
+    k: f32,
+) -> bool {
     let mut q = q.clone();
     let mut s = Scratch::new(env, k);
-    for (r, cols) in rects {
+    for (n, (r, cols)) in rects.iter().enumerate() {
         if q.is_empty() {
             break;
         }
+        let bottom = r.y + r.h;
+        let note = if noted.get(n).copied().unwrap_or(false) {
+            MARK_H * k
+        } else {
+            0.0
+        };
+        if note > 0.0 {
+            let mut rest = q.clone();
+            {
+                let mut dx = s.dx(env);
+                pour_columns(&mut dx, &mut rest, (r.x, r.y, r.w), bottom, *cols, false);
+            }
+            if rest.is_empty() {
+                return true;
+            }
+        }
         let mut dx = s.dx(env);
-        pour_columns(&mut dx, &mut q, (r.x, r.y, r.w), r.y + r.h, *cols, false);
+        pour_columns(
+            &mut dx,
+            &mut q,
+            (r.x, r.y, r.w),
+            bottom - note,
+            *cols,
+            false,
+        );
     }
     q.is_empty()
+}
+
+/// Whether each member of a chain prints a "continued on page N" note when the content goes on
+/// past it: when the next member is on another page (a member that goes on in a block of the
+/// same page needs no note), and the last member always (its rest goes to a continuation page).
+pub(crate) fn member_notes(members: &[(usize, usize)]) -> Vec<bool> {
+    members
+        .iter()
+        .enumerate()
+        .map(|(n, &(p, _))| members.get(n + 1).is_none_or(|&(next, _)| next != p))
+        .collect()
 }
 
 /// The lowest bottom at which `q` still fits in the block's columns, so they come out even.
@@ -293,19 +343,25 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
     let (p0, b0) = members[0];
     let first = &plan.pages[p0].blocks[b0];
     let rects = member_rects(plan, members);
+    let notes = member_notes(members);
     let room: f32 = rects.iter().map(|(r, cols)| r.h * *cols as f32).sum();
     let w = rects[0].0.w;
     let queue_at = |size: f32| {
         let k = k_of(env, size);
         content::flow_queue(env, first, k, w, room)
     };
-    let size = fit::largest(first.base, first.min, first.shrink, |s| {
-        chain_fits(env, &queue_at(s), &rects, k_of(env, s))
-    })
-    .unwrap_or(if first.shrink { first.min } else { first.base });
+    let fitted = fit::largest(first.base, first.min, first.shrink, |s| {
+        chain_fits_noted(env, &queue_at(s), &rects, &notes, k_of(env, s))
+    });
+    let size = fitted.unwrap_or(if first.shrink { first.min } else { first.base });
     let mut q = queue_at(size);
     if content::full_text_to_fit(first) {
-        q = full_text_where_it_fits(env, first, (k_of(env, size), w), &rects).unwrap_or(q);
+        let into = (&rects[..], &notes[..]);
+        q = match fitted {
+            Some(_) => ladder::full_text_where_it_fits(env, first, (k_of(env, size), w), into),
+            None => ladder::names_where_they_fit(env, first, (k_of(env, size), w), into),
+        }
+        .unwrap_or(q);
     }
     ChainRun {
         q,
@@ -315,30 +371,8 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
         pending: None,
         name: content::display_name(env, first),
         last_member: *members.last().unwrap_or(&(p0, b0)),
+        members: members.to_vec(),
     }
-}
-
-/// A summary-arrangement features chain at its fitted scale `k`: each feature in reading order
-/// prints its full text instead of its summary when the chain still fits (real pours, so the
-/// text never shrinks for it). `None` when no feature gains its full text.
-fn full_text_where_it_fits(
-    env: &Env,
-    first: &BlockSpec,
-    (k, w): (f32, f32),
-    rects: &[(RectPt, usize)],
-) -> Option<VecDeque<Item>> {
-    let mut summarised: std::collections::HashSet<usize> = (0..env.d.features.len()).collect();
-    let mut best = None;
-    for i in content::summarisable(env.d) {
-        summarised.remove(&i);
-        let trial = content::summary_queue(env, first, (k, w), &summarised);
-        if chain_fits(env, &trial, rects, k) {
-            best = Some(trial);
-        } else {
-            summarised.insert(i);
-        }
-    }
-    best
 }
 
 fn report_for(env: &Env, page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
@@ -423,7 +457,8 @@ fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
     cont::continuation_pages(run, p, sections);
 }
 
-/// Whether text drawn by a block (decoration aside) leaves its box.
+/// Whether text drawn by a block (decoration aside), or a value in one of its fields, leaves its
+/// box.
 pub(crate) fn text_escapes(ops: &[crate::pdf::PageOp], r: RectPt) -> bool {
     use crate::pdf::PageOp;
     let rect = Bounds::rect(r.x, r.y, r.w, r.h);
@@ -438,6 +473,12 @@ pub(crate) fn text_escapes(ops: &[crate::pdf::PageOp], r: RectPt) -> bool {
             }
             PageOp::Text { .. } if !stack.contains(&true) => {
                 let inside = super::geom::op_bounds(op).is_none_or(|b| b.within(&rect));
+                if !inside {
+                    return true;
+                }
+            }
+            PageOp::Field(f) => {
+                let inside = super::geom::field_text_bounds(f).is_none_or(|b| b.within(&rect));
                 if !inside {
                     return true;
                 }
@@ -608,11 +649,17 @@ fn flow_block(
     let cols = content::sub_columns(spec);
     let bottom = r.y + r.h;
     let fits = chain_fits(env, &run.chains[ci].q, &[(r, cols)], k);
+    let members = &run.chains[ci].members;
+    let noted = members
+        .iter()
+        .position(|m| *m == at)
+        .is_none_or(|n| member_notes(members)[n]);
     let mut q = std::mem::take(&mut run.chains[ci].q);
     let room = match (fits, content::balanced(spec)) {
         (true, true) => balanced_bottom(env, &q, (r, cols), k),
         (true, false) => bottom,
-        (false, _) => bottom - MARK_H * k,
+        (false, _) if noted => bottom - MARK_H * k,
+        (false, _) => bottom,
     };
     let poured = run.with_dx(c, (k, ordinal), |dx| {
         pour_columns(dx, &mut q, (r.x, r.y, r.w), room, cols, false)
@@ -631,11 +678,13 @@ fn flow_block(
     if !q.is_empty() {
         let to = run.nums.resume.get(&at).copied().unwrap_or(0);
         report.continues_on = Some(to as usize);
-        mark(
-            c,
-            (r.x + r.w, bottom - 1.5),
-            &format!("continued on page {to}"),
-        );
+        if noted {
+            mark(
+                c,
+                (r.x + r.w, bottom - 1.5),
+                &format!("continued on page {to}"),
+            );
+        }
         run.chains[ci].pending = Some(at);
     }
     run.chains[ci].q = q;
