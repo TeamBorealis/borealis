@@ -419,6 +419,13 @@
           "classic": false
         },
         {
+          "id": "compact",
+          "name": "Compact strips",
+          "w": 6,
+          "h": 8,
+          "classic": false
+        },
+        {
           "id": "classic",
           "name": "Classic: casting header",
           "w": 12,
@@ -548,6 +555,13 @@
           "name": "Column",
           "w": 2,
           "h": 13,
+          "classic": false
+        },
+        {
+          "id": "strip",
+          "name": "One strip",
+          "w": 6,
+          "h": 4,
           "classic": false
         }
       ]
