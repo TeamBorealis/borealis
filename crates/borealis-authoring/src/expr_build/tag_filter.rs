@@ -8,11 +8,12 @@
 //! is (spec 6.5).
 //!
 //! Canonical text joins All of with `,` (`$(spellcasting:list),(1||2)`), the spelling the bundled filters use; the
-//! parser reads `,` and `&&` the same.
+//! parser reads `,` and `&&` the same. Every group below the top is written in parentheses, a group of one test too
+//! (`(Small),!Humanoid`), and read back from them, so reopening a filter shows the groups it was built with (GitHub
+//! #112); the engine reads the parentheses as plain grouping.
 
-use super::tree::render_bool;
 use super::{BuilderProblem, Built, ExprLanguage, Node};
-use borealis_content::expr::{BoolExpr, Dynamic, SupportsExpr, SupportsLeaf};
+use borealis_content::expr::{BoolExpr, Dynamic, ExprError, SupportsExpr, SupportsLeaf};
 use serde::{Deserialize, Serialize};
 
 /// One row of the tag filter builder.
@@ -136,19 +137,14 @@ impl TagFilterLanguage {
         Some((e, specific))
     }
 
-    fn from_expr(e: Option<&SupportsExpr>) -> TagFilter {
-        TagFilter {
-            specific: e.is_some_and(SupportsExpr::is_id_range_mode),
-            root: Node::root_from_bool(e.map(SupportsExpr::root), &row_of, &|_| None),
-        }
-    }
-
-    fn normal(model: &TagFilter) -> TagFilter {
-        let parts = Self::to_bool(model);
-        TagFilter {
-            specific: parts.as_ref().is_some_and(|(_, s)| *s),
-            root: Node::root_from_bool(parts.as_ref().map(|(e, _)| e), &row_of, &|_| None),
-        }
+    /// The model of stored text, its groups as written.
+    fn read(text: &str) -> Result<TagFilter, ExprError> {
+        let e = SupportsExpr::parse(text)?;
+        let written = SupportsExpr::parse_written(text)?;
+        Ok(TagFilter {
+            specific: e.as_ref().is_some_and(SupportsExpr::is_id_range_mode),
+            root: Node::root_from_written(written.as_ref(), &row_of, &|_| None),
+        })
     }
 }
 
@@ -157,10 +153,8 @@ impl ExprLanguage for TagFilterLanguage {
     type Context = ();
 
     fn parse(text: &str, (): &()) -> Built<TagFilter> {
-        match SupportsExpr::parse(text) {
-            Ok(e) => Built::Model {
-                model: Self::from_expr(e.as_ref()),
-            },
+        match Self::read(text) {
+            Ok(model) => Built::Model { model },
             Err(e) => Built::Kept {
                 text: text.to_string(),
                 reason: format!("Borealis can't read this filter ({}).", e.kind),
@@ -169,13 +163,19 @@ impl ExprLanguage for TagFilterLanguage {
     }
 
     fn render(model: &TagFilter, (): &()) -> String {
-        Self::to_bool(model).map_or_else(String::new, |(e, specific)| {
-            render_bool(&e, ",", if specific { "|" } else { "||" })
+        Self::to_bool(model).map_or_else(String::new, |(_, specific)| {
+            let or = if specific { "|" } else { "||" };
+            model
+                .root
+                .write(&|row| leaf(row).to_string(), ",", or)
+                .unwrap_or_default()
         })
     }
 
     fn means_same(model: &TagFilter, text: &str, (): &()) -> bool {
-        SupportsExpr::parse(text).is_ok_and(|e| Self::from_expr(e.as_ref()) == Self::normal(model))
+        // the same groups as the model's own text reads back into, not only the same meaning: a regrouped filter is
+        // written again, so reopening it shows the groups the creator built (GitHub #112)
+        Self::read(text).is_ok_and(|m| Self::read(&Self::render(model, &())).is_ok_and(|n| m == n))
     }
 
     fn check(model: &TagFilter, (): &()) -> Vec<BuilderProblem> {

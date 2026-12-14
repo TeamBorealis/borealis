@@ -1,7 +1,7 @@
 //! The All of / Any of / None of tree the three boolean builders share (spec 6.3), and its exact mapping to
 //! `borealis_content::expr::BoolExpr`.
 
-use borealis_content::expr::BoolExpr;
+use borealis_content::expr::{BoolExpr, WrittenExpr};
 use serde::{Deserialize, Serialize};
 
 /// How a group joins its items.
@@ -153,48 +153,114 @@ impl<R> Node<R> {
     }
 }
 
-/// Text of `expr` with chosen separators: `,` or `&&` for All of, `||` or `|` for Any of. Parentheses only where
-/// the parser would group otherwise (All of binds tighter than Any of), as `BoolExpr`'s own `Display` does.
-pub(crate) fn render_bool<L: std::fmt::Display>(
-    expr: &BoolExpr<L>,
-    and_sep: &str,
-    or_sep: &str,
-) -> String {
-    fn write<L: std::fmt::Display>(
-        e: &BoolExpr<L>,
-        and_sep: &str,
-        or_sep: &str,
-        parent: u8,
-        out: &mut String,
-    ) {
-        const OR: u8 = 1;
-        const AND: u8 = 2;
-        let join = |items: &[BoolExpr<L>], sep: &str, prec: u8, out: &mut String| {
-            let wrap = parent > prec;
-            if wrap {
-                out.push('(');
-            }
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(sep);
-                }
-                write(item, and_sep, or_sep, prec, out);
-            }
-            if wrap {
-                out.push(')');
-            }
+impl<R> Node<R> {
+    /// The builder tree of an expression as written ([`Node::write`] writes it back): every pair of parentheses is a
+    /// group, so a group of one item survives the text (`(Small)` is an Any of group of one test, the mode "Add
+    /// group" starts with; an All of group of one writes the same text). `negated` as for [`Node::from_bool`].
+    pub(crate) fn from_written<L>(
+        expr: &WrittenExpr<L>,
+        leaf: &dyn Fn(&L) -> R,
+        negated: &dyn Fn(&L) -> Option<R>,
+    ) -> Self {
+        let all = |items: &[WrittenExpr<L>], mode| {
+            Self::group(
+                mode,
+                items
+                    .iter()
+                    .map(|e| Self::from_written(e, leaf, negated))
+                    .collect(),
+            )
         };
-        match e {
-            BoolExpr::Leaf(l) => out.push_str(&l.to_string()),
-            BoolExpr::Not(inner) => {
-                out.push('!');
-                write(inner, and_sep, or_sep, u8::MAX, out);
-            }
-            BoolExpr::And(items) => join(items, and_sep, AND, out),
-            BoolExpr::Or(items) => join(items, or_sep, OR, out),
+        match expr {
+            WrittenExpr::Leaf(l) => Self::row(leaf(l)),
+            WrittenExpr::And(items) => all(items, GroupMode::All),
+            WrittenExpr::Or(items) => all(items, GroupMode::Any),
+            WrittenExpr::Paren(inner) => match inner.as_ref() {
+                WrittenExpr::And(_) | WrittenExpr::Or(_) => {
+                    Self::from_written(inner, leaf, negated)
+                }
+                one => Self::group(GroupMode::Any, vec![Self::from_written(one, leaf, negated)]),
+            },
+            WrittenExpr::Not(inner) => match inner.as_ref() {
+                WrittenExpr::Leaf(l) => negated(l).map_or_else(
+                    || Self::group(GroupMode::None, vec![Self::row(leaf(l))]),
+                    Self::row,
+                ),
+                WrittenExpr::Paren(p) => match p.as_ref() {
+                    WrittenExpr::Or(items) => all(items, GroupMode::None),
+                    one => Self::group(
+                        GroupMode::None,
+                        vec![Self::from_written(one, leaf, negated)],
+                    ),
+                },
+                one => Self::group(
+                    GroupMode::None,
+                    vec![Self::from_written(one, leaf, negated)],
+                ),
+            },
         }
     }
-    let mut out = String::new();
-    write(expr, and_sep, or_sep, 0, &mut out);
-    out
+
+    /// [`Node::from_written`] for a whole expression. The root is always an All of or Any of group: a text written
+    /// in one pair of parentheses, or negated as a whole, is the one item of an All of root (else a lone None of
+    /// group would come back as the root, and a test added at the top would land inside it, negated).
+    pub(crate) fn root_from_written<L>(
+        expr: Option<&WrittenExpr<L>>,
+        leaf: &dyn Fn(&L) -> R,
+        negated: &dyn Fn(&L) -> Option<R>,
+    ) -> Self {
+        let Some(expr) = expr else {
+            return Self::empty();
+        };
+        match (expr, Self::from_written(expr, leaf, negated)) {
+            (_, row @ Self::Row { .. }) => Self::group(GroupMode::All, vec![row]),
+            (WrittenExpr::Paren(_) | WrittenExpr::Not(_), one) => {
+                Self::group(GroupMode::All, vec![one])
+            }
+            (_, group) => group,
+        }
+    }
+
+    /// The tree's text, every group below the root in parentheses so [`Node::root_from_written`] reads the same
+    /// groups back: `,` or `&&` (`and_sep`) joins All of, `||` or `|` (`or_sep`) Any of; None of is `!x` for one test
+    /// and `!(a||b)` otherwise. Groups without rows write nothing; `None` when the whole tree writes nothing.
+    pub(crate) fn write(
+        &self,
+        leaf: &dyn Fn(&R) -> String,
+        and_sep: &str,
+        or_sep: &str,
+    ) -> Option<String> {
+        self.write_part(leaf, and_sep, or_sep, true)
+    }
+
+    fn write_part(
+        &self,
+        leaf: &dyn Fn(&R) -> String,
+        and_sep: &str,
+        or_sep: &str,
+        root: bool,
+    ) -> Option<String> {
+        let (mode, items) = match self {
+            Self::Row { row } => return Some(leaf(row)),
+            Self::Group { mode, items } => (mode, items),
+        };
+        let kept: Vec<&Self> = items.iter().filter(|i| !i.is_empty()).collect();
+        let parts: Vec<String> = kept
+            .iter()
+            .filter_map(|i| i.write_part(leaf, and_sep, or_sep, false))
+            .collect();
+        if parts.is_empty() {
+            return None;
+        }
+        Some(match mode {
+            GroupMode::None if matches!(kept.as_slice(), [Self::Row { .. }]) => {
+                format!("!{}", parts[0])
+            }
+            GroupMode::None => format!("!({})", parts.join(or_sep)),
+            GroupMode::All if root => parts.join(and_sep),
+            GroupMode::Any if root => parts.join(or_sep),
+            GroupMode::All => format!("({})", parts.join(and_sep)),
+            GroupMode::Any => format!("({})", parts.join(or_sep)),
+        })
+    }
 }

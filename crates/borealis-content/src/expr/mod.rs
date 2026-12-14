@@ -14,7 +14,7 @@ mod sanitize;
 pub mod supports;
 pub mod template;
 
-pub use bool_expr::{BoolExpr, MAX_NESTING};
+pub use bool_expr::{BoolExpr, WrittenExpr, MAX_NESTING};
 pub use equipped::{EquippedExpr, EquippedTest};
 pub use requirements::{RequirementLeaf, RequirementsExpr, StatTest, TestValue};
 pub use sanitize::sanitize;

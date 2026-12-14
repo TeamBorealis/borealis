@@ -1,6 +1,6 @@
 //! Supports expressions.
 
-use super::bool_expr::{parse_all, BoolExpr, Cursor};
+use super::bool_expr::{parse_all, parse_written, BoolExpr, Cursor, WrittenExpr};
 use super::{sanitize, ExprError, ExprErrorKind};
 use std::fmt;
 
@@ -112,6 +112,18 @@ impl SupportsExpr {
             root,
             id_range_mode,
         }))
+    }
+
+    /// A raw `supports` string as written, its parentheses kept (the homebrew creator's groups). Blank input yields
+    /// `Ok(None)`.
+    ///
+    /// # Errors
+    /// As [`SupportsExpr::parse`].
+    pub fn parse_written(raw: &str) -> Result<Option<WrittenExpr<SupportsLeaf>>, ExprError> {
+        if raw.trim().is_empty() {
+            return Ok(None);
+        }
+        parse_written(&sanitize(raw), &parse_leaf).map(Some)
     }
 
     /// The expression tree.
@@ -243,6 +255,44 @@ mod tests {
         assert!(!e.is_id_range_mode());
         let e = SupportsExpr::parse("A|B||C").unwrap().unwrap();
         assert!(!e.is_id_range_mode());
+    }
+
+    #[test]
+    fn written_keeps_the_parentheses_and_means_what_parse_reads() {
+        let leaf = |s: &str| WrittenExpr::Leaf(SupportsLeaf::Tag(s.into()));
+        let paren = |e| WrittenExpr::Paren(Box::new(e));
+        let w = SupportsExpr::parse_written("(Small), !Humanoid")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            w,
+            WrittenExpr::And(vec![
+                paren(leaf("Small")),
+                WrittenExpr::Not(Box::new(leaf("Humanoid")))
+            ])
+        );
+        let w = SupportsExpr::parse_written("(A&&B)&&C").unwrap().unwrap();
+        assert_eq!(
+            w,
+            WrittenExpr::And(vec![
+                paren(WrittenExpr::And(vec![leaf("A"), leaf("B")])),
+                leaf("C")
+            ])
+        );
+        for text in [
+            "(Small), !Humanoid",
+            "!(Humanoid||(Small))",
+            "(A&&B)&&C",
+            "((A||B))",
+            "A||B&&C",
+            "$(spellcasting:list),(1||2||3)",
+        ] {
+            let parsed = SupportsExpr::parse(text).unwrap().unwrap();
+            let written = SupportsExpr::parse_written(text).unwrap().unwrap();
+            assert_eq!(&written.to_bool(), parsed.root(), "{text}");
+        }
+        assert_eq!(SupportsExpr::parse_written(" ").unwrap(), None);
+        assert!(SupportsExpr::parse_written("(A").is_err());
     }
 
     #[test]
