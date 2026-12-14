@@ -596,14 +596,16 @@ pub fn prepare_import(
     })
 }
 
-/// The export file of a layout: `<name>.sheet-layout.json`, pretty JSON.
+/// The export file of a layout: `<name>.sheet-layout.json` with the layout's name as written
+/// (`Compact (one page).sheet-layout.json`; only characters a file system refuses change), pretty
+/// JSON.
 ///
 /// # Errors
 /// `internal` if it cannot be serialised.
 pub fn export_file(layout: &Layout) -> ApiResult<(String, Vec<u8>)> {
     let name = format!(
         "{}{LAYOUT_FILE_EXTENSION}",
-        crate::ids::file_stem(&layout.name)
+        crate::ids::readable_file_stem(&layout.name, "layout")
     );
     let text = serde_json::to_string_pretty(layout).map_err(ApiError::internal)?;
     Ok((name, text.into_bytes()))

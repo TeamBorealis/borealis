@@ -208,7 +208,7 @@ fn a_shared_layout_is_the_layout_the_phone_shows() {
     let (name, bytes) = app
         .layout_share_file(&mine.id, Some(&id))
         .expect("share mine");
-    assert_eq!(name, "Table_Night.sheet-layout.json");
+    assert_eq!(name, "Table Night.sheet-layout.json");
     let shared: Layout = serde_json::from_slice(&bytes).expect("a layout file");
     assert_eq!(shared.id, mine.id);
     assert_eq!(shared.pages, mine.pages);

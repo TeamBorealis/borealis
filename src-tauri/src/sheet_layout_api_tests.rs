@@ -278,7 +278,12 @@ fn export_names_the_file_after_the_layout() {
 #[test]
 fn export_of_the_editor_draft_writes_what_it_shows() {
     let (name, _) = export_draft(&lib(vec![]), &builtin(CLASSIC_ID), "1.6.0").expect("export");
-    let file = |n: &str| format!("{}{LAYOUT_FILE_EXTENSION}", crate::ids::file_stem(n));
+    let file = |n: &str| {
+        format!(
+            "{}{LAYOUT_FILE_EXTENSION}",
+            crate::ids::readable_file_stem(n, "layout")
+        )
+    };
     assert_eq!(
         name,
         file("Classic"),

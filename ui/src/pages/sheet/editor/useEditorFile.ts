@@ -99,7 +99,8 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
       const r = await api.exportLayout({ layoutId: doc.sourceId, ...draft });
       if (r.dataBase64) downloadBase64(r.fileName, r.mime, r.dataBase64);
       if (!r.dataBase64 && !r.path) return; // the save dialog was cancelled
-      const m = `Exported ${r.fileName}${r.path ? ` to ${r.path}` : ""}.`;
+      // The file name only: a path would show the user's home folder (screenshots, recordings).
+      const m = `Exported ${r.fileName}.`;
       say(m);
       toast(m);
     } catch (e) { report(e); }

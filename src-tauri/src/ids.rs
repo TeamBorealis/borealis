@@ -247,10 +247,101 @@ pub fn file_stem(name: &str) -> String {
     }
 }
 
+/// Characters no file name may hold on Windows, macOS or Linux (besides control characters).
+const FORBIDDEN_IN_FILE_NAMES: [char; 9] = ['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
+
+/// A readable file-name stem from a display name (layout files, #87): the name as the user wrote
+/// it, spaces, brackets and every script included. Only what a file system refuses changes: each
+/// run of path separators, `: * ? " < > |` and control characters becomes one `_`, runs of
+/// white space become one space, leading and trailing dots and spaces go (a leading dot hides the
+/// file, a trailing one is invalid on Windows), a Windows device name gets a `_` suffix and the
+/// stem is capped at [`MAX_STEM_CHARS`]. A name with no letter or digit left gives `fallback`.
+#[must_use]
+pub fn readable_file_stem(name: &str, fallback: &str) -> String {
+    let mut stem = String::new();
+    for c in name.chars() {
+        let mapped = if c.is_control() || FORBIDDEN_IN_FILE_NAMES.contains(&c) {
+            '_'
+        } else if c.is_whitespace() {
+            ' '
+        } else {
+            c
+        };
+        let repeat = (mapped == '_' || mapped == ' ') && stem.ends_with(mapped);
+        if !repeat {
+            stem.push(mapped);
+        }
+    }
+    let stem: String = stem.chars().take(MAX_STEM_CHARS).collect();
+    let stem = stem.trim_matches(|c| c == '.' || c == ' ');
+    if !stem.chars().any(char::is_alphanumeric) {
+        return fallback.to_string();
+    }
+    // Windows treats `CON.anything` as the device too: check the part before the first dot.
+    let (head, rest) = stem.split_at(stem.find('.').unwrap_or(stem.len()));
+    if is_windows_reserved(head.trim_end()) {
+        format!("{head}_{rest}")
+    } else {
+        stem.to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn readable_file_stem_keeps_the_name_as_written() {
+        assert_eq!(
+            readable_file_stem("Compact (one page)", "layout"),
+            "Compact (one page)"
+        );
+        assert_eq!(readable_file_stem("Table Night", "layout"), "Table Night");
+        assert_eq!(
+            readable_file_stem("Évocateur · 魔法使い Ελληνικά", "layout"),
+            "Évocateur · 魔法使い Ελληνικά"
+        );
+    }
+
+    #[test]
+    fn readable_file_stem_replaces_what_file_systems_refuse() {
+        assert_eq!(readable_file_stem("AC/DC", "layout"), "AC_DC");
+        assert_eq!(readable_file_stem("a\\b//c", "layout"), "a_b_c");
+        assert_eq!(
+            readable_file_stem("../../etc/passwd", "layout"),
+            "_.._etc_passwd"
+        );
+        assert_eq!(
+            readable_file_stem("What? <Mine>: \"1|2\"*", "layout"),
+            "What_ _Mine_ _1_2_"
+        );
+        assert_eq!(
+            readable_file_stem("tab\there\nnow  two", "layout"),
+            "tab_here_now two"
+        );
+        assert_eq!(readable_file_stem("  .hidden. ", "layout"), "hidden");
+    }
+
+    #[test]
+    fn readable_file_stem_falls_back_when_nothing_is_left() {
+        for name in ["", "   ", "...", "///", "?*", ". _ ."] {
+            assert_eq!(readable_file_stem(name, "layout"), "layout", "{name:?}");
+        }
+    }
+
+    #[test]
+    fn readable_file_stem_avoids_windows_device_names_and_long_names() {
+        assert_eq!(readable_file_stem("con", "layout"), "con_");
+        assert_eq!(readable_file_stem("NUL.v2", "layout"), "NUL_.v2");
+        assert_eq!(readable_file_stem("Console", "layout"), "Console");
+        assert_eq!(
+            readable_file_stem(&"é".repeat(500), "layout")
+                .chars()
+                .count(),
+            MAX_STEM_CHARS
+        );
+    }
 
     #[test]
     fn file_stem_keeps_letters_digits_and_dashes() {

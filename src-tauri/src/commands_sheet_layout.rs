@@ -111,6 +111,10 @@ fn save_layout_file(
         .into_path()
         .map_err(|_| ApiError::invalid("That location cannot be used."))?;
     std::fs::write(&path, bytes).map_err(|e| ApiError::io("save the layout", e))?;
+    // The name the user kept or typed in the dialog, for the UI's message (it never shows the path).
+    if let Some(saved) = path.file_name() {
+        result.file_name = saved.to_string_lossy().into_owned();
+    }
     result.path = Some(path.display().to_string());
     Ok(result)
 }

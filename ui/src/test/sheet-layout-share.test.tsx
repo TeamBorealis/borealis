@@ -47,12 +47,12 @@ describe("#87 phone Share layout", () => {
   it("on Android opens the share sheet from the backend with the picked layout and says so", async () => {
     asPhone("android");
     const api = newApi();
-    const share = vi.spyOn(api, "shareLayout").mockResolvedValue({ fileName: "Compact__one_page_.sheet-layout.json", shared: true, mime: "application/json", dataBase64: null });
+    const share = vi.spyOn(api, "shareLayout").mockResolvedValue({ fileName: "Compact (one page).sheet-layout.json", shared: true, mime: "application/json", dataBase64: null });
     const { id, user, dlg } = await openScreen(api);
     await user.click(within(dlg).getByRole("radio", { name: /^Compact/ }));
     await user.click(shareButton(dlg));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ layoutId: "builtin:compact", characterId: id }));
-    expect(await within(dlg).findByText("Opened the share sheet for Compact__one_page_.sheet-layout.json.")).toBeTruthy();
+    expect(await within(dlg).findByText("Opened the share sheet for Compact (one page).sheet-layout.json.")).toBeTruthy();
     expect(within(dlg).getByText(/Opened the share sheet/).getAttribute("role")).toBe("status");
   });
 

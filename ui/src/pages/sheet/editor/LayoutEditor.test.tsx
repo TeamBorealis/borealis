@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MockApi } from "../../../api/mock";
 import { renderApp, seededId } from "../../../test/utils";
 
@@ -133,6 +133,17 @@ describe("#87 layout editor: saving", () => {
     expect(list.layouts.some((l) => l.name === "Borealis (edited)" && !l.builtin)).toBe(true);
     await user.click(within(bar).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Layout editor" })).toBeNull());
+  });
+
+  it("Export names only the file, never the folder it went to", async () => {
+    const { api, user } = await openEditor();
+    vi.spyOn(api, "exportLayout").mockResolvedValue({
+      fileName: "Borealis.sheet-layout.json", mime: "application/json", path: "/Users/someone/Documents/Borealis.sheet-layout.json", dataBase64: null,
+    });
+    await user.click(within(screen.getByRole("toolbar", { name: "Layout editor" })).getByRole("button", { name: "Export" }));
+    await said("Exported Borealis.sheet-layout.json.");
+    expect(document.body.textContent).not.toContain("/Users/");
+    expect(document.body.textContent).not.toContain("Documents");
   });
 
   it("a layout file the OS drops on the desktop app opens in the open editor, not only in My layouts", async () => {
