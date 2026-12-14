@@ -22,6 +22,7 @@ mod pour;
 pub(crate) mod swap;
 mod units;
 mod units_alt;
+mod units_compact;
 mod units_rows;
 mod vitals_alt;
 
@@ -29,6 +30,8 @@ mod vitals_alt;
 mod swap_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_compact;
 #[cfg(test)]
 mod tests_m5;
 #[cfg(test)]

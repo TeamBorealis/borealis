@@ -110,6 +110,10 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
             }),
             None => 0.0,
         },
+        Unit::SpellCaster(n) => match caster(d, *n) {
+            Some(k) => caster_line(c, rect, &k.class),
+            None => 0.0,
+        },
         Unit::SpellContHead(n) => match caster(d, *n) {
             Some(k) => spells_table::continued_head(c, rect, &k.class),
             None => 0.0,
@@ -265,34 +269,57 @@ fn narrow_row(c: &mut Canvas, d: &SheetData, (x, y, w): (f32, f32, f32), i: usiz
 }
 
 /// One level of the by-level names arrangement: the level and its spell names, wrapped.
+/// A caster's name over its spells (by level, names): the class, then "spells".
+fn caster_line(c: &mut Canvas, (x, y, w): (f32, f32, f32), class: &str) -> f32 {
+    let t = Txt::new(c.s(7.6), Style::SerifBold, c.pal.ink).within(w * 0.7);
+    let sub = Txt::new(c.s(6.6), Style::SansItalic, c.pal.ink2);
+    let base = y + c.s(8.0);
+    let used = c.put(x, base, &t, class);
+    c.put(x + 4.0 + used, base, &sub.within(w - used - 4.0), "spells");
+    c.hline(x, x + w, y + c.s(10.5), c.pal.rule, 0.5);
+    c.s(12.5)
+}
+
 fn spell_names(c: &mut Canvas, (x, y, w): (f32, f32, f32), level: u32, names: &[String]) -> f32 {
     let title = if level == 0 {
         "Cantrips".to_string()
     } else {
         format!("{} level", spells_table::ordinal(level))
     };
+    // The level leads the first line; the names follow it and wrap under it, indented.
     let lt = Txt::new(c.s(7.2), Style::SerifBold, c.pal.ink);
     let lead = c.s(9.0);
-    c.put(x, y + c.s(7.0), &lt.within(w), &title);
+    let base = y + c.s(7.0);
+    let label_w = c.put(x, base, &lt.within(w * 0.5), &title);
     let t = Txt::new(c.s(7.0), Style::Sans, c.pal.ink);
-    let lines = name_lines(t.style, t.size, w - 6.0, names);
+    let first = x + label_w + c.s(4.0);
+    let lines = name_lines(t.style, t.size, (x + w - first, w - INDENT), names);
     for (i, l) in lines.iter().enumerate() {
-        c.put(
-            x + 6.0,
-            y + lead * (i as f32 + 1.0) + c.s(7.0),
-            &t.within(w - 6.0),
-            l,
-        );
+        let (lx, room) = if i == 0 {
+            (first, x + w - first)
+        } else {
+            (x + INDENT, w - INDENT)
+        };
+        c.put(lx, base + lead * i as f32, &t.within(room), l);
     }
-    lead * (lines.len() as f32 + 1.0) + c.s(3.0)
+    lead * lines.len().max(1) as f32 + c.s(2.0)
 }
 
-/// `names` joined with middots into lines of at most `max` points; a name never breaks across
-/// lines (one longer than a line gets a line of its own).
-fn name_lines(style: Style, size: f32, max: f32, names: &[String]) -> Vec<String> {
+/// Indent of the wrapped lines of a spell level's names.
+const INDENT: f32 = 6.0;
+
+/// `names` joined with middots into lines of at most `first` points (the first line), then
+/// `rest`; a name never breaks across lines (one longer than a line gets a line of its own).
+fn name_lines(style: Style, size: f32, (first, rest): (f32, f32), names: &[String]) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
     for name in names {
+        let max = if lines.is_empty() { first } else { rest };
+        if lines.is_empty() && cur.is_empty() && crate::fonts::text_width(style, name, size) > max {
+            // Too long beside the level: the names start on the next line.
+            lines.push(String::new());
+        }
+        let max = if lines.is_empty() { first } else { rest };
         let trial = if cur.is_empty() {
             name.clone()
         } else {

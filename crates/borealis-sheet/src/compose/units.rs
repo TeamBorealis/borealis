@@ -6,7 +6,7 @@ use super::geom::translate;
 use super::items::Dx;
 use super::labels::fit_label;
 use super::plan::Title;
-use super::{classic, classic_more, units_alt, units_rows, vitals_alt};
+use super::{classic, classic_more, units_alt, units_compact, units_rows, vitals_alt};
 use crate::fonts::Style;
 use crate::layout::abilities;
 use crate::layout::chrome;
@@ -105,6 +105,10 @@ pub(crate) enum Unit {
     Attunement(Title, bool),
     /// Coins and carrying; `true`: one coin under the other.
     Coins(Title, bool),
+    /// Coins and carrying in one strip (compact).
+    CoinsStrip(Title),
+    /// Every caster's casting values and slots in compact strips.
+    SlotsCompact(Title),
     /// Classic arrangements (spec §6.1).
     HeaderClassic,
     AbilitiesClassic,
@@ -161,6 +165,8 @@ pub(crate) enum Unit {
     /// A caster's table head; the first caster's carries the block's title.
     SpellHead(usize, Title),
     SpellContHead(usize),
+    /// A caster's name over its spells in the by-level arrangement (two or more casters).
+    SpellCaster(usize),
     SpellLevel {
         caster: usize,
         level: u32,
@@ -200,6 +206,7 @@ impl Unit {
                 | Unit::SpellHead(..)
                 | Unit::ClassicLevel { .. }
                 | Unit::SpellContHead(_)
+                | Unit::SpellCaster(_)
                 | Unit::SpellLevel { .. }
                 | Unit::NamesHead(_)
                 | Unit::Title(_)
@@ -266,6 +273,24 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
             dx.cx.c.next_heading = None;
             return h;
         }
+        Unit::CoinsStrip(t) => {
+            set_heading(dx.cx.c, t);
+            let h = units_compact::coins(&mut dx.cx, (x, y, w));
+            dx.cx.c.next_heading = None;
+            return h;
+        }
+        Unit::SlotsCompact(t) => {
+            let sfx = if dx.cx.ordinal <= 1 {
+                String::new()
+            } else {
+                format!("@{}", dx.cx.ordinal)
+            };
+            let d = dx.env.d;
+            set_heading(dx.cx.c, t);
+            let h = units_compact::slots(dx.cx.c, d, (x, y, w), &sfx);
+            dx.cx.c.next_heading = None;
+            return h;
+        }
         Unit::ClassicCoins => return classic_more::coins(&mut dx.cx, (x, y, w)),
         Unit::ClassicItem(i) => return classic_more::item(&mut dx.cx, (x, y, w), *i),
         Unit::PersonalityBox(key) => return personality_box(dx, key, (x, y, w)),
@@ -280,6 +305,7 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         | Unit::SpellPooled(_)
         | Unit::SpellHead(..)
         | Unit::SpellContHead(_)
+        | Unit::SpellCaster(_)
         | Unit::SpellLevel { .. }
         | Unit::SpellRow { .. }
         | Unit::SpellEmpty(_)

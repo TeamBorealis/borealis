@@ -321,6 +321,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         arrangements: &[
             arr("row", "Row of 9 levels", 6, 13),
             arr("grid", "Grid 3 x 3", 6, 16),
+            arr("compact", "Compact strips", 6, 8),
             arr("classic", "Classic: casting header", 12, 4),
         ],
     },
@@ -375,7 +376,11 @@ pub const CATALOGUE: &[BlockKind] = &[
         core: false,
         frame: Frame::Line,
         title: Some("Coins & carrying"),
-        arrangements: &[arr("row", "Row", 6, 9), arr("column", "Column", 2, 13)],
+        arrangements: &[
+            arr("row", "Row", 6, 9),
+            arr("column", "Column", 2, 13),
+            arr("strip", "One strip", 6, 4),
+        ],
     },
     BlockKind {
         id: "portrait",

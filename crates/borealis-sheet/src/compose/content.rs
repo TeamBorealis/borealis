@@ -345,9 +345,11 @@ fn kind_units(env: &Env, spec: &BlockSpec) -> Vec<Unit> {
         ("vitals", _) => vec![Unit::Vitals],
         ("conditions", a) => vec![Unit::Conditions(title, a == "column")],
         ("attunement", a) => vec![Unit::Attunement(title, a == "row")],
+        ("coins", "strip") => vec![Unit::CoinsStrip(title)],
         ("coins", a) => vec![Unit::Coins(title, a == "column")],
         ("portrait", _) => vec![Unit::Portrait(spec.opt_str("subject") == Some("companion"))],
         ("slots", "classic") => vec![Unit::ClassicCasting],
+        ("slots", "compact") => vec![Unit::SlotsCompact(title)],
         ("slots", a) => {
             let style = if a == "grid" {
                 SlotStyle::Grid
@@ -566,10 +568,22 @@ fn spell_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item> {
         q.extend((0..d.spellcasting.casters.len()).map(|i| Item::U(Unit::SpellBasic(i))));
         return q;
     }
+    if by_level && !d.spellcasting.casters.is_empty() {
+        let heading = match title {
+            Title::Hidden => None,
+            Title::Text(t) => Some(t.clone()),
+            Title::Default => Some("Cantrips & spells".to_string()),
+        };
+        q.extend(heading.map(|t| Item::U(Unit::Title(t))));
+    }
+    let several = d.spellcasting.casters.len() > 1;
     for (i, c) in d.spellcasting.casters.iter().enumerate() {
         let n = i + 1;
         let rows = listed_rows(c, env.o.include_unprepared);
         if by_level {
+            if several {
+                q.push_back(Item::U(Unit::SpellCaster(n)));
+            }
             let mut levels: Vec<u32> = rows.iter().map(|(_, r)| r.level).collect();
             levels.dedup();
             for level in levels {
