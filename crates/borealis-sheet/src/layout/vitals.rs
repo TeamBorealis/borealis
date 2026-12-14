@@ -252,9 +252,18 @@ fn hd_label(c: &Canvas, (dx, ry): (f32, f32), value: &str) -> (Txt, (f32, f32, f
 /// Room of a hit die label on composed pages: up to the first box.
 const HD_LABEL_W: f32 = 22.5;
 
+/// Room a stat cell's label keeps from each side of its card on composed pages.
+const LABEL_PAD: f32 = 3.0;
+
 fn cell(c: &mut Canvas, (x, y, w): (f32, f32, f32), label: &str) {
     c.card((x, y, w, STRIP_H), 4.0, Some(c.pal.paper));
-    c.label(x + w / 2.0, y + 8.5, Align::Center, label);
+    // Composed pages switch a label that would touch the card to its short form ("PROF.").
+    let label = if c.uncut {
+        crate::compose::labels::fit_label(label, LABEL_SIZE * c.k, w - 2.0 * LABEL_PAD)
+    } else {
+        label.to_string()
+    };
+    c.label(x + w / 2.0, y + 8.5, Align::Center, &label);
 }
 
 /// The stat strip; returns its height.

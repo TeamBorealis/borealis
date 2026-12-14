@@ -208,15 +208,40 @@ pub(crate) fn pour_columns(
     let gap = SUB_GAP;
     let cw = (w - gap * (cols - 1) as f32) / cols as f32;
     let mut out = Poured { y, entries: 0 };
+    let tail = write_in_tail(q);
     for i in 0..cols {
-        if q.is_empty() {
-            break;
+        // A write-in area that ends the content goes on through the block's empty columns.
+        let more = q.is_empty() && i > 0;
+        match &tail {
+            Some(t) if more => q.push_back(t.clone()),
+            _ if q.is_empty() => break,
+            _ => {}
         }
         let p = pour(dx, q, (x + i as f32 * (cw + gap), y, cw), bottom, force_top);
+        if more {
+            // Write-in room that does not fit is simply left out.
+            q.clear();
+        }
         out.y = out.y.max(p.y);
         out.entries += p.entries;
     }
     out
+}
+
+/// The empty write-in area that ends `q` (features' "Additional features" lines, blank
+/// equipment rows), untitled, to rule the columns the content leaves empty.
+fn write_in_tail(q: &VecDeque<Item>) -> Option<Item> {
+    match q.back()? {
+        Item::P(Piece::Region(r)) if r.fill && r.text.trim().is_empty() => {
+            Some(Item::P(Piece::Region(flow::Region {
+                title: String::new(),
+                ..r.clone()
+            })))
+        }
+        Item::F(Filler::EquipRows) => Some(Item::F(Filler::EquipRows)),
+        Item::F(Filler::Notes(..)) => Some(Item::F(Filler::Notes(None, false))),
+        _ => None,
+    }
 }
 
 /// Gap between the sub-columns of one block.

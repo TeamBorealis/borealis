@@ -218,3 +218,187 @@ fn spells_by_level_name_each_caster_and_lead_each_level() {
     assert!(nx > lx, "{names:?} starts at {nx}, the level at {lx}");
     assert!((base(ny, ns) - base(ly, ls)).abs() < 0.01, "{names:?}");
 }
+
+/// The tallest stretch, in grid rows, of a grid column under the header with nothing drawn by a
+/// block (page art and the footer aside), and the column it is in.
+fn tallest_gap(c: &Composed, paper: Paper) -> (f32, u32) {
+    use crate::sheet_layout::{GridGeometry, GRID_COLUMNS, GRID_ROWS};
+    let geo = GridGeometry::for_paper(paper);
+    let mut inked: Vec<super::geom::Bounds> = Vec::new();
+    let mut depth = 0usize;
+    for op in &c.pages[0].ops {
+        match op {
+            PageOp::Group(_) => depth += 1,
+            PageOp::GroupEnd => depth = depth.saturating_sub(1),
+            _ if depth > 0 => inked.extend(super::geom::op_bounds(op)),
+            _ => {}
+        }
+    }
+    let top = geo.cell_rect(0, HEADER_ROWS, 1, 1).y;
+    let bottom = geo.cell_rect(0, GRID_ROWS - 1, 1, 1);
+    let bottom = bottom.y + bottom.h;
+    let mut worst = (0.0_f32, 0);
+    for col in 0..GRID_COLUMNS {
+        let r = geo.cell_rect(col, 0, 1, 1);
+        let mut spans: Vec<(f32, f32)> = inked
+            .iter()
+            .filter(|b| b.x1.min(r.x + r.w) - b.x0.max(r.x) > 1.0)
+            .map(|b| (b.y0.max(top), b.y1.min(bottom)))
+            .filter(|(a, b)| b >= a)
+            .collect();
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut reached = top;
+        let mut gap = 0.0_f32;
+        for (a, b) in spans {
+            gap = gap.max(a - reached);
+            reached = reached.max(b);
+        }
+        gap = gap.max(bottom - reached);
+        let rows = gap / geo.row_pitch;
+        if rows > worst.0 {
+            worst = (rows, col);
+        }
+    }
+    worst
+}
+
+/// Rows of Compact's slim header.
+const HEADER_ROWS: u32 = 3;
+
+/// Tallest stretch of a grid column a Compact page may leave with nothing on it, in rows.
+const MAX_GAP_ROWS: f32 = 5.0;
+
+#[test]
+fn compact_leaves_no_large_empty_region_for_casters_or_martials() {
+    let l = compact();
+    let mut problems = Vec::new();
+    for (name, d) in characters() {
+        for paper in [Paper::Letter, Paper::A4] {
+            let c = compose(&d, &l, &options_for(paper, SheetTheme::Colour));
+            let (rows, col) = tallest_gap(&c, paper);
+            if rows > MAX_GAP_ROWS {
+                problems.push(format!(
+                    "{name} {paper:?}: {rows:.1} empty rows in column {col}"
+                ));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn a_block_with_nothing_for_the_character_prints_its_stand_in() {
+    let mut b = block("b".into(), "spells", "by-level", (0, 3, 6, 20));
+    b.options.insert(
+        super::plan::EMPTY_AS.into(),
+        serde_json::json!({"kind": "notes", "title": "Notes"}),
+    );
+    let l = layout_of(vec![page(
+        "p1",
+        PageRole::Core,
+        PrintRule::Always,
+        vec![header("p1"), b],
+    )]);
+    let fighter = data(&fx::feat_fighter_2024("ID_2024_FEAT_GRAPPLER"));
+    let c = compose_with(&fighter, &l);
+    let r = c.blocks.iter().find(|r| r.block_id == "b").expect("report");
+    assert_eq!(
+        (r.name.as_str(), r.arrangement.as_str()),
+        ("Notes", "lines")
+    );
+    assert!(texts(&c.pages).iter().any(|t| t == "Notes"));
+    let caster = data(&fx::wizard_2024());
+    let c = compose_with(&caster, &l);
+    let shown = texts(&c.pages);
+    assert!(shown.iter().any(|t| t == "Cantrips & spells"), "{shown:?}");
+    assert!(!shown.iter().any(|t| t == "Notes"), "{shown:?}");
+}
+
+#[test]
+fn compact_features_print_full_text_where_it_fits_at_the_same_size() {
+    let l = compact();
+    let mut summaries_only = l.clone();
+    for b in &mut summaries_only.pages[0].blocks {
+        b.options.remove("summaries");
+    }
+    for (name, d) in [
+        (
+            "busy_caster_2014",
+            fx::with_sample_extras(data(&fx::busy_caster_2014())),
+        ),
+        ("cleric_2014", data(&fx::cleric_2014())),
+    ] {
+        for paper in [Paper::Letter, Paper::A4] {
+            let o = options_for(paper, SheetTheme::Colour);
+            let size = |l: &Layout| {
+                let c = compose(&d, l, &o);
+                c.blocks
+                    .iter()
+                    .find(|r| r.block_id == "p1-features")
+                    .map(|r| r.fitted_size)
+                    .expect("features")
+            };
+            assert!(size(&l) >= size(&summaries_only), "{name} {paper:?}");
+        }
+    }
+    // The busy caster has room for every feature in full.
+    let d = fx::with_sample_extras(data(&fx::busy_caster_2014()));
+    let c = compose(&d, &l, &options_for(Paper::Letter, SheetTheme::Colour));
+    let values: Vec<String> = c.pages[0]
+        .ops
+        .iter()
+        .filter_map(|op| match op {
+            PageOp::Field(f) if f.name.starts_with("feat.") => match &f.kind {
+                FieldKind::Text(t) => Some(t.value.clone()),
+                FieldKind::Check(_) => None,
+            },
+            _ => None,
+        })
+        .collect();
+    let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let all = squash(&values.join(" "));
+    for i in super::content::summarisable(&d) {
+        let f = &d.features[i];
+        if !f.tables.is_empty() {
+            // Its text prints around its table; the table shows it is in full.
+            continue;
+        }
+        let start: String = squash(&f.text).chars().take(60).collect();
+        assert!(all.contains(&start), "{} prints its summary", f.name);
+    }
+}
+
+#[test]
+fn compact_stat_labels_keep_clear_of_their_boxes() {
+    let l = compact();
+    for (name, d) in characters() {
+        for paper in [Paper::Letter, Paper::A4] {
+            let c = compose(&d, &l, &options_for(paper, SheetTheme::Colour));
+            let r = c
+                .blocks
+                .iter()
+                .find(|r| r.block_id == "p1-stats")
+                .expect("stats")
+                .rect;
+            let n = if d.edition == crate::model_types::Edition::Dnd2024 {
+                6.0
+            } else {
+                3.0
+            };
+            let gap = 4.0;
+            let cw = (r.w - (n - 1.0) * gap) / n;
+            for (label, b) in super::tests_m5::label_boxes(&c.pages[0]) {
+                if b.y0 < r.y || b.y1 > r.y + 12.0 || b.x0 < r.x || b.x1 > r.x + r.w {
+                    continue;
+                }
+                let i = ((b.x0 - r.x) / (cw + gap)).floor();
+                let (left, right) = (r.x + i * (cw + gap), r.x + i * (cw + gap) + cw);
+                let pad = (b.x0 - left).min(right - b.x1);
+                assert!(
+                    pad >= 2.5,
+                    "{name} {paper:?}: {label:?} {pad:.1} pt from its box"
+                );
+            }
+        }
+    }
+}

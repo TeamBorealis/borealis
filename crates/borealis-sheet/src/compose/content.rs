@@ -479,11 +479,7 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
         }
         "summary" => {
             let all: HashSet<usize> = (0..d.features.len()).collect();
-            let q = feature_queue(d, &all, (k, w))
-                .into_iter()
-                .map(Item::P)
-                .collect();
-            return retitled(q, &content_title(spec));
+            return summaries(env, spec, (k, w), &all);
         }
         _ => {}
     }
@@ -509,6 +505,52 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
             .map(Item::P),
     );
     retitled(q, &content_title(spec))
+}
+
+/// The features in the summary arrangement, `summarised` as summaries and the rest in full.
+fn summaries(
+    env: &Env,
+    spec: &BlockSpec,
+    (k, w): (f32, f32),
+    summarised: &HashSet<usize>,
+) -> VecDeque<Item> {
+    let q = feature_queue(env.d, summarised, (k, w))
+        .into_iter()
+        .map(Item::P)
+        .collect();
+    retitled(q, &content_title(spec))
+}
+
+/// Whether a features block in the summary arrangement prints full text where it fits
+/// (`"summaries": "to-fit"`).
+pub(crate) fn full_text_to_fit(spec: &BlockSpec) -> bool {
+    spec.kind_id == "features"
+        && spec.arrangement == "summary"
+        && spec.opt_str("summaries") == Some("to-fit")
+}
+
+/// The features that have a summary shorter than their text.
+pub(crate) fn summarisable(d: &SheetData) -> Vec<usize> {
+    (0..d.features.len())
+        .filter(|&i| {
+            let f = &d.features[i];
+            !f.summary.is_empty() && f.summary != f.text
+        })
+        .collect()
+}
+
+/// The flow queue of a summary-arrangement features chain with `summarised` as summaries.
+pub(crate) fn summary_queue(
+    env: &Env,
+    spec: &BlockSpec,
+    (k, w): (f32, f32),
+    summarised: &HashSet<usize>,
+) -> VecDeque<Item> {
+    let mut q = summaries(env, spec, (k, w), summarised);
+    if let Some(t) = extra_title(spec) {
+        q.push_front(Item::U(t));
+    }
+    q
 }
 
 /// The features with the block's own title in place of their first heading (a deity row may
@@ -622,6 +664,10 @@ fn spell_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item> {
             }));
         }
         q.push_back(Item::F(Filler::Gap(BLOCK_GAP)));
+    }
+    if by_level && !d.spellcasting.casters.is_empty() {
+        // The room under the names is ruled for spells to add (it squeezes to nothing).
+        q.push_back(Item::F(Filler::Notes(None, false)));
     }
     q
 }

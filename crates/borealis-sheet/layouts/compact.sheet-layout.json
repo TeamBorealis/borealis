@@ -86,7 +86,13 @@
           "w": 6,
           "h": 6,
           "arrangement": "compact",
-          "title": null
+          "title": null,
+          "options": {
+            "emptyAs": {
+              "kind": "conditions",
+              "arrangement": "grid"
+            }
+          }
         },
         {
           "id": "p1-features",
@@ -97,7 +103,8 @@
           "h": 21,
           "arrangement": "summary",
           "options": {
-            "columns": 2
+            "columns": 2,
+            "summaries": "to-fit"
           },
           "fit": {
             "shrink": true
@@ -112,7 +119,11 @@
           "h": 25,
           "arrangement": "by-level",
           "options": {
-            "columns": 1
+            "columns": 1,
+            "emptyAs": {
+              "kind": "notes",
+              "title": "Notes"
+            }
           }
         },
         {
@@ -121,7 +132,13 @@
           "x": 0,
           "y": 46,
           "w": 4,
-          "h": 8
+          "h": 8,
+          "options": {
+            "emptyAs": {
+              "kind": "notes",
+              "title": "Notes"
+            }
+          }
         },
         {
           "id": "p1-equipment",

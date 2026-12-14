@@ -182,6 +182,47 @@ fn spec_for(env: &Env, page: usize, b: &Block, geo: &GridGeometry) -> BlockSpec 
     }
 }
 
+/// Block option: what prints in the block's place when its kind has nothing for this character
+/// (`{"kind": "notes", "arrangement": .., "title": "Notes" | null}`). The Compact layout prints
+/// conditions and notes where a non-caster's spell blocks would be blank.
+pub(crate) const EMPTY_AS: &str = "emptyAs";
+
+/// `spec`, or the block its `emptyAs` option names when `spec` has no content for this character.
+/// The stand-in keeps the rectangle, text sizes and frame; it takes its own default options.
+fn stand_in(env: &Env, spec: BlockSpec) -> BlockSpec {
+    let Some(Value::Object(alt)) = spec.options.get(EMPTY_AS) else {
+        return spec;
+    };
+    let Some(kind) = alt
+        .get("kind")
+        .and_then(Value::as_str)
+        .and_then(crate::sheet_layout::block_kind)
+    else {
+        return spec;
+    };
+    if kind.id == spec.kind_id || content::has_content(env, &spec) {
+        return spec;
+    }
+    let arrangement = alt
+        .get("arrangement")
+        .and_then(Value::as_str)
+        .and_then(|a| kind.arrangement(a))
+        .unwrap_or_else(|| kind.default_arrangement());
+    let title = match alt.get("title") {
+        Some(Value::Null) => Title::Hidden,
+        Some(Value::String(t)) => Title::Text(t.clone()),
+        _ => Title::Default,
+    };
+    BlockSpec {
+        kind_id: kind.id.to_string(),
+        kind: Some(kind),
+        arrangement: arrangement.id.to_string(),
+        title,
+        options: Map::new(),
+        ..spec
+    }
+}
+
 fn chain_key(s: &BlockSpec) -> String {
     let filter: Vec<String> = FILTER_KEYS
         .iter()
@@ -210,7 +251,7 @@ pub(crate) fn plan(env: &Env) -> Plan {
         let idx = pages.len();
         let mut blocks: Vec<BlockSpec> = reading_order(page)
             .into_iter()
-            .map(|b| spec_for(env, idx, b, &geo))
+            .map(|b| stand_in(env, spec_for(env, idx, b, &geo)))
             .collect();
         let portrait = blocks.iter().any(|b| b.kind_id == "portrait");
         for b in &mut blocks {

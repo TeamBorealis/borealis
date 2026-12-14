@@ -265,7 +265,7 @@ fn classic_arrangements_draw_their_own_shapes() {
 }
 
 /// Bounds of each caps label (`Lbl` leaf) on `p`.
-fn label_boxes(p: &crate::pdf::PdfPage) -> Vec<(String, super::geom::Bounds)> {
+pub(super) fn label_boxes(p: &crate::pdf::PdfPage) -> Vec<(String, super::geom::Bounds)> {
     let mut out = Vec::new();
     let mut cur: Option<(String, Option<super::geom::Bounds>)> = None;
     for op in &p.ops {

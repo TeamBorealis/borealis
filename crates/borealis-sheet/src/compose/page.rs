@@ -303,8 +303,12 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
         chain_fits(env, &queue_at(s), &rects, k_of(env, s))
     })
     .unwrap_or(if first.shrink { first.min } else { first.base });
+    let mut q = queue_at(size);
+    if content::full_text_to_fit(first) {
+        q = full_text_where_it_fits(env, first, (k_of(env, size), w), &rects).unwrap_or(q);
+    }
     ChainRun {
-        q: queue_at(size),
+        q,
         size,
         ordinal: 1,
         last_page: 0,
@@ -312,6 +316,29 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
         name: content::display_name(env, first),
         last_member: *members.last().unwrap_or(&(p0, b0)),
     }
+}
+
+/// A summary-arrangement features chain at its fitted scale `k`: each feature in reading order
+/// prints its full text instead of its summary when the chain still fits (real pours, so the
+/// text never shrinks for it). `None` when no feature gains its full text.
+fn full_text_where_it_fits(
+    env: &Env,
+    first: &BlockSpec,
+    (k, w): (f32, f32),
+    rects: &[(RectPt, usize)],
+) -> Option<VecDeque<Item>> {
+    let mut summarised: std::collections::HashSet<usize> = (0..env.d.features.len()).collect();
+    let mut best = None;
+    for i in content::summarisable(env.d) {
+        summarised.remove(&i);
+        let trial = content::summary_queue(env, first, (k, w), &summarised);
+        if chain_fits(env, &trial, rects, k) {
+            best = Some(trial);
+        } else {
+            summarised.insert(i);
+        }
+    }
+    best
 }
 
 fn report_for(env: &Env, page_no: u32, page_id: &str, spec: &BlockSpec) -> BlockReport {
