@@ -1,11 +1,13 @@
 /**
  * What a pointer drag means at each moment (spec §11.2.1, §11.3): over the drop target that removes (`overPalette`: since the
  * §11 redesign the editor's left column, which replaced the palette) = delete; the pointer over another
- * block = swap with that block (the cell the POINTER is over decides, never ghost overlap); over empty cells = move, refused
- * when the ghost would partly overlap another block. Resizing never swaps.
+ * block = swap with that block (the block the POINTER is over decides, never ghost overlap: the block as it is drawn, its
+ * printed rectangle, see `printedRects.ts`); over empty cells = move, refused when the ghost would partly overlap another
+ * block. Resizing never swaps. Moves and resizes are in cells.
  */
 import type { LayoutBlock } from "../../../api/contract";
-import { cellAt, checkRect, containsCell, movedRect, resizedRect, type CellRect, type PaperGeometry, type RectCheck, type ResizeHandle } from "./geometry";
+import { cellAt, cellRectPt, checkRect, movedRect, resizedRect, type CellRect, type PaperGeometry, type RectCheck, type ResizeHandle } from "./geometry";
+import { pointOn, type PtRect } from "./printedRects";
 
 export type DragIntent =
   | { type: "idle" }
@@ -23,6 +25,8 @@ export interface DragInput {
   start: { x: number; y: number };
   now: { x: number; y: number };
   overPalette: boolean;
+  /** Where the page's blocks are drawn, by id (absent: at their cells). */
+  rects?: ReadonlyMap<string, PtRect>;
 }
 
 /** Pointer travel (in points) before a press becomes a drag. */
@@ -41,8 +45,8 @@ export function dragIntent(d: DragInput): DragIntent {
     return { type: "place", rect, check: checkRect(d.blocks, rect, d.dragged.id) };
   }
   if (d.overPalette) return { type: "delete" };
-  const cell = cellAt(d.geometry, d.now.x, d.now.y);
-  const target = d.blocks.find((b) => b.id !== d.dragged.id && containsCell(b, cell));
+  const drawn = (b: LayoutBlock): PtRect => d.rects?.get(b.id) ?? cellRectPt(d.geometry, b);
+  const target = d.blocks.find((b) => b.id !== d.dragged.id && pointOn(drawn(b), d.now));
   if (target) return { type: "swap", target };
   const rect = movedRect(d.geometry, d.dragged, dx, dy);
   return { type: "place", rect, check: checkRect(d.blocks, rect, d.dragged.id) };

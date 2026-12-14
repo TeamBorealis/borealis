@@ -6,11 +6,11 @@
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetLayout } from "../../../api/contract";
 import { BlockMore } from "./BlockMore";
-import { cellRectPt, type PaperGeometry } from "./geometry";
 import { BinIcon, DotsIcon } from "./icons";
 import { betterArrangement } from "./inspectorState";
 import { arrangementOf, kindName, kindOf } from "./layoutOps";
 import { PopupMenu, type MenuEntry } from "./PopupMenu";
+import type { PtRect } from "./printedRects";
 import { PX_PER_PT } from "./zoom";
 
 /** Bar height and its gap to the block (px). */
@@ -43,7 +43,8 @@ export interface BlockBarProps {
   block: LayoutBlock;
   cat: LayoutCatalogue | null;
   report: BlockReport | undefined;
-  geometry: PaperGeometry;
+  /** Where the block is drawn (its printed rectangle): the bar sits above it. */
+  rect: PtRect;
   scale: number;
   /** The bar's first control (Enter on the block focuses it). */
   barRef: RefObject<HTMLButtonElement>;
@@ -64,7 +65,7 @@ export function BlockBar(p: BlockBarProps) {
   const name = kindName(cat, b.kind);
   const kind = kindOf(cat, b.kind);
   const arr = kind?.arrangements.find((a) => a.id === arrangementOf(cat, b));
-  const r = cellRectPt(p.geometry, b);
+  const r = p.rect;
   const below = r.y * p.scale * PX_PER_PT < BAR_PX + BAR_GAP_PX;
   const top = below ? `calc(${(r.y + r.h) * p.scale}pt + ${BAR_GAP_PX}px)` : `calc(${r.y * p.scale}pt - ${BAR_PX + BAR_GAP_PX}px)`;
 

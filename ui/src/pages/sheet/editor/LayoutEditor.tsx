@@ -10,12 +10,13 @@ import { EditorColumn, LayoutMenuButton } from "./EditorColumn";
 import { LayoutSettingsDialog, PageSettingsDialog, ShortcutsDialog } from "./EditorDialogs";
 import { EditorPane } from "./EditorPane";
 import { EditorToasts } from "./EditorToasts";
-import { firstFree, paperGeometry } from "./geometry";
+import { cellRectPt, firstFree, paperGeometry } from "./geometry";
 import { historyCommand, isTextTarget } from "./keyboard";
 import { layoutMenuEntries, pageEntries, type LayoutMenuActions } from "./layoutMenu";
 import { comfortableSize, findBlock, notOnSheet } from "./layoutOps";
 import { stackPages, type StackPage } from "./pageStack";
 import { reportsOf } from "./previewPages";
+import { drawnRects, type PtRect } from "./printedRects";
 import { statusLine } from "./statusLine";
 import { focusBlock, useBlockActions } from "./useBlockActions";
 import { blockElement, type Ghost, useBlockDrag } from "./useBlockDrag";
@@ -83,6 +84,10 @@ export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) 
   const selected = doc.history?.present.selected ?? null;
   const stack = useMemo(() => stackPages(preview, layout), [preview, layout]);
   const reports = useMemo(() => reportsOf(preview, layout, page), [preview, layout, page]);
+  const composedFor = doc.composedFor;
+  const rectsOf = useCallback((i: number): Map<string, PtRect> =>
+    drawnRects(layout?.pages[i], geometry, paper, reportsOf(preview, layout, i), composedFor), [composedFor, geometry, layout, paper, preview]);
+  const rects = useMemo(() => rectsOf(page), [rectsOf, page]);
   const size = usePaneSize(scrollRef, !!layout);
   const fit = fitScale(size.width - (stack.length > 1 ? 2 * RAIL_SPACE_PX : 0), size.height, geometry);
   const scale = zoom === "fit" ? fit : zoom;
@@ -112,7 +117,7 @@ export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) 
   const refuse = useCallback((m: string) => { say(m); push(m); }, [push, say]);
 
   const drag = useBlockDrag({
-    blocks: acts.blocks, geometry, dropRef: columnRef,
+    blocks: acts.blocks, geometry, rects, dropRef: columnRef,
     cb: {
       name: acts.name, baseOf, refuse,
       select: (id) => { if (id !== selected) doc.view({ page: (layout && findBlock(layout, id)?.page) ?? page, selected: id }); },
@@ -212,13 +217,13 @@ export function LayoutEditor({ characterId, look, onClose }: LayoutEditorProps) 
       />
       {layout ? (
         <EditorPane
-          scrollRef={scrollRef} layout={layout} preview={preview} stack={stack} page={page} selected={selected} cat={cat}
+          scrollRef={scrollRef} layout={layout} preview={preview} rectsOf={rectsOf} stack={stack} page={page} selected={selected} cat={cat}
           geometry={geometry} scale={scale} classic={classic} ink={ink} accent={accent} drag={drag} ghostsOf={ghostsOf}
           pageEl={els.set} onBlockKey={acts.onBlockKey} onSelect={(i, id) => doc.view({ page: i, selected: id })}
           onScrolledTo={onScrolledTo} onGo={onGo} onPinch={(dy) => setZoom(pinchZoom(scale, dy))}
           pageEntries={(i) => pageEntries({ page: i, pageCount }, menuActions)}
           bar={sel && (
-            <BlockBar key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)} geometry={geometry} scale={scale} barRef={barRef}
+            <BlockBar key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)} rect={rects.get(sel.id) ?? cellRectPt(geometry, sel)} scale={scale} barRef={barRef}
               onChange={(p, m) => acts.patch(sel.id, p, m)} onRemove={() => acts.remove(sel.id)} onBack={() => focusBlock(els.pageRef.current, sel.id)} />
           )}
         />

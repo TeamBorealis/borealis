@@ -9,10 +9,13 @@ import type { LayoutBlock, SwapOutcome } from "../../../api/contract";
 import { refusedGhostText, swapGhostA, swapGhostB } from "./announce";
 import { dragIntent, type DragIntent } from "./dragPlan";
 import { rectOf, type CellRect, type PaperGeometry, type ResizeHandle } from "./geometry";
+import type { PtRect } from "./printedRects";
 
 export interface Ghost {
   key: string;
   rect: CellRect;
+  /** Drawn here instead of at `rect` (a swap ghost covers the block as it printed). */
+  at?: PtRect;
   tone: "ok" | "bad" | "swap" | "swap2";
   label: string;
 }
@@ -64,19 +67,21 @@ function inside(el: HTMLElement | null, x: number, y: number): boolean {
 export function useBlockDrag(opts: {
   blocks: readonly LayoutBlock[];
   geometry: PaperGeometry;
+  /** Where the page's blocks are drawn (their printed rectangles), by id. */
+  rects: ReadonlyMap<string, PtRect>;
   /** The element a block dropped on removes it (the editor's left column). */
   dropRef: RefObject<HTMLElement>;
   cb: DragCallbacks;
 }) {
-  const { blocks, geometry, dropRef, cb } = opts;
+  const { blocks, geometry, rects, dropRef, cb } = opts;
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [dragging, setDragging] = useState<{ id: string; swapping: boolean } | null>(null);
   const drag = useRef<DragState | null>(null);
-  const live = useRef({ blocks, geometry, cb });
-  live.current = { blocks, geometry, cb };
+  const live = useRef({ blocks, geometry, rects, cb });
+  live.current = { blocks, geometry, rects, cb };
 
   const ghostsFor = useCallback((d: DragState, dragged: LayoutBlock): Ghost[] => {
-    const { cb: c } = live.current;
+    const { cb: c, rects: drawn } = live.current;
     const i = d.intent;
     if (i.type === "place") {
       if (i.check.ok) return [{ key: "g", rect: i.rect, tone: "ok", label: `${i.rect.w} × ${i.rect.h}` }];
@@ -88,8 +93,8 @@ export function useBlockDrag(opts: {
     const aLabel = o ? swapGhostA(o) : `⇄ ${c.name(dragged.kind)}`;
     const bLabel = o ? swapGhostB(o) : c.name(i.target.kind);
     return [
-      { key: "a", rect: rectOf(i.target), tone: "swap", label: aLabel },
-      { key: "b", rect: rectOf(dragged), tone: "swap2", label: bLabel },
+      { key: "a", rect: rectOf(i.target), at: drawn.get(i.target.id), tone: "swap", label: aLabel },
+      { key: "b", rect: rectOf(dragged), at: drawn.get(dragged.id), tone: "swap2", label: bLabel },
     ];
   }, []);
 
@@ -123,12 +128,12 @@ export function useBlockDrag(opts: {
     const d = drag.current;
     if (!d) return;
     const page = d.pageEl;
-    const { blocks: bs, geometry: g, cb: c } = live.current;
+    const { blocks: bs, geometry: g, rects: drawn, cb: c } = live.current;
     const dragged = bs.find((b) => b.id === d.id);
     if (!dragged) return;
     const now = pagePoint(page, g, e.clientX, e.clientY);
     const overPalette = d.mode === "move" && inside(dropRef.current, e.clientX, e.clientY);
-    d.intent = dragIntent({ blocks: bs, geometry: g, dragged, mode: d.mode, start: d.start, now, overPalette });
+    d.intent = dragIntent({ blocks: bs, geometry: g, dragged, mode: d.mode, start: d.start, now, overPalette, rects: drawn });
     if (d.intent.type === "idle") return;
     const el = blockElement(page, d.id);
     if (el && d.mode === "move") el.style.transform = `translate(${now.x - d.start.x}pt, ${now.y - d.start.y}pt)`;

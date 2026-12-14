@@ -12,12 +12,15 @@ import type { MenuEntry } from "./PopupMenu";
 import { PageRail } from "./PageRail";
 import type { StackPage } from "./pageStack";
 import { reportsOf } from "./previewPages";
+import type { PtRect } from "./printedRects";
 import type { Ghost, useBlockDrag } from "./useBlockDrag";
 
 export interface EditorPaneProps {
   scrollRef: RefObject<HTMLDivElement>;
   layout: SheetLayout;
   preview: ComposedPreview | null;
+  /** Where the blocks of a layout page are drawn (their printed rectangles), by block id. */
+  rectsOf(page: number): ReadonlyMap<string, PtRect>;
   stack: StackPage[];
   /** The current layout page. */
   page: number;
@@ -98,6 +101,7 @@ export function EditorPane(p: EditorPaneProps) {
               geometry={p.geometry}
               scale={p.scale}
               reports={designed ? reportsOf(p.preview, p.layout, s.index) : new Map()}
+              rects={designed ? p.rectsOf(s.index) : new Map()}
               baseSize={p.layout.text.base}
               selected={mine ? p.selected : null}
               classic={p.layout.style === "classic" || p.classic}

@@ -224,4 +224,27 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await ctx.screen.getByRole('menu', 'Arrangement').getByRole('menuitemradio', /^2 columns/).tap();
     await expect(live(ctx)).toHaveText('Arrangement: 2 columns.');
   });
+
+  test('Compact: a block whose edge moved is outlined where it printed, not at its cells (§7 rule 12)', async (ctx) => {
+    await openEditor(ctx);
+    await ctx.screen.getByRole('button', /^Layout \(all characters\)/).tap();
+    await ctx.screen.getByRole('option', /^Compact/).tap();
+    await expect(live(ctx)).toHaveText('Every character\'s sheet now uses "Compact (one page)".');
+    // The spell column is designed 23 rows tall (rows 26-48); the mock's flexible edge gives 4 of them to the features
+    // block under it, so its outline is 19 rows tall. Rows measured on the page as drawn: (height + gutter) / row pitch.
+    let rows = '';
+    for (let i = 0; i < 30 && rows !== '19'; i++) {
+      rows = await ctx.browser.evaluate((_: null) => {
+        const blk = [...document.querySelectorAll<HTMLElement>('.le-blk')].find((b) => /column 9, row 26, 4 by 23 cells/.test(b.getAttribute('aria-label') ?? ''));
+        if (!blk) return '';
+        const page = blk.closest<HTMLElement>('.le-page')!;
+        const a4 = page.dataset.paper === 'a4';
+        const [h, bottom] = a4 ? [842, 794] : [792, 736];
+        const pt = (blk.getBoundingClientRect().height / page.getBoundingClientRect().height) * h;
+        return String(Math.round((pt + 6) / ((bottom - 40) / 58)));
+      }, null);
+      if (rows !== '19') await new Promise((r) => setTimeout(r, 100));
+    }
+    expectEqual('the spell column is outlined at its printed 19 rows', '19', rows);
+  });
 });

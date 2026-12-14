@@ -1,13 +1,14 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { BlockReport, LayoutBlock, LayoutCatalogue } from "../../../api/contract";
-import { cellRectPt, type PaperGeometry } from "./geometry";
 import { ContinuesIcon } from "./icons";
 import { arrangementName, arrangementOf, frameOf, kindName, kindOf, titleOf } from "./layoutOps";
+import type { PtRect } from "./printedRects";
 
 export interface BlockViewProps {
   block: LayoutBlock;
   cat: LayoutCatalogue | null;
-  geometry: PaperGeometry;
+  /** Where the block is drawn: the rectangle it printed in (flexible edges move it off its cells), else its cells. */
+  rect: PtRect;
   report: BlockReport | undefined;
   /** The layout's base text size (for the "text shrunk" badge). */
   baseSize: number;
@@ -44,7 +45,7 @@ export function continuesOn(report: BlockReport | undefined): number | null {
  */
 export function BlockView(p: BlockViewProps) {
   const { block: b, cat } = p;
-  const r = cellRectPt(p.geometry, b);
+  const r = p.rect;
   const name = kindName(cat, b.kind);
   const title = titleOf(cat, b);
   const frame = frameOf(cat, b);

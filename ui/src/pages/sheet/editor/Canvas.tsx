@@ -3,6 +3,7 @@ import type { BlockReport, LayoutCatalogue, LayoutPage } from "../../../api/cont
 import { BlockView } from "./BlockView";
 import { cellRectPt, readingOrder, type PaperGeometry } from "./geometry";
 import { gapLine, type StackPage } from "./pageStack";
+import type { PtRect } from "./printedRects";
 import type { Ghost, useBlockDrag } from "./useBlockDrag";
 
 export interface CanvasProps {
@@ -14,6 +15,8 @@ export interface CanvasProps {
   scale: number;
   /** Reports of the blocks on this page, by block id. */
   reports: ReadonlyMap<string, BlockReport>;
+  /** Where each block of this page is drawn (its printed rectangle, `printedRects.ts`), by block id. */
+  rects: ReadonlyMap<string, PtRect>;
   baseSize: number;
   selected: string | null;
   classic: boolean;
@@ -30,7 +33,7 @@ export interface CanvasProps {
 }
 
 function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
-  const r = cellRectPt(geometry, g.rect);
+  const r = g.at ?? cellRectPt(geometry, g.rect);
   return (
     <div className={`le-ghost ${g.tone}`} data-ghost={g.tone} style={{ left: `${r.x}pt`, top: `${r.y}pt`, width: `${r.w}pt`, height: `${r.h}pt` }}>
       <span className="le-glb">{g.label}</span>
@@ -80,7 +83,7 @@ export function Canvas(p: CanvasProps) {
               key={b.id}
               block={b}
               cat={p.cat}
-              geometry={g}
+              rect={p.rects.get(b.id) ?? cellRectPt(g, b)}
               report={p.reports.get(b.id)}
               baseSize={b.fit?.base ?? p.baseSize}
               selected={p.selected === b.id}

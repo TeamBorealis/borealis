@@ -6,6 +6,10 @@
 // - a swap exchanges the two rectangles exactly and picks each block's arrangement by the last rules of §11.2.3 only
 //   (the layout's family, the comfortable size that misses the rectangle by the fewest cells, the current one, catalogue
 //   order);
+// - flexible edges (`"flex": true`, spec §7 rule 12): where one flexible block sits right above another with the same
+//   columns, the edge between them moves by whole rows so a block under its comfortable height takes the rows the other
+//   has over its own (the engine measures text and also moves edges between groups of blocks); the report's `rect` is
+//   the moved rectangle, as the engine's is;
 // - page HTML is empty, so the canvas shows the block outlines only.
 import type { SheetPaper } from "../types/settings";
 import type {
@@ -17,6 +21,8 @@ import { kindInfo } from "./sheet-catalogue";
 
 /** A rectangle under this share of its arrangement's comfortable area does not hold its content in the mock. */
 const CROWDED_SHARE = 0.5;
+/** Structural floor of every block in rows (§6). */
+const BLOCK_FLOOR = 2;
 
 /** Letter / A4 grid (§5): left 42, top 40, right 570 / 553, bottom 736 / 794, 6 pt gutters. */
 export function cellRect(paper: SheetPaper, b: Pick<LayoutBlock, "x" | "y" | "w" | "h">) {
@@ -29,6 +35,28 @@ export function cellRect(paper: SheetPaper, b: Pick<LayoutBlock, "x" | "y" | "w"
 const arrangementOf = (b: LayoutBlock): string => b.arrangement ?? kindInfo(b.kind)?.arrangements[0]?.id ?? "";
 const arrangementInfo = (b: LayoutBlock, id = arrangementOf(b)): ArrangementInfo | undefined => kindInfo(b.kind)?.arrangements.find((a) => a.id === id);
 const nameOf = (b: LayoutBlock): string => (typeof b.title === "string" && b.title.trim() ? b.title : kindInfo(b.kind)?.name ?? b.kind);
+
+/** The rows a flexible block wants in the mock: its arrangement's comfortable height, at least the 2-row floor. */
+const wantRows = (b: LayoutBlock): number => Math.max(BLOCK_FLOOR, arrangementInfo(b)?.h ?? b.h);
+const isFlex = (b: LayoutBlock): boolean => b.options?.flex === true && !!kindInfo(b.kind);
+
+/** A page's blocks with their flexible edges moved (top edge first); blocks without a flexible edge keep their cells. */
+export function flexBlocks(blocks: readonly LayoutBlock[]): LayoutBlock[] {
+  const out = blocks.map((b) => ({ ...b }));
+  const edges = out
+    .flatMap((a) => out.filter((b) => b.y === a.y + a.h && b.x === a.x && b.w === a.w).map((b) => [a, b] as const))
+    .filter(([a, b]) => isFlex(a) && isFlex(b))
+    .sort(([a], [b]) => a.y + a.h - (b.y + b.h));
+  for (const [above, below] of edges) {
+    const down = Math.min(wantRows(above) - above.h, below.h - wantRows(below));
+    const up = Math.min(wantRows(below) - below.h, above.h - wantRows(above));
+    const rows = down > 0 ? down : up > 0 ? -up : 0;
+    above.h += rows;
+    below.y += rows;
+    below.h -= rows;
+  }
+  return out;
+}
 
 /** Entries that do not fit in the mock's estimate (0 = fits). */
 function crowding(b: LayoutBlock, arrangement = arrangementOf(b)): number {
@@ -45,7 +73,7 @@ function numberPages(layout: SheetLayout): PagePlan[] {
   let n = 0;
   return layout.pages.map((p) => {
     const designed = ++n;
-    const continuation = p.blocks.some((b) => crowding(b) > 0) ? ++n : null;
+    const continuation = flexBlocks(p.blocks).some((b) => crowding(b) > 0) ? ++n : null;
     return { designed, continuation };
   });
 }
@@ -57,7 +85,7 @@ export function mockComposePreview(layout: SheetLayout, paper: SheetPaper, info:
     { html: "", kind: { type: "designed" as const, index: i }, number: p.designed },
     ...(p.continuation === null ? [] : [{ html: "", kind: { type: "continuation" as const, index: i }, number: p.continuation }]),
   ]);
-  const blocks: BlockReport[] = layout.pages.flatMap((pg, i) => pg.blocks.map((b) => {
+  const blocks: BlockReport[] = layout.pages.flatMap((pg, i) => flexBlocks(pg.blocks).map((b) => {
     const over = crowding(b);
     const whole = kindInfo(b.kind)?.fit === "whole";
     return {

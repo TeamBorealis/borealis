@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MockApi } from "../../../api/mock";
 import { renderApp, seededId } from "../../../test/utils";
+import { cellRectPt, paperGeometry } from "./geometry";
 
 // #87 layout editor (§11 redesign, §11.2, §11.3, §15) against the mock Api with the hidden switch on. The mock engine
 // (api/mock/sheet-engine-mock.ts) measures no text: frames only, and a swap exchanges the rectangles and adapts by
@@ -301,6 +302,30 @@ describe("#87 layout editor: saving", () => {
     await user.click(screen.getByRole("option", { name: /^Compact/ }));
     await waitFor(async () => expect((await api.listLayouts()).defaultId).toBe("builtin:compact"));
     await said('Every character\'s sheet now uses "Compact (one page)".');
+  });
+
+  it("Compact: a flexed block is outlined where it printed; resizing it still edits its cells (§7 rule 12)", async () => {
+    const { user } = await openEditor();
+    await user.click(screen.getByRole("button", { name: /Layout \(all characters\)/ }));
+    await user.click(screen.getByRole("option", { name: /^Compact/ }));
+    const spells = () => screen.getByRole("group", { name: /column 9, row 26, 4 by 2\d cells/ });
+    await waitFor(() => expect(spells()).toBeTruthy());
+    const g = paperGeometry(document.querySelector<HTMLElement>(".le-page")!.dataset.paper === "a4" ? "a4" : "letter");
+    const drawn = () => ({ top: parseFloat(spells().style.top), height: parseFloat(spells().style.height) });
+    // Designed at rows 25-47; the mock gives its last 4 rows to the features block under it, as the engine's flex does.
+    const printed = cellRectPt(g, { x: 8, y: 25, w: 4, h: 19 });
+    await waitFor(() => expect(drawn().height).toBeCloseTo(printed.h, 3));
+    expect(drawn().top).toBeCloseTo(printed.y, 3);
+    const more = screen.getByRole("group", { name: /column 9, row 49, 4 by 2 cells/ });
+    expect(parseFloat(more.style.top)).toBeCloseTo(cellRectPt(g, { x: 8, y: 44, w: 4, h: 6 }).y, 3);
+    act(() => spells().focus());
+    await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+    await waitFor(() => expect(live().textContent).toMatch(/resized at column 9, row 26\. 4 by 22 cells\.$/));
+    expect(spells().getAttribute("aria-label")).toMatch(/4 by 22 cells/);
+    // A row now lies between it and the features block under it, so no edge moves: both print at their cells again.
+    await waitFor(() => expect(drawn().height).toBeCloseTo(cellRectPt(g, { x: 8, y: 25, w: 4, h: 22 }).h, 3));
+    const after = screen.getByRole("group", { name: /column 9, row 49, 4 by 2 cells/ });
+    expect(parseFloat(after.style.top)).toBeCloseTo(cellRectPt(g, { x: 8, y: 48, w: 4, h: 2 }).y, 3);
   });
 
   it("Export names only the file, never the folder it went to", async () => {

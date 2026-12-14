@@ -12,6 +12,7 @@ import { errorMessage } from "../../../state/useAsync";
 import { canRedo, canUndo, record, redo, setView, startHistory, undo, type History } from "./history";
 import { layoutKey } from "./layoutOps";
 import { latestRunner } from "../pickers/latestRunner";
+import type { ComposedFor } from "./printedRects";
 
 /** Least time between two previews while the art slider is dragged (§9.9: the page follows the drag). */
 const ART_STEP_GAP_MS = 60;
@@ -31,6 +32,8 @@ export interface LayoutDoc {
   layout: SheetLayout | null;
   dirty: boolean;
   preview: ComposedPreview | null;
+  /** The layout and paper `preview` was composed for (it may be older than `layout` while a new one is on its way). */
+  composedFor: ComposedFor | null;
   unplaced: UnplacedBlockInfo[];
   error: string | null;
   load(id: string): Promise<boolean>;
@@ -59,7 +62,7 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   const [history, setHistory] = useState<History | null>(null);
   const [saved, setSaved] = useState<SheetLayout | null>(null);
   const savedKey = useMemo(() => layoutKey(saved), [saved]);
-  const [preview, setPreview] = useState<ComposedPreview | null>(null);
+  const [composed, setComposed] = useState<{ preview: ComposedPreview; for: ComposedFor } | null>(null);
   const [unplaced, setUnplaced] = useState<UnplacedBlockInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
   const ask = useRef(0);
@@ -101,7 +104,7 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
     const run = () => {
       const token = ++ask.current;
       return api.composePreview({ characterId, layout, look: { design, artAmount }, paper, ink })
-        .then((p) => { if (token === ask.current) setPreview(p); }, (e) => { if (token === ask.current) setError(errorMessage(e)); });
+        .then((p) => { if (token === ask.current) setComposed({ preview: p, for: { layout, paper } }); }, (e) => { if (token === ask.current) setError(errorMessage(e)); });
     };
     if (lastArt.current !== artAmount) {
       lastArt.current = artAmount;
@@ -154,7 +157,7 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
   }, [api, layout]);
 
   return {
-    catalogue, sourceId, history, layout, preview, unplaced, error,
+    catalogue, sourceId, history, layout, preview: composed?.preview ?? null, composedFor: composed?.for ?? null, unplaced, error,
     dirty: !!layout && layoutKey(layout) !== savedKey,
     load, adopt, commit, view, undo: doUndo, redo: doRedo,
     canUndo: !!history && canUndo(history), canRedo: !!history && canRedo(history),
