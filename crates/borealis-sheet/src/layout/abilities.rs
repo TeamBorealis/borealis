@@ -2,12 +2,14 @@
 //! proficiency block and an alphabetical skill list).
 
 use super::art_place::place;
-use super::grid::{Align, Canvas, Col, Grid, Txt};
+use super::grid::{Align, Canvas, Col, Grid, Txt, FIELD_PAD};
 use super::LayoutOptions;
 use crate::art::ArtId;
+use crate::fonts::text_width;
 use crate::fonts::Style;
 use crate::model_ids as id;
 use crate::model_types::{AbilityData, Edition, SheetData, SkillData};
+use crate::pdf_draw::typographic_minus;
 use crate::pdf_draw::{signed, Paint, Path};
 use crate::pdf_form::{Mark, Shape};
 
@@ -139,6 +141,11 @@ pub(crate) fn rows_legend(c: &mut Canvas, x: f32, y: f32) {
     legend(c, x, y);
 }
 
+/// Start of the ability name on a card, its widest room, and the least gap to the big number.
+const NAME_X: f32 = 45.0;
+const NAME_ROOM: f32 = 66.0;
+const NAME_GAP: f32 = 4.0;
+
 fn card_header(c: &mut Canvas, rect: (f32, f32, f32), a: &AbilityData, swap: bool, ink: bool) {
     header_with_ids(c, rect, a, (swap, ink), &CardIds::sheet(a.key));
 }
@@ -158,9 +165,6 @@ pub(crate) fn header_with_ids(
         (x + 7.0, y + 1.8),
         SIGIL_SIZE / 100.0,
     );
-    let nt = Txt::new(c.s(10.6), Style::SerifBold, c.pal.ink);
-    c.put(x + 45.0, y + 16.0, &nt.within(66.0), &a.name);
-    c.label(x + 45.0, y + 26.0, Align::Start, &a.key.to_uppercase());
     let (big_id, big, small_id, small) = if swap {
         (
             ids.score.clone(),
@@ -178,6 +182,17 @@ pub(crate) fn header_with_ids(
     };
     let bt = Txt::new(c.s(21.0), Style::SerifBold, c.pal.ink).align(Align::End);
     let br = (x + w - 85.0, y + 3.0, 48.0, 29.0);
+    // The name ends a gap short of the big number (right-aligned in its box), so a long name
+    // ("Constitution", "Intelligence") on a narrow card shrinks instead of running into it.
+    let room = if c.uncut {
+        let big_w = text_width(bt.style, &typographic_minus(&big), bt.size);
+        (br.0 + br.2 - FIELD_PAD - big_w - NAME_GAP - (x + NAME_X)).clamp(10.0, NAME_ROOM)
+    } else {
+        NAME_ROOM
+    };
+    let nt = Txt::new(c.s(10.6), Style::SerifBold, c.pal.ink);
+    c.put(x + NAME_X, y + 16.0, &nt.within(room), &a.name);
+    c.label(x + NAME_X, y + 26.0, Align::Start, &a.key.to_uppercase());
     c.text_field(&big_id, &a.name, br, y + 24.0, &big, &bt);
     let (cx, cy) = (x + w - 16.5, y + 18.5);
     let ring = Paint::fill(c.pal.paper).with_stroke(c.pal.gold, 0.9);

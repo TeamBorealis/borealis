@@ -41,6 +41,8 @@ mod tests_m8;
 #[cfg(test)]
 mod tests_one_page;
 #[cfg(test)]
+mod tests_text;
+#[cfg(test)]
 mod tests_props;
 #[cfg(test)]
 mod tests_seams;

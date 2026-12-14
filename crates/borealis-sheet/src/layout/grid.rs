@@ -438,6 +438,11 @@ impl Canvas {
         let limit = t.within.unwrap_or_else(|| (self.right_edge - x).max(1.0));
         if let Some(max) = t.within {
             size = fit_size(t.style, &s, size, t.size * MIN_FIT, max);
+            if self.uncut && size < t.size {
+                // As for field values: a size scaled to the exact width can measure a rounding
+                // over it, and the text would be cut instead of shrunk.
+                size = fit_size(t.style, &s, t.size, t.size * MIN_FIT, max - FIT_SLACK);
+            }
             if text_width(t.style, &s, size) > max {
                 s = truncate(t.style, &s, size, max);
             }

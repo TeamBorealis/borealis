@@ -366,3 +366,7 @@ pub fn adapt_swap(
         (page, a, b),
     )
 }
+
+#[cfg(test)]
+#[path = "composed_render_tests.rs"]
+mod tests;

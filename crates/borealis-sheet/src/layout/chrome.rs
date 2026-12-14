@@ -108,13 +108,31 @@ fn seq_width(items: &[Seq<'_>], size: f32) -> f32 {
         .sum()
 }
 
+/// The word after the background's name on the identity line.
+const BACKGROUND_WORD: &str = " background";
+
 /// Space kept between the identity line and the meta cells, in points.
 const IDENT_GAP: f32 = 12.0;
 /// Smallest size of the identity line before its longest values are cut with an ellipsis.
 const IDENT_MIN: f32 = 7.0;
 
-/// Field values of `items`, the longest cut with an ellipsis until the line fits `max` at `size`.
-fn fitted_values(items: &[Seq<'_>], size: f32, max: f32) -> Vec<String> {
+/// Which identity value a composed page cuts first when the line is too long: the origin feat,
+/// alignment, lineage and subclass before the background, the species and, last, the class.
+fn cut_rank(fid: &str) -> u8 {
+    match fid {
+        id::ORIGIN_FEAT => 0,
+        id::CHAR_ALIGNMENT => 1,
+        id::LINEAGE | id::SUBRACE => 2,
+        id::CHAR_SUBCLASS => 3,
+        id::CHAR_BACKGROUND => 4,
+        id::RACE | id::SPECIES => 5,
+        _ => 6,
+    }
+}
+
+/// Field values of `items`, cut with an ellipsis until the line fits `max` at `size`: the
+/// longest first, or (`by_rank`) by [`cut_rank`].
+fn fitted_values(items: &[Seq<'_>], size: f32, max: f32, by_rank: bool) -> Vec<String> {
     let mut values: Vec<String> = items
         .iter()
         .map(|i| match i {
@@ -136,17 +154,27 @@ fn fitted_values(items: &[Seq<'_>], size: f32, max: f32) -> Vec<String> {
     // a bare ellipsis and the next longest is cut.
     let mut spent = vec![false; values.len()];
     while width(&values) > max {
-        let longest = items
+        let candidates = items
             .iter()
             .zip(&values)
             .enumerate()
             .filter_map(|(k, (i, v))| match i {
-                Seq::Field(_, _, _, st) if !v.is_empty() && !spent[k] => {
-                    Some((k, text_width(*st, v, size)))
+                Seq::Field(fid, _, _, st) if !v.is_empty() && !spent[k] => {
+                    Some((k, text_width(*st, v, size), cut_rank(fid)))
                 }
                 _ => None,
-            })
-            .max_by(|a, b| a.1.total_cmp(&b.1));
+            });
+        // Composed pages cut the least telling value first (the class and level last);
+        // today's pages cut the longest.
+        let longest = if by_rank {
+            candidates
+                .min_by(|a, b| a.2.cmp(&b.2).then(b.1.total_cmp(&a.1)))
+                .map(|(k, w, _)| (k, w))
+        } else {
+            candidates
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(k, w, _)| (k, w))
+        };
         let Some((k, w)) = longest else { break };
         let Seq::Field(_, _, _, st) = items[k] else {
             break;
@@ -172,7 +200,7 @@ fn inline(c: &mut Canvas, x: f32, base: f32, max: f32, size: f32, items: &[Seq<'
     } else {
         size
     };
-    let values = fitted_values(items, size, max);
+    let values = fitted_values(items, size, max, c.uncut);
     let mut cx = x;
     for (item, value) in items.iter().zip(&values) {
         match item {
@@ -356,7 +384,7 @@ pub(crate) fn header(c: &mut Canvas, g: &Grid, d: &SheetData) {
         &i.background,
         Style::SansBold,
     ));
-    items.push(Seq::Fixed(" background", Style::Sans));
+    items.push(Seq::Fixed(BACKGROUND_WORD, Style::Sans));
     if let EditionFields::Y2024(f) = &d.edition_fields {
         let feat = f.origin_feat.as_deref().unwrap_or("");
         if !feat.is_empty() {
@@ -372,6 +400,10 @@ pub(crate) fn header(c: &mut Canvas, g: &Grid, d: &SheetData) {
     // The line stops short of the meta cells (level, XP, player, rules) on its right.
     let ident_max =
         (left_limit - IDENT_GAP - MARGIN_X - HEADER_INSET).min(g.content_w() - 2.0 * HEADER_INSET);
+    // Composed pages drop the word "background" (a label) before any value is cut.
+    if c.uncut && seq_width(&items, IDENT_MIN) > ident_max {
+        items.retain(|i| !matches!(i, Seq::Fixed(BACKGROUND_WORD, _)));
+    }
     inline(
         c,
         MARGIN_X + HEADER_INSET,
