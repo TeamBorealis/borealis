@@ -122,6 +122,43 @@ describe("WB-10 tag filter builder (spec 6.3)", () => {
     await user.type(screen.getByRole("combobox", { name: "From, part 1: tag" }), "zzz");
     expect(await screen.findByText("Nothing loaded matches this filter.")).toBeTruthy();
   });
+
+  // GitHub #111 / #112: "Add group" twice gives two groups side by side; the buttons of a group add inside that group
+  // and say so (the report's second group had landed inside the first, so humanoids passed "Small or not humanoid").
+  const tagGroup = (mode: string, tag: string) => ({ node: "group", mode, items: [{ node: "row", row: { row: "tag", tag } }] });
+  for (const [first, second] of [[["any", "Small"], ["none", "Humanoid"]], [["none", "Humanoid"], ["any", "Small"]]] as const) {
+    it(`#111: "${first[0]} of ${first[1]}" then "${second[0]} of ${second[1]}" are two groups of the top All of`, async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      await renderControl(<Stateful initial={null as HomebrewExprValue<HomebrewTagFilter> | null} onValue={onValue}>
+        {(v, set) => <TagFilterBuilder label="From" value={v} onChange={set} problems={[]} targetTypes={["Companion"]} />}</Stateful>);
+      for (const [i, [mode, tag]] of [first, second].entries()) {
+        await user.click(screen.getByRole("button", { name: "Add group" }));
+        await user.selectOptions(screen.getAllByRole("combobox", { name: "From: how the parts combine" })[i + 1]!, mode);
+        await user.type(screen.getAllByRole("combobox", { name: /^From, part 1: tag$/ })[i]!, tag);
+      }
+      expect(screen.getAllByRole("button", { name: "Add test to this group" })).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: "Add group inside this group" })).toHaveLength(2);
+      expect((onValue.mock.lastCall![0] as HomebrewExprValue<HomebrewTagFilter>).value).toEqual({ shape: "model", model: { specific: false, root: {
+        node: "group", mode: "all", items: [tagGroup(first[0], first[1]), tagGroup(second[0], second[1])],
+      } } });
+    });
+  }
+
+  it("a group's own buttons add inside it", async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    await renderControl(<Stateful initial={null as HomebrewExprValue<HomebrewTagFilter> | null} onValue={onValue}>
+      {(v, set) => <TagFilterBuilder label="From" value={v} onChange={set} problems={[]} targetTypes={["Companion"]} />}</Stateful>);
+    await user.click(screen.getByRole("button", { name: "Add group" }));
+    await user.click(screen.getByRole("button", { name: "Add group inside this group" }));
+    // the outer group's own button comes after the inner group (which has one of its own)
+    await user.click(screen.getAllByRole("button", { name: "Add test to this group" }).at(-1)!);
+    const root = (onValue.mock.lastCall![0] as HomebrewExprValue<HomebrewTagFilter>).value as { model: HomebrewTagFilter };
+    const outer = root.model.root as { items: { node: string; items: { node: string }[] }[] };
+    expect(outer.items).toHaveLength(1);
+    expect(outer.items[0]!.items.map((n) => n.node)).toEqual(["row", "group", "row"]);
+  });
 });
 
 describe("WB-10 while wearing/holding builder (spec 6.3)", () => {

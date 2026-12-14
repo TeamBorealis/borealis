@@ -63,6 +63,9 @@ export function ExprTree<R>({ label, node, onChange, editor, problems, path, dep
   const removeItem = (i: number) => onChange({ ...node, items: node.items.filter((_, j) => j !== i) });
   const modeChoices = GROUP_MODES.filter((m) => !modes || modes.includes(m.value));
   const own = problems.filter((p) => p.path === path);
+  // A nested group's buttons add inside it and say so: worded like the top's, the second of two groups landed
+  // inside the first (GitHub #111).
+  const nested = depth > 0;
   return (
     <div className={`hb-group ${depth > 0 ? "hb-group-nested" : ""}`} role="group" aria-label={depth === 0 ? label : `${label}: group`}>
       <div className="hb-group-head">
@@ -100,10 +103,10 @@ export function ExprTree<R>({ label, node, onChange, editor, problems, path, dep
         })}
       </ul>
       <div className="hb-group-add">
-        <button type="button" className="hb-pick-btn" onClick={() => onChange({ ...node, items: [...node.items, { node: "row", row: editor.make() }] })}><Icon name="plus" />{editor.addLabel}</button>
+        <button type="button" className="hb-pick-btn" onClick={() => onChange({ ...node, items: [...node.items, { node: "row", row: editor.make() }] })}><Icon name="plus" />{nested ? `${editor.addLabel} to this group` : editor.addLabel}</button>
         {depth < MAX_DEPTH - 1 && (
           <button type="button" className="hb-pick-btn" onClick={() => onChange({ ...node, items: [...node.items, { node: "group", mode: "any", items: [{ node: "row", row: editor.make() }] }] })}>
-            <Icon name="plus" />Add group
+            <Icon name="plus" />{nested ? "Add group inside this group" : "Add group"}
           </button>
         )}
       </div>
