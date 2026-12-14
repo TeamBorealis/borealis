@@ -43,7 +43,7 @@ pub(crate) fn ruled_baseline(pitch: f32, size: f32) -> f32 {
     pitch - size * DESCENDER - RULE_CLEARANCE
 }
 /// Smallest type a fitted text may shrink to, as a fraction of its size.
-const MIN_FIT: f32 = 0.78;
+pub(crate) const MIN_FIT: f32 = 0.78;
 
 /// A rectangle `(x, y, w, h)`.
 pub(crate) type Rect = (f32, f32, f32, f32);
@@ -260,6 +260,9 @@ pub(crate) fn fit_size(style: Style, text: &str, size: f32, min: f32, max: f32) 
 /// Smallest size a field value shrinks to before it is cut with an ellipsis (design §5: body
 /// 7.4 pt, labels 5.4 pt; a value set smaller than its design size never goes below 6 pt).
 pub(crate) const LEGIBLE_MIN: f32 = 6.0;
+
+/// How far inside its room a shrunk value is set on composed pages (rounding).
+const FIT_SLACK: f32 = 0.05;
 
 /// `text` wrapped to `width` and cut to `max_lines`, the last kept line ending in an ellipsis
 /// when lines were cut. Lines are joined with `\n` (each already fits, so it re-wraps the same).
@@ -640,7 +643,13 @@ impl Canvas {
         let (x, y, w, h) = r;
         let avail = w - 2.0 * FIELD_PAD;
         let mut value = typographic_minus(value).into_owned();
-        let size = fit_size(t.style, &value, t.size, t.size.min(LEGIBLE_MIN), avail);
+        let min = t.size.min(LEGIBLE_MIN);
+        let mut size = fit_size(t.style, &value, t.size, min, avail);
+        if self.uncut && size < t.size {
+            // Composed pages shrink a hair inside the room: a size scaled to the exact width
+            // can measure a rounding over it and cut a value that fits.
+            size = fit_size(t.style, &value, t.size, min, avail - FIT_SLACK);
+        }
         if text_width(t.style, &value, size) > avail {
             value = truncate(t.style, &value, size, avail);
         }

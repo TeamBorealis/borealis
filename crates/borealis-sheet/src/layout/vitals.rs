@@ -1,11 +1,12 @@
 //! Vitals (AC shield, hit points, hit dice, death saves) and the stat strip.
 
-use super::grid::{wrap_lines, Align, Canvas, Txt, LABEL_SIZE};
+use super::grid::{fit_size, wrap_lines, Align, Canvas, Txt, FIELD_PAD, LABEL_SIZE};
 use crate::fonts::Style;
 use crate::model_ids as id;
 use crate::model_types::{Edition, SheetData};
 use crate::pdf_draw::{signed, Paint, Path, Seg};
 use crate::pdf_form::{Mark, Shape};
+use crate::sheet_layout::TEXT_FLOOR_PT;
 
 const AC_W: f32 = 60.0;
 const HD_W: f32 = 94.0;
@@ -177,14 +178,14 @@ pub(crate) fn vitals(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) 
     );
     let mut ry = y + 15.0;
     for hd in &d.combat.hit_dice {
-        let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink2);
-        let lt = (dx + 7.0, ry, 21.0, 8.0);
+        let value = format!("d{} \u{d7}{}", hd.die, hd.count);
+        let (tt, lt) = hd_label(c, (dx, ry), &value);
         c.text_field(
             &id::hd_total(hd.die),
             "Hit dice of this size",
             lt,
             ry + 6.2,
-            &format!("d{} \u{d7}{}", hd.die, hd.count),
+            &value,
             &tt,
         );
         for n in 0..hd.count {
@@ -233,6 +234,23 @@ pub(crate) fn vitals(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) 
     }
     h
 }
+
+/// Type and rect of the label of one hit die size ("d10 ×5") at `(dx, ry)`. Today's pages cut a
+/// label too long for its 21 pt; composed pages give it the room up to the boxes and let it
+/// shrink to the text floor (spec §7 rule 11).
+fn hd_label(c: &Canvas, (dx, ry): (f32, f32), value: &str) -> (Txt, (f32, f32, f32, f32)) {
+    let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink2);
+    if !c.uncut {
+        return (tt, (dx + 7.0, ry, 21.0, 8.0));
+    }
+    let w = HD_LABEL_W;
+    let room = w - 2.0 * FIELD_PAD - 0.1;
+    let size = fit_size(tt.style, value, tt.size, TEXT_FLOOR_PT, room);
+    (tt.sized(size), (dx + 7.0, ry, w, 8.0))
+}
+
+/// Room of a hit die label on composed pages: up to the first box.
+const HD_LABEL_W: f32 = 22.5;
 
 fn cell(c: &mut Canvas, (x, y, w): (f32, f32, f32), label: &str) {
     c.card((x, y, w, STRIP_H), 4.0, Some(c.pal.paper));

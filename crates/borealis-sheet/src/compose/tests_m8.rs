@@ -146,3 +146,41 @@ fn every_classic_spell_column_starts_with_a_level_head() {
         assert!(continued >= 1, "{paper:?}: no level continues");
     }
 }
+
+/// The text runs of a lone uses table `cols` wide holding `note` as the first use's recharge.
+fn uses_texts(note: &str, cols: u32) -> Vec<String> {
+    use super::tests::{block, compose_with, header, layout_of, page, texts};
+    use crate::sheet_layout::{PageRole, PrintRule};
+    let mut d = data(&fx::cleric_2014());
+    let u = d.limited_uses.first_mut().expect("a limited use");
+    u.recharge = note.to_string();
+    u.rolled = None;
+    let b = block("u".into(), "uses", "table", (0, 3, cols, 12));
+    let l = layout_of(vec![page(
+        "p1",
+        PageRole::Core,
+        PrintRule::Always,
+        vec![header("p1"), b],
+    )]);
+    texts(&compose_with(&d, &l).pages)
+}
+
+#[test]
+fn the_wide_uses_table_never_cuts_a_recharge_note() {
+    let short = "Short Rest or Long Rest";
+    let long = "Short Rest or Long Rest, or when you roll Initiative with none left";
+    // 8 and 12 columns: the wide table (today's 64 pt recharge column).
+    for cols in [8, 12] {
+        let shown = uses_texts(short, cols);
+        assert!(shown.iter().any(|t| t == short), "{cols}: {shown:?}");
+        let shown = uses_texts(long, cols);
+        assert!(
+            !shown.iter().any(|t| t.contains('\u{2026}')),
+            "{cols}: {shown:?}"
+        );
+        let words: Vec<&str> = shown.iter().flat_map(|t| t.split_whitespace()).collect();
+        for w in long.split_whitespace() {
+            assert!(words.contains(&w), "{cols}: {w:?} missing from {shown:?}");
+        }
+    }
+}

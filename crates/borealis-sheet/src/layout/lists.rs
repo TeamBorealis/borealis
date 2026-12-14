@@ -1,7 +1,9 @@
 //! Main-flow sections of page 1: weapons, senses and defences, training and proficiencies,
 //! conditions with exhaustion, limited uses, features summary and notes.
 
-use super::grid::{fit_size, wrap_lines, Align, Canvas, Grid, Txt, LABEL_SIZE, LEGIBLE_MIN};
+use super::grid::{
+    fit_size, wrap_lines, Align, Canvas, Grid, Txt, LABEL_SIZE, LEGIBLE_MIN, MIN_FIT,
+};
 use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
 use crate::model_types::{Edition, EditionFields, FeatureData, LimitedUse, SheetData};
@@ -545,12 +547,47 @@ pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData,
             true,
         );
     }
-    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).within(x + w - rech_x);
-    c.put(rech_x, y + 8.6, &rt, &u.note());
-    let y = y + rh;
+    let boxes_end = boxes_x + drawn.clamp(0, per_row) as f32 * 9.2;
+    let y = y + rh + wide_note(c, (rech_x, y, x + w), boxes_end, &u.note());
     c.hline(x, x + w, y, c.pal.rule, 0.5);
     c.close_group();
     y
+}
+
+/// The recharge note of a wide use row, in the recharge column `(rech_x, y, right)`; returns
+/// the extra height it takes. Today's pages cut a note too long for the column. Composed pages
+/// never cut it (spec §7 rule 11): it moves left into the room the boxes leave (from
+/// `boxes_end`), else it goes on its own lines under the row.
+fn wide_note(
+    c: &mut Canvas,
+    (rech_x, y, right): (f32, f32, f32),
+    boxes_end: f32,
+    note: &str,
+) -> f32 {
+    let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2);
+    let col = right - rech_x;
+    let fits_col = text_width(rt.style, note, rt.size * MIN_FIT) <= col;
+    if !c.uncut || fits_col {
+        c.put(rech_x, y + 8.6, &rt.within(col), note);
+        return 0.0;
+    }
+    let need = text_width(rt.style, note, rt.size);
+    if right - need >= boxes_end + 6.0 {
+        c.put(right - need, y + 8.6, &rt, note);
+        return 0.0;
+    }
+    let lead = rt.size * 1.25;
+    let lines = wrap_lines(rt.style, rt.size, col.max(right - boxes_end - 6.0), note);
+    let end = rt.align(Align::End);
+    let mut extra = 0.0;
+    for (i, line) in lines.iter().enumerate() {
+        let base = y + 8.6 + lead * i as f32;
+        c.put(right, base, &end.within(right - boxes_end - 6.0), line);
+        if i > 0 {
+            extra += lead;
+        }
+    }
+    extra
 }
 
 /// A use in a narrow table: the name on its own line, then the boxes and the recharge note.

@@ -240,8 +240,19 @@ pub(super) fn differences(old: &Shown, new: &Shown) -> Vec<String> {
     for w in old.words.difference(&new.words) {
         out.push(format!("word {w:?} missing"));
     }
+    // The composer never cuts a value (spec §7 rule 11): the words of a value today's renderer
+    // cut with an ellipsis may show only on the composed sheet.
+    let uncut: BTreeSet<String> = old
+        .fields
+        .iter()
+        .filter(|(_, v)| v.iter().any(|s| s.ends_with('\u{2026}')))
+        .filter_map(|(k, _)| new.fields.get(k))
+        .flat_map(|v| word_set(v))
+        .collect();
     for w in new.words.difference(&old.words) {
-        out.push(format!("extra word {w:?}"));
+        if !uncut.contains(w) {
+            out.push(format!("extra word {w:?}"));
+        }
     }
     out
 }
