@@ -25,6 +25,10 @@ import { useSheetLook } from "./pickers";
 import { LeavesOutLine, SheetLookPanel } from "./SheetLookPanel";
 import { LAYOUT_SCREEN_TITLE, LayoutDesignScreen } from "./LayoutDesignScreen";
 import { scrollBehavior } from "../../lib/motion";
+import { latestRunner } from "./pickers/latestRunner";
+
+/** Least time between two preview redraws while the art slider is dragged (§9.9). */
+const ART_PREVIEW_GAP_MS = 60;
 
 /** #87: the layout editor (desktop only), loaded when first opened. */
 const LayoutEditor = lazy(() => import("./editor/LayoutEditor").then((m) => ({ default: m.LayoutEditor })));
@@ -53,21 +57,38 @@ function Body() {
   /** The device region's paper, used while the Paper setting is unset (TV1, B-147). */
   const options = useMemo(() => ({ defaultPaper: regionPaper(deviceLanguages()) }), []);
 
-  const generate = useCallback(async (): Promise<boolean> => {
+  /** Only the newest preview asked for is shown (a slow one must not cover a newer one). */
+  const asked = useRef(0);
+  /** Render the preview; `art` draws it at an amount not kept yet (the art slider being dragged), without the busy state. */
+  const generate = useCallback(async (art?: number): Promise<boolean> => {
     if (!id) return false;
-    setLoading(true);
+    const token = ++asked.current;
+    const quiet = art !== undefined;
+    if (!quiet) setLoading(true);
     try {
-      setPreview(await api.renderSheet({ characterId: id, options }));
+      const next = await api.renderSheet({ characterId: id, options: quiet ? { ...options, artAmount: art } : options });
+      if (token !== asked.current) return true;
+      setPreview(next);
       setError(null);
       return true;
     } catch (e) {
-      setError(`Unable to generate a preview of your character sheet. (${errorMessage(e)})`);
+      if (token === asked.current) setError(`Unable to generate a preview of your character sheet. (${errorMessage(e)})`);
       return false;
-    } finally { setLoading(false); }
+    } finally { if (!quiet) setLoading(false); }
   }, [api, id, options]);
 
   // Phones show the preview only full-screen (TV2 C11/C16), so nothing is generated until Generate Preview is tapped.
   useEffect(() => { if (settings.sheet.autoGenerate && !phone && !editing) void generate(); }, [settings.sheet.autoGenerate, generate, revision, phone, look.version, editing]);
+
+  // §9.9: a preview on screen follows the art slider while it is dragged (only art moves, so nothing reflows); the amount
+  // is kept on release, which redraws once more through look.version.
+  const hasPreview = preview !== null;
+  const artRunner = useMemo(() => latestRunner((art: number) => generate(art), ART_PREVIEW_GAP_MS), [generate]);
+  useEffect(() => () => artRunner.cancel(), [artRunner]);
+  useEffect(() => {
+    if (look.artPreview === null || !hasPreview || phone || editing) return;
+    artRunner.push(look.artPreview);
+  }, [look.artPreview, hasPreview, phone, editing, artRunner]);
 
   /** B-144: the result of a tap is always in sight: full-screen on phones, the pane scrolled into view on a narrow tablet. */
   const generateNow = async () => {

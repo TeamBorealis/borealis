@@ -7,7 +7,7 @@ use crate::elements::plain_text;
 use crate::error::{ApiError, ApiResult};
 use crate::ids::{file_stem, rfc3339};
 use crate::settings::{SheetEditionSetting, SheetPaperSetting, SheetSettings, SheetThemeSetting};
-use crate::sheet_print::{render_html, render_pdf};
+use crate::sheet_print::{render_html, render_pdf, with_art};
 use crate::state::AppState;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
@@ -242,7 +242,10 @@ impl AppState {
         layouts_on: bool,
     ) -> ApiResult<SheetPreview> {
         let settings = with_default_paper(&self.settings()?.sheet, options);
-        let route = self.print_route(id, &settings, layouts_on)?;
+        let route = with_art(
+            self.print_route(id, &settings, layouts_on)?,
+            options.art_amount,
+        );
         self.with_sheet(id, |c, snap, content| {
             let html = render_html(&route, c, snap, &sheet_options(&settings), content)
                 .map_err(|e| sheet_error(&e))?;

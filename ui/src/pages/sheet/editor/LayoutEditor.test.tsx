@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MockApi } from "../../../api/mock";
@@ -112,6 +112,23 @@ describe("#87 layout editor: palette, pages and status", () => {
     await waitFor(() => expect(status.textContent).toMatch(/Prints \d+ pages?/));
     expect(status.textContent).toMatch(/Design: .+/);
     expect(document.querySelector(".le-page [class*=grid]")).toBeNull();
+  });
+});
+
+describe("#87 layout editor: art amount", () => {
+  it("the page follows the art slider while it is dragged; the amount is kept on release (§9.9)", async () => {
+    const { api } = await openEditor();
+    const compose = vi.spyOn(api, "composePreview");
+    const keep = vi.spyOn(api, "setCharacterArt");
+    const slider = within(screen.getByRole("toolbar", { name: "Layout editor" })).getByRole("slider", { name: "Art amount" });
+    const arts = () => compose.mock.calls.map((c) => c[0].look.artAmount);
+    fireEvent.change(slider, { target: { value: "70" } });
+    await waitFor(() => expect(arts()).toContain(70));
+    fireEvent.change(slider, { target: { value: "90" } });
+    await waitFor(() => expect(arts().at(-1)).toBe(90));
+    expect(keep).not.toHaveBeenCalled();
+    fireEvent.pointerUp(slider);
+    await waitFor(() => expect(keep).toHaveBeenCalledWith(expect.objectContaining({ amount: 90 })));
   });
 });
 

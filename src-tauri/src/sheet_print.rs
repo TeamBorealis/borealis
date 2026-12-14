@@ -42,6 +42,22 @@ pub fn look_of(design: Option<&str>, art: Option<u8>, art_default: u8) -> SheetL
     }
 }
 
+/// `route` with its art drawn at `amount` (the Sheet page's art slider while it moves, §9.9);
+/// today's fixed pages and a missing amount leave it as it is.
+#[must_use]
+pub fn with_art(route: SheetRoute, amount: Option<u8>) -> SheetRoute {
+    match (route, amount) {
+        (SheetRoute::Composed { layout, look }, Some(a)) => SheetRoute::Composed {
+            layout,
+            look: SheetLook {
+                art_amount: a.min(MAX_ART_AMOUNT),
+                ..look
+            },
+        },
+        (route, _) => route,
+    }
+}
+
 /// The layout edition a sheet prints in: the sheet setting, else the character's rules.
 #[must_use]
 pub fn layout_edition(setting: SheetEditionSetting, ruleset: Ruleset) -> LayoutEdition {

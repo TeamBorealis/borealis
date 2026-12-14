@@ -185,3 +185,66 @@ fn a_look_takes_the_characters_values_else_the_app_default() {
     assert_eq!((own.design, own.art_amount), (DesignChoice::Auto, 0));
     assert_eq!(look_of(None, Some(250), 45).art_amount, MAX_ART_AMOUNT);
 }
+
+/// §9.9: while the Sheet page's art slider moves, the preview draws the slider's amount; the kept
+/// amount, the saved file and today's fixed pages do not change.
+#[test]
+fn the_preview_follows_the_art_slider_before_the_amount_is_kept() {
+    let (_dir, app, id) = app(DtoRuleset::Dnd2024);
+    app.set_character_art(&id, Some(20)).expect("art");
+    let at = |amount: Option<u8>| {
+        let options = SheetOptionsDto {
+            art_amount: amount,
+            ..SheetOptionsDto::default()
+        };
+        app.render_sheet_as(&id, &options, true)
+            .expect("preview")
+            .html
+    };
+    let route = app
+        .print_route(&id, &app.settings().expect("s").sheet, true)
+        .expect("route");
+    let SheetRoute::Composed { layout, look } = &route else {
+        panic!("composed route expected, got {route:?}");
+    };
+    let rich = SheetLook {
+        art_amount: 100,
+        ..look.clone()
+    };
+    assert_eq!(at(None), composed(&app, &id, layout, look).1, "the kept 20");
+    assert_eq!(at(Some(100)), composed(&app, &id, layout, &rich).1);
+    assert_ne!(at(Some(100)), at(None), "the art changes the page");
+    assert_eq!(at(Some(250)), at(Some(100)), "capped like a kept amount");
+    assert_eq!(
+        app.print_route(&id, &app.settings().expect("s").sheet, true)
+            .expect("route"),
+        route,
+        "nothing is kept"
+    );
+    // Today's fixed pages have no art to move.
+    let fixed_preview = SheetOptionsDto {
+        art_amount: Some(100),
+        ..SheetOptionsDto::default()
+    };
+    assert_eq!(
+        app.render_sheet_as(&id, &fixed_preview, false)
+            .expect("fixed")
+            .html,
+        fixed(&app, &id).1
+    );
+}
+
+#[test]
+fn with_art_changes_only_a_composed_route_given_an_amount() {
+    assert_eq!(with_art(SheetRoute::Fixed, Some(10)), SheetRoute::Fixed);
+    let layout = Box::new(builtin_layouts().into_iter().next().expect("a built-in"));
+    let route = SheetRoute::Composed {
+        layout: layout.clone(),
+        look: look_of(Some("auto"), Some(30), 45),
+    };
+    assert_eq!(with_art(route.clone(), None), route);
+    let SheetRoute::Composed { look, .. } = with_art(route, Some(80)) else {
+        panic!("composed");
+    };
+    assert_eq!((look.design, look.art_amount), (DesignChoice::Auto, 80));
+}

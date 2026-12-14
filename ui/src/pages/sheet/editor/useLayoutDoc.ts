@@ -1,9 +1,9 @@
 /**
  * The layout being edited: loading, the undo history, saved state, the compose preview (§13) and the swap seam (§11.2).
  * The preview is asked for whenever the layout changes, which happens only on a drop, a resize end or an inspector change,
- * never on pointer moves (§11.1: relayout on drop).
+ * never on pointer moves (§11.1: relayout on drop); art-slider steps redraw while the slider is dragged (§9.9).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ComposedPreview, LayoutCatalogue, SheetLayout, SheetPaper, SwapDirection, SwapOutcome, UnplacedBlockInfo,
 } from "../../../api/contract";
@@ -11,9 +11,10 @@ import { useApi } from "../../../state/ApiContext";
 import { errorMessage } from "../../../state/useAsync";
 import { canRedo, canUndo, record, redo, setView, startHistory, undo, type History } from "./history";
 import { layoutKey } from "./layoutOps";
+import { latestRunner } from "../pickers/latestRunner";
 
-/** Wait this long after the last art-slider step before asking for a new preview. */
-const ART_SETTLE_MS = 150;
+/** Least time between two previews while the art slider is dragged (§9.9: the page follows the drag). */
+const ART_STEP_GAP_MS = 60;
 
 export interface DocLook {
   design: string;
@@ -85,24 +86,28 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
     }
   }, [adopt, api, characterId]);
 
-  // Relayout: the layout or the look changed. Art steps wait for the slider to settle.
+  // Relayout: the layout or the look changed. Art steps follow a drag at the engine's pace: one preview at a time, the
+  // newest step next (only art moves, the layout never reflows). Each preview takes its token when it starts, so the one
+  // in flight still shows while newer steps wait, and a later change makes it stale.
   const { design, artAmount, paper, ink } = look;
-  const artTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const artSteps = useMemo(() => latestRunner((go: () => Promise<void>) => go(), ART_STEP_GAP_MS), []);
+  useEffect(() => () => artSteps.cancel(), [artSteps]);
   const lastArt = useRef(artAmount);
   useEffect(() => {
     if (!layout) return;
-    const token = ++ask.current;
     const run = () => {
-      api.composePreview({ characterId, layout, look: { design, artAmount }, paper, ink })
+      const token = ++ask.current;
+      return api.composePreview({ characterId, layout, look: { design, artAmount }, paper, ink })
         .then((p) => { if (token === ask.current) setPreview(p); }, (e) => { if (token === ask.current) setError(errorMessage(e)); });
     };
-    if (artTimer.current) clearTimeout(artTimer.current);
     if (lastArt.current !== artAmount) {
       lastArt.current = artAmount;
-      artTimer.current = setTimeout(run, ART_SETTLE_MS);
-    } else run();
-    return () => { if (artTimer.current) clearTimeout(artTimer.current); };
-  }, [api, characterId, layout, design, artAmount, paper, ink]);
+      artSteps.push(run);
+    } else {
+      artSteps.cancel();
+      void run();
+    }
+  }, [api, artSteps, characterId, layout, design, artAmount, paper, ink]);
 
   const commit = useCallback((l: SheetLayout, v: { page?: number; selected?: string | null } = {}) => {
     setHistory((h) => (h ? record(h, { ...h.present, ...v, layout: l }) : h));

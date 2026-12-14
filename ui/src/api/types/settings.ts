@@ -276,6 +276,8 @@ export interface SheetOptions {
   /** The device region's paper, used while `SheetSettings.paper` is null. */
   defaultPaper?: SheetPaper;
   settings?: Partial<SheetSettings>;
+  /** #87 (§9.9): `renderSheet` only. The preview's art amount while the art slider moves, instead of the kept amount. */
+  artAmount?: number;
 }
 
 export interface SheetPreview {

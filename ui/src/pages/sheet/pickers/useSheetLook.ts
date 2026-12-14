@@ -15,6 +15,8 @@ export interface SheetLookState {
   info: DesignInfo | null;
   /** The art amount shown (live while the slider moves). */
   art: number;
+  /** The amount the slider shows but has not kept yet (a drag in progress), else null: the Sheet preview follows it. */
+  artPreview: number | null;
   error: string | null;
   /** Bumped after every change that alters the printed sheet (layout, Classic, design, art kept). */
   version: number;
@@ -39,6 +41,7 @@ export function useSheetLook(characterId: string | null): SheetLookState {
   const [designs, setDesigns] = useState<DesignSummary[]>([]);
   const [info, setInfo] = useState<DesignInfo | null>(null);
   const [art, setArt] = useState<number>(settings.sheet.artDefault ?? 45);
+  const [moving, setMoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const ask = useRef(0);
@@ -52,7 +55,7 @@ export function useSheetLook(characterId: string | null): SheetLookState {
       const next = await api.designInfo({ characterId, paper, ...(amount === undefined ? {} : { amount }) });
       if (token !== ask.current) return;
       setInfo(next);
-      if (amount === undefined) setArt(next.artAmount);
+      if (amount === undefined) { setArt(next.artAmount); setMoving(false); }
     } catch (e) { setError(errorMessage(e)); }
   }, [api, characterId, enabled, paper]);
 
@@ -88,13 +91,14 @@ export function useSheetLook(characterId: string | null): SheetLookState {
     await mutate((a, id) => a.setCharacterDesign({ characterId: id, design: d }));
     setVersion((v) => v + 1);
   }), [characterId, guard, mutate]);
-  const previewArt = useCallback((v: number) => { const a = clampArt(v); setArt(a); void loadInfo(a); }, [loadInfo]);
+  const previewArt = useCallback((v: number) => { const a = clampArt(v); setArt(a); setMoving(true); void loadInfo(a); }, [loadInfo]);
   const commitArt = useCallback((v: number) => guard(async () => {
     const a = clampArt(v);
+    setMoving(false);
     if (!characterId || a === (stored ?? settings.sheet.artDefault)) return;
     await mutate((x, id) => x.setCharacterArt({ characterId: id, amount: a }));
     setVersion((n) => n + 1);
   }), [characterId, guard, mutate, settings.sheet.artDefault, stored]);
 
-  return { enabled, list, designs, info, art, error, version, setDefault, setClassic, setDesign, previewArt, commitArt, refresh };
+  return { enabled, list, designs, info, art, artPreview: moving ? art : null, error, version, setDefault, setClassic, setDesign, previewArt, commitArt, refresh };
 }

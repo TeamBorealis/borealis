@@ -97,6 +97,9 @@ pub struct SheetOptionsDto {
     pub format: Option<String>,
     /// The device region's paper (B-147), used while the Paper setting is unset.
     pub default_paper: Option<crate::settings::SheetPaperSetting>,
+    /// #87 (§9.9): the preview's art amount while the Sheet page's art slider moves, instead of
+    /// the character's kept amount. Only `render_sheet` reads it; files print the kept amount.
+    pub art_amount: Option<u8>,
 }
 
 /// `share_sheet` (TV2, B-144) and `share_layout` (#87) result.

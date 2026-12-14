@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockApi } from "../api/mock";
@@ -53,6 +53,38 @@ describe("#87 Sheet page with the switch on (desktop)", () => {
     await user.click(screen.getByRole("button", { name: "Edit layout" }));
     await user.click(await screen.findByRole("button", { name: "Close the layout editor" }));
     await screen.findByRole("group", { name: "Layout and design" });
+  });
+
+  it("the preview follows the art slider while it is dragged, and the amount is kept on release (§9.9)", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const id = await openSheet(api);
+    const render = vi.spyOn(api, "renderSheet");
+    const keep = vi.spyOn(api, "setCharacterArt");
+    const slider = await within(await screen.findByRole("group", { name: "Layout and design" })).findByRole("slider", { name: "Art amount" });
+    // No preview on screen yet: moving the slider renders nothing.
+    fireEvent.change(slider, { target: { value: "60" } });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(render).not.toHaveBeenCalled();
+    fireEvent.pointerUp(slider);
+    await waitFor(() => expect(keep).toHaveBeenCalledWith({ characterId: id, amount: 60 }));
+
+    await user.click(screen.getByRole("button", { name: "Generate Preview" }));
+    await waitFor(() => expect(render).toHaveBeenCalledTimes(1));
+    keep.mockClear();
+    render.mockClear();
+    const artOf = () => render.mock.calls.map((c) => c[0].options?.artAmount);
+    fireEvent.change(slider, { target: { value: "80" } });
+    await waitFor(() => expect(artOf()).toContain(80));
+    fireEvent.change(slider, { target: { value: "95" } });
+    await waitFor(() => expect(artOf().at(-1)).toBe(95));
+    expect(keep).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Generate Preview" })).toBeTruthy(); // no busy label while dragging
+
+    fireEvent.pointerUp(slider);
+    await waitFor(() => expect(keep).toHaveBeenCalledWith({ characterId: id, amount: 95 }));
+    // The preview on screen is the last one drawn while dragging: the kept amount (auto-generate is off here).
+    expect(artOf().at(-1)).toBe(95);
   });
 
   it("names what a layout leaves out under the preview", async () => {
