@@ -26,6 +26,7 @@ pub mod granted_casting;
 pub mod graph;
 pub mod hit_points;
 pub mod ids;
+pub mod infusion_items;
 pub mod inject;
 pub mod invariants;
 pub mod inventory;
