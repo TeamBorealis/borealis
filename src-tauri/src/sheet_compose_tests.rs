@@ -226,3 +226,28 @@ fn the_preview_counts_sheet_pages_and_card_pages_as_the_sheet_prints_them() {
     let sheet_tab = app.render_sheet(&id, &options).expect("sheet tab");
     assert_eq!(sheet_tab.page_count, p.page_count);
 }
+
+/// S17: the editor shows the Dark sheet when the sheet setting is Dark; its ink-saving look still
+/// wins, and an Ink setting with the look switched off previews in colour (as before).
+#[test]
+fn editor_view_follows_the_dark_setting() {
+    let saved = |theme| SheetOptions {
+        theme,
+        ..SheetOptions::default()
+    };
+    let cases = [
+        (SheetTheme::Dark, false, SheetTheme::Dark),
+        (SheetTheme::Dark, true, SheetTheme::Ink),
+        (SheetTheme::Ink, false, SheetTheme::Colour),
+        (SheetTheme::Ink, true, SheetTheme::Ink),
+        (SheetTheme::Colour, false, SheetTheme::Colour),
+        (SheetTheme::Colour, true, SheetTheme::Ink),
+    ];
+    for (setting, ink, shown) in cases {
+        assert_eq!(
+            view_theme(saved(setting), ink).theme,
+            shown,
+            "{setting:?} ink={ink}"
+        );
+    }
+}

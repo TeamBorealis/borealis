@@ -25,6 +25,8 @@ export interface CanvasProps {
   selected: string | null;
   classic: boolean;
   ink: boolean;
+  /** The Dark sheet theme (S17): the page, its outlines, ghosts, chips and the block bar are drawn for a dark page. */
+  dark: boolean;
   accent: string;
   drag: ReturnType<typeof useBlockDrag>;
   /** Ghosts to draw on this page (a drag, a new block, the Add block list's highlighted item). */
@@ -106,7 +108,7 @@ export function Canvas(p: CanvasProps) {
   return (
     <div className="le-sheet" data-page={p.stack.index} data-kind={p.stack.kind} data-key={p.stack.key}>
       <p className="le-gap" aria-hidden={gap ? undefined : "true"}>{gap}</p>
-      <div className="le-stage" style={{ width: `${g.width * p.scale}pt`, height: `${g.height * p.scale}pt` }}>
+      <div className={p.dark ? "le-stage dark" : "le-stage"} style={{ width: `${g.width * p.scale}pt`, height: `${g.height * p.scale}pt` }}>
         <div
           ref={p.pageEl}
           className={cls}

@@ -7,12 +7,17 @@ import { PhoneCase } from "../../lib/phoneCase";
 import { sheetPaper } from "../../lib/paper";
 import { SheetLayoutRows } from "./SheetLayoutRows";
 
-const THEMES: { value: SheetTheme; label: string }[] = [{ value: "colour", label: "Colour" }, { value: "ink", label: "Ink" }];
+const THEMES: { value: SheetTheme; label: string }[] = [
+  { value: "colour", label: "Colour" }, { value: "ink", label: "Ink" }, { value: "dark", label: "Dark" },
+];
 /** The help line under THEME describes the theme that is selected. */
 export const THEME_HELP: Record<SheetTheme, string> = {
   colour: "Colour prints the sheet in the design's colours.",
   ink: "Ink is monochrome and printer-friendly.",
+  dark: "Dark is light text on a dark page, for reading on screen.",
 };
+/** S17: printing is allowed; this line says what a dark page costs. */
+export const DARK_INK_NOTE = "Dark pages use a lot of ink when printed.";
 const PAPERS: { value: SheetPaper; label: string }[] = [{ value: "letter", label: "Letter" }, { value: "a4", label: "A4" }];
 const EDITIONS: { value: SheetEditionOption; label: string }[] = [
   { value: "auto", label: "Automatic (from character)" }, { value: "2014", label: "2014" }, { value: "2024", label: "2024" },
@@ -51,6 +56,7 @@ export function SheetTab({ sheet, onChange }: { sheet: SheetSettings; onChange: 
       <FieldLabel htmlFor={themeId}>THEME</FieldLabel>
       <ComboBox id={themeId} value={sheet.theme} options={THEMES} onChange={(v) => set({ theme: v as SheetTheme })} />
       <Help>{THEME_HELP[sheet.theme] ?? THEME_HELP.colour}</Help>
+      {sheet.theme === "dark" && <Help>{DARK_INK_NOTE}</Help>}
       <FieldLabel htmlFor={editionId}>RULES EDITION</FieldLabel>
       <ComboBox id={editionId} value={sheet.edition} options={EDITIONS} onChange={(v) => set({ edition: v as SheetEditionOption })} />
       <Help>Automatic uses the ruleset of the character.</Help>

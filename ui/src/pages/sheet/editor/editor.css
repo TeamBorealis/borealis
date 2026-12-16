@@ -200,3 +200,16 @@
 .le-keys { border-collapse: collapse; font-size: 12px; }
 .le-keys th, .le-keys td { padding: 4px 12px 4px 0; text-align: start; font-weight: 400; }
 .le-keys kbd { padding: 0 4px; background: #222; border: 1px solid #3a3a3a; font: 11px ui-monospace, monospace; }
+
+/* S17: the Dark sheet theme. The page is the app's dark chrome with light ink (the engine's Dark palette), so the editor's
+   own marks are drawn to read on it: placeholders in the Dark ink, ghosts and their labels in light tints, the hover ring in
+   the lifted gold, and the block bar and More outlined so they stand off the dark page (the ↪ chips sit off the paper). */
+.le-stage.dark .le-page { --le-ink: #e6e6e6; --le-ink-2: #aeb6b9; --le-ink-3: #6e777b; background: #21292d; }
+.v4-sheet-pane.le-pane .le-stage.dark .le-page-art { background: #21292d; }
+@media (hover: hover) and (pointer: fine) { .le-stage.dark .le-blk:hover { outline-color: rgb(224 180 76 / 75%); } }
+.le-stage.dark .le-ghost { color: #f0d79a; background: #e0b44c1f; border-color: #e0b44c; }
+.le-stage.dark .le-ghost.swap { background: #e0b44c33; }
+.le-stage.dark .le-ghost.swap2 { border-color: #7cbdb6; background: #7cbdb626; color: #bfe3df; }
+.le-stage.dark .le-ghost.bad { border-color: #f08a8a; color: #f6b3b3; background: repeating-linear-gradient(45deg, #f08a8a33 0 4pt, transparent 4pt 8pt); }
+.le-stage.dark .le-glb { background: #151a1d; box-shadow: 0 0 0 calc(1px / var(--le-scale, 1)) #6e777b; }
+.le-stage.dark .le-bar, .le-stage.dark .le-more { border-color: #6e777b; }

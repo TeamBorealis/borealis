@@ -15,6 +15,7 @@ mod card_model;
 mod companion;
 mod compose;
 mod composed_render;
+mod dark;
 pub mod design;
 mod feature_fold;
 mod fonts;
@@ -148,7 +149,7 @@ impl Default for CardBreaks {
     }
 }
 
-/// Colour treatment of the exported sheet (light paper only; no dark variant).
+/// Colour treatment of the exported sheet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SheetTheme {
     /// Full-colour light paper (default).
@@ -156,6 +157,9 @@ pub enum SheetTheme {
     Colour,
     /// Ink: colourless, monochrome ornaments for black-and-white printing.
     Ink,
+    /// Dark page with light ink, for reading on screen (S17, the one exception to S14's white
+    /// paper): the Colour sheet passed through the Dark palette ([`crate::dark`]).
+    Dark,
 }
 
 /// Which rules edition's sheet to draw.

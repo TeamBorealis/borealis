@@ -76,7 +76,9 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
   const [dialog, setDialog] = useState<"layout" | "page" | "keys" | null>(null);
   const design = snapshot?.details.sheetDesign ?? "auto";
   const classic = look.list?.classic ?? false;
-  const doc = useLayoutDoc(characterId, { design, artAmount: look.art, paper, ink: ink || classic });
+  /** S17: the Dark sheet setting shows the dark page here too, unless the ink-saving look is on (Classic included). */
+  const dark = settings.sheet.theme === "dark" && !ink;
+  const doc = useLayoutDoc(characterId, { design, artAmount: look.art, paper, ink: ink || (classic && !dark) });
   const { toasts, push, dismiss } = useEditorToasts();
   const [live, say] = useLive();
   const columnRef = useRef<HTMLElement>(null);
@@ -228,7 +230,7 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
     paper: setPaper, zoom: setZoom, ink: setInk, shortcuts: () => setDialog("keys"), discard: file.discard,
   };
   const pageCount = layout?.pages.length ?? 1;
-  const menuEntries = () => layoutMenuEntries({ page, pageCount, paper, zoom, ink, classic, dirty: doc.dirty, mac: MAC }, menuActions);
+  const menuEntries = () => layoutMenuEntries({ page, pageCount, paper, zoom, ink, classic: classic && !dark, dirty: doc.dirty, mac: MAC }, menuActions);
 
   const sel = selected ? layout?.pages[page]?.blocks.find((b) => b.id === selected) ?? null : null;
   const missing = preview?.notOnSheet ?? (layout ? notOnSheet(layout, cat).map((k) => k.name) : []);
@@ -254,7 +256,7 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
       {layout ? (
         <EditorPane
           scrollRef={scrollRef} layout={layout} preview={preview} rectsOf={rectsOf} stack={stack} rail={rail} page={page} selected={selected} cat={cat}
-          geometry={geometry} scale={scale} classic={classic} ink={ink} accent={accent} drag={drag} ghostsOf={ghostsOf}
+          geometry={geometry} scale={scale} classic={classic} ink={ink} dark={dark} accent={accent} drag={drag} ghostsOf={ghostsOf}
           pageEl={els.set} onBlockKey={acts.onBlockKey} onSelect={(i, id) => doc.view({ page: i, selected: id })}
           onScrolledTo={onScrolledTo} onGo={onGo} onPinch={(dy) => setZoom(pinchZoom(scale, dy))}
           pageEntries={(i) => pageEntries({ page: i, pageCount }, menuActions)}

@@ -168,6 +168,10 @@ fn build(
             page.ops = look::finish(ops, Look::Classic, ink);
         }
     }
+    if options.theme == crate::SheetTheme::Dark {
+        // S17: the finished Colour pages, cards and footers included, on the dark page.
+        crate::dark::darken(&mut composed.pages, options.paper);
+    }
     Ok(Built {
         composed,
         images,
@@ -390,3 +394,7 @@ fn measured_with(
 #[cfg(test)]
 #[path = "composed_render_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "dark_render_tests.rs"]
+mod dark_tests;

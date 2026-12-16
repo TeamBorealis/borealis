@@ -32,6 +32,8 @@ export interface EditorPaneProps {
   scale: number;
   classic: boolean;
   ink: boolean;
+  /** The Dark sheet theme (S17): the editor's marks are drawn for a dark page. */
+  dark: boolean;
   accent: string;
   drag: ReturnType<typeof useBlockDrag>;
   /** Ghosts to draw, by layout page. */
@@ -112,6 +114,7 @@ export function EditorPane(p: EditorPaneProps) {
               selected={mine ? p.selected : null}
               classic={p.layout.style === "classic" || p.classic}
               ink={p.ink}
+              dark={p.dark}
               accent={p.accent}
               drag={p.drag}
               ghosts={designed ? p.ghostsOf(s.index) : []}

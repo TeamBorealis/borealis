@@ -26,6 +26,7 @@ import { LeavesOutLine, SheetLookPanel } from "./SheetLookPanel";
 import { LAYOUT_SCREEN_TITLE, LayoutDesignScreen } from "./LayoutDesignScreen";
 import { scrollBehavior } from "../../lib/motion";
 import { latestRunner } from "./pickers/latestRunner";
+import { DARK_INK_NOTE } from "../settings/SheetTab";
 
 /** Least time between two preview redraws while the art slider is dragged (§9.9). */
 const ART_PREVIEW_GAP_MS = 60;
@@ -161,6 +162,7 @@ function Body() {
           <button type="button" className="sh-btn" style={{ marginLeft: -1, paddingLeft: 6, paddingRight: 5 }} onClick={() => void exportSheet()}><MgIcon name="pdf" />Save Character Sheet</button>
           {!mobile && <button type="button" className="sh-btn" onClick={() => setEditing(true)}>Edit layout</button>}
         </div>
+        {s.theme === "dark" && <p className="lead v4-sheet-ink">{DARK_INK_NOTE}</p>}
         {snapshot && attunementWarnings(snapshot).map((w) => <Alert key={w} tone="warning">{w}</Alert>)}
         <div className="v4-sheet-sec">
           <h2>Additional fields</h2>

@@ -56,6 +56,18 @@ impl ArtPath {
     pub fn packed_len(&self) -> usize {
         self.data.len()
     }
+
+    /// The same path with every colour passed through `map` (the Dark theme's art, S17).
+    pub fn recoloured(&self, map: impl Fn(Rgb) -> Rgb) -> ArtPath {
+        ArtPath {
+            fill: self.fill.map(&map),
+            stroke: self.stroke.map(|s| Stroke {
+                rgb: map(s.rgb),
+                ..s
+            }),
+            ..*self
+        }
+    }
 }
 
 /// Iterator over a path's [`Op`]s.

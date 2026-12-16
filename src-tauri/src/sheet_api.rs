@@ -27,6 +27,7 @@ pub fn sheet_options(s: &SheetSettings) -> SheetOptions {
         theme: match s.theme {
             SheetThemeSetting::Colour => SheetTheme::Colour,
             SheetThemeSetting::Ink => SheetTheme::Ink,
+            SheetThemeSetting::Dark => SheetTheme::Dark,
         },
         edition: match s.edition {
             SheetEditionSetting::Auto => SheetEdition::Auto,
@@ -291,6 +292,9 @@ mod tests {
             (SheetTheme::Colour, SheetEdition::Auto)
         );
         assert!(!o.form_fillable, "flattened by default");
+        // S17: the Dark theme reaches the renderer.
+        let dark: SheetSettings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(sheet_options(&dark).theme, SheetTheme::Dark);
     }
 
     /// B-147 (TV1): the Paper setting reaches the renderer; unset, the device region's paper

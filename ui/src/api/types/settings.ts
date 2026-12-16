@@ -4,7 +4,8 @@ import type { Ruleset } from "./core";
 export type ThemeMode = "system" | "light" | "dark";
 export type Density = "compact" | "comfortable";
 
-export type SheetTheme = "colour" | "ink";
+/** Sheet colour treatment: "dark" is a dark page with light ink, for screens (S17). */
+export type SheetTheme = "colour" | "ink" | "dark";
 export type SheetEditionOption = "auto" | "2014" | "2024";
 /** Paper size of the sheet (TV1, B-147). */
 export type SheetPaper = "letter" | "a4";
@@ -12,7 +13,7 @@ export type SheetPaper = "letter" | "a4";
 export interface SheetSettings {
   /** Fillable PDF form fields (default false: the PDF is flattened); on keeps the fields editable. */
   formFillable: boolean;
-  /** Export colour treatment (default "colour"); "ink" is monochrome. */
+  /** Export colour treatment (default "colour"); "ink" is monochrome, "dark" a dark page. */
   theme: SheetTheme;
   /** Sheet edition override (default "auto" = the character's ruleset). */
   edition: SheetEditionOption;

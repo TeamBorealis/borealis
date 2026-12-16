@@ -12,6 +12,8 @@
 @media (hover: hover) and (pointer: fine) { .v4-sheet-link a:hover { color: var(--gold); } }
 .v4-sheet-link .icon { width: 12px; height: 12px; }
 .v4-sheet-btns { display: flex; flex-wrap: wrap; gap: 11px; margin: 0 0 27px; align-items: center; }
+/* S17: the Dark theme's one-line print note, just under the buttons. */
+.v4-sheet-left p.v4-sheet-ink { margin: -19px 0 19px; }
 .sh-btn { display: inline-flex; align-items: center; gap: 6px; height: 26px; min-height: 26px; padding: 0 4px 0 4px; box-sizing: border-box; white-space: nowrap; background: #242425; border: 0; border-radius: 0; color: var(--text-body); font-size: 11px; font-weight: 600; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .sh-btn:hover:not(:disabled) { background: #333334; } }
 .sh-btn:disabled { color: var(--gray-2); cursor: default; }

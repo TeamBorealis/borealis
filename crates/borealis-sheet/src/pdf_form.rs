@@ -175,6 +175,33 @@ pub(crate) struct FormField {
     pub frame: Option<FieldFrame>,
     /// `/StructParent` key of the widget (tagging hook).
     pub struct_parent: Option<u32>,
+    /// `/MK` border and background of the widget, for viewers that draw their own field box
+    /// while a player types. `None` writes no `/MK` (the viewer's default).
+    pub widget_colours: Option<WidgetColours>,
+}
+
+/// A widget's `/MK` colours; `None` is transparent (an empty colour array, PDF 32000-1 table 189).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub(crate) struct WidgetColours {
+    pub border: Option<Rgb>,
+    pub background: Option<Rgb>,
+}
+
+impl WidgetColours {
+    /// The ` /MK << /BC [..] /BG [..] >>` entry.
+    fn mk_entry(self) -> String {
+        let arr = |c: Option<Rgb>| {
+            c.map_or_else(
+                || "[ ]".to_string(),
+                |(r, g, b)| format!("[ {r:.3} {g:.3} {b:.3} ]"),
+            )
+        };
+        format!(
+            " /MK << /BC {} /BG {} >>",
+            arr(self.border),
+            arr(self.background)
+        )
+    }
 }
 
 impl FormField {
@@ -189,6 +216,7 @@ impl FormField {
             tooltip: None,
             frame: None,
             struct_parent: None,
+            widget_colours: None,
         }
     }
 
@@ -647,6 +675,9 @@ impl FormWriter {
             }
             if let Some(sp) = field.struct_parent {
                 let _ = write!(dict, " /StructParent {sp}");
+            }
+            if let Some(mk) = field.widget_colours {
+                dict.push_str(&mk.mk_entry());
             }
             let bbox = format!("/BBox [ 0 0 {:.2} {:.2} ]", field.w, field.h);
             match &field.kind {

@@ -33,8 +33,11 @@ export function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-/** The editor's custom properties (`--le-*`) from its stylesheet. */
-const VARS = Object.fromEntries([...editorCss.matchAll(/(--le-[\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]));
+/** The editor's custom properties (`--le-*`) from its stylesheet: the root's (the first definition of each). */
+const VARS = Object.fromEntries([...editorCss.matchAll(/(--le-[\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]).reverse());
+/** The Dark sheet theme's overrides on its page (S17, `.le-stage.dark .le-page`). */
+const DARK_PAGE = editorCss.split("\n").find((l) => l.startsWith(".le-stage.dark .le-page {")) ?? "";
+const DARK = Object.fromEntries([...DARK_PAGE.matchAll(/(--le-[\w-]+|background):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!]));
 
 /** The declarations of one exact selector in the editor's stylesheet. */
 function rule(selector: string): string {
@@ -68,6 +71,8 @@ describe("#87 editor contrast (§15: text at least 4.5:1)", () => {
     ["page numbers in the rail", colour(".le-rt", "color"), pane],
     ["the ↪ chip on a block", colour(".le-chip-cont", "color"), colour(".le-chip-cont", "background")],
     ["block kinds drawn on the page", colour(".le-blk-kind", "color"), page],
+    ["block kinds drawn on the Dark page (S17)", DARK["--le-ink-2"]!, DARK.background!],
+    ["block titles drawn on the Dark page (S17)", DARK["--le-ink"]!, DARK.background!],
     ["\"on the sheet\" in Add block", colour(".le-mk", "color"), pop],
   ];
   it.each(cases)("%s", (_, fg, bg) => {

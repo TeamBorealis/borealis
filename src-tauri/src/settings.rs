@@ -15,7 +15,7 @@ use std::path::Path;
 pub struct SheetSettings {
     /// Fillable PDF form fields (default off: the PDF is flattened); on keeps the fields editable.
     pub form_fillable: bool,
-    /// `colour` (default) or `ink` (monochrome export).
+    /// `colour` (default), `ink` (monochrome export) or `dark` (dark page, S17).
     pub theme: SheetThemeSetting,
     /// `auto` (default, follows the ruleset), `2014` or `2024`.
     pub edition: SheetEditionSetting,
@@ -58,6 +58,8 @@ pub enum SheetThemeSetting {
     #[default]
     Colour,
     Ink,
+    /// Dark page with light ink, for screens (S17); stored as `"dark"`.
+    Dark,
 }
 
 /// Sheet edition override.
@@ -609,6 +611,47 @@ mod default_tests {
             .patched(&serde_json::json!({"sheet": {"styleFormatting": true}}))
             .expect("an old key in a patch is ignored");
         assert_eq!(patched.sheet, loaded.sheet);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// S17: the Dark sheet theme is stored as `"dark"`; settings files from before it (no theme,
+    /// `colour`, `ink`) load as they did.
+    #[test]
+    fn dark_sheet_theme_round_trips_and_old_themes_still_load() {
+        let theme = |json: &str| serde_json::from_str::<SheetSettings>(json).unwrap().theme;
+        assert_eq!(theme("{}"), SheetThemeSetting::Colour);
+        assert_eq!(theme(r#"{"theme":"colour"}"#), SheetThemeSetting::Colour);
+        assert_eq!(theme(r#"{"theme":"ink"}"#), SheetThemeSetting::Ink);
+        assert_eq!(theme(r#"{"theme":"dark"}"#), SheetThemeSetting::Dark);
+        let dir = std::env::temp_dir().join(format!("borealis-dark-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        // A 1.5 settings file (no theme key at all) keeps loading, and Dark saves as "dark".
+        std::fs::write(
+            &file,
+            r#"{"playerName":"Old","sheet":{"formFillable":true}}"#,
+        )
+        .unwrap();
+        let loaded = AppSettings::load(&file);
+        assert_eq!(
+            loaded.player_name, "Old",
+            "the file loaded, not the defaults"
+        );
+        assert_eq!(loaded.sheet.theme, SheetThemeSetting::Colour);
+        let patched = loaded
+            .patched(&serde_json::json!({"sheet": {"theme": "dark"}}))
+            .expect("dark is a theme");
+        assert_eq!(patched.sheet.theme, SheetThemeSetting::Dark);
+        patched.save(&file).unwrap();
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            saved.contains(r#""theme":"dark""#) || saved.contains(r#""theme": "dark""#),
+            "{saved}"
+        );
+        assert_eq!(
+            AppSettings::load(&file).sheet.theme,
+            SheetThemeSetting::Dark
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

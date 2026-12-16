@@ -76,6 +76,17 @@ pub struct PreviewView {
     pub ink: bool,
 }
 
+/// The saved options with the editor's colour: Ink while its ink-saving look is on, else Dark
+/// when the sheet setting is Dark (S17), else Colour.
+fn view_theme(saved: SheetOptions, ink: bool) -> SheetOptions {
+    let theme = match (ink, saved.theme) {
+        (true, _) => SheetTheme::Ink,
+        (false, SheetTheme::Dark) => SheetTheme::Dark,
+        (false, _) => SheetTheme::Colour,
+    };
+    SheetOptions { theme, ..saved }
+}
+
 /// The saved sheet options with the editor's paper and colour.
 fn view_options(app: &AppState, view: PreviewView) -> ApiResult<SheetOptions> {
     Ok(SheetOptions {
@@ -83,12 +94,7 @@ fn view_options(app: &AppState, view: PreviewView) -> ApiResult<SheetOptions> {
             SheetPaperSetting::A4 => Paper::A4,
             SheetPaperSetting::Letter => Paper::Letter,
         },
-        theme: if view.ink {
-            SheetTheme::Ink
-        } else {
-            SheetTheme::Colour
-        },
-        ..sheet_options(&app.settings()?.sheet)
+        ..view_theme(sheet_options(&app.settings()?.sheet), view.ink)
     })
 }
 

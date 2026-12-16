@@ -9,7 +9,7 @@ use crate::pdf_draw::{typographic_minus, Paint, Path, Rgb};
 use crate::pdf_form::{
     CheckField, FieldFrame, FieldKind, FormField, Mark, Shape, TextAlign, TextField,
 };
-use crate::Paper;
+use crate::{Paper, SheetTheme};
 
 /// Left and right page margin of the content area.
 pub(crate) const MARGIN_X: f32 = 42.0;
@@ -68,8 +68,10 @@ impl Grid {
     }
 }
 
-/// The sheet palette (§5). Ink mode keeps greys only.
-#[derive(Debug, Clone, Copy)]
+/// The sheet palette (§5), one per [`SheetTheme`]. Ink keeps greys only; Dark is a dark page
+/// with light ink (S17). The drawers paint in the Colour or Ink palette; a Dark sheet is the
+/// Colour sheet with every colour taken to the Dark palette at the end ([`crate::dark`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Palette {
     /// Ink (monochrome) mode: the art uses its ink set.
     pub ink_mode: bool,
@@ -81,7 +83,7 @@ pub(crate) struct Palette {
     pub teal: Rgb,
 }
 
-fn hex(v: u32) -> Rgb {
+pub(crate) fn hex(v: u32) -> Rgb {
     let c = |shift: u32| ((v >> shift) & 0xff) as f32 / 255.0;
     (c(16), c(8), c(0))
 }
@@ -91,9 +93,19 @@ fn grey(v: f32) -> Rgb {
 }
 
 impl Palette {
+    /// The palette the drawers paint in: Ink when `ink_mode`, else Colour.
     pub fn new(ink_mode: bool) -> Palette {
         if ink_mode {
-            Palette {
+            Palette::of(SheetTheme::Ink)
+        } else {
+            Palette::of(SheetTheme::Colour)
+        }
+    }
+
+    /// The palette of `theme`.
+    pub fn of(theme: SheetTheme) -> Palette {
+        match theme {
+            SheetTheme::Ink => Palette {
                 ink_mode: true,
                 paper: grey(1.0),
                 ink: grey(0.1),
@@ -101,9 +113,8 @@ impl Palette {
                 rule: grey(0.72),
                 gold: grey(0.3),
                 teal: grey(0.55),
-            }
-        } else {
-            Palette {
+            },
+            SheetTheme::Colour => Palette {
                 ink_mode: false,
                 // White paper (S14): the page is never filled with a tone.
                 paper: grey(1.0),
@@ -112,7 +123,19 @@ impl Palette {
                 rule: hex(0xCFC9BC),
                 gold: hex(0xB38000),
                 teal: hex(0x305754),
-            }
+            },
+            // S17: the app's dark chrome as the page (`--chrome`), its text colour (`--text`) as
+            // the ink; secondary ink, rules, gold and teal lifted to WCAG AA on that page (body
+            // text 4.5:1, rules 3:1; `dark::tests` checks every pair).
+            SheetTheme::Dark => Palette {
+                ink_mode: false,
+                paper: hex(0x21292D),
+                ink: hex(0xE6E6E6),
+                ink2: hex(0xAEB6B9),
+                rule: hex(0x6E777B),
+                gold: hex(0xE0B44C),
+                teal: hex(0x7CBDB6),
+            },
         }
     }
 }
