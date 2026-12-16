@@ -20,6 +20,9 @@ const TEXT_TYPES: [&str; 4] = [
     "feat",
 ];
 
+/// Type of Aurora's internal marker elements, which other rules test for.
+const INTERNAL_MARKER: &str = "Grants";
+
 /// One grant before it becomes a line: its name, level gate and granted element.
 struct Entry<'a> {
     name: String,
@@ -54,6 +57,11 @@ pub(crate) fn grants_with(
     let find = Find { store, own };
     let mut out: Vec<ElementGrant> = Vec::new();
     for rule in &el.rules {
+        // #115: an alternative the character does not get (an option that is off, a 2024
+        // species' own increase) is not listed
+        if !crate::grant_requirements::may_apply(store, el, rule) {
+            continue;
+        }
         let Some(entry) = entry(&find, rule) else {
             continue;
         };
@@ -76,6 +84,10 @@ fn entry<'a>(find: &Find<'a>, rule: &Rule) -> Option<Entry<'a>> {
     match rule {
         Rule::Grant(g) => {
             let element = find.element(&g.id);
+            // an internal marker (`Grants`: "Race Elf") is nothing the character has
+            if element.is_some_and(|e| e.ty == INTERNAL_MARKER) {
+                return None;
+            }
             Some(Entry {
                 name: element.map_or_else(|| g.id.clone(), |e| e.name.clone()),
                 level: g.level,

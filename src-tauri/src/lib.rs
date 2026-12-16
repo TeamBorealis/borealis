@@ -66,6 +66,7 @@ pub mod compendium;
 mod compendium_monster;
 mod element_grants;
 mod element_links;
+mod grant_requirements;
 // The only module allowed `unsafe` (Windows console FFI); see src-tauri/Cargo.toml [lints].
 pub mod base_items;
 #[allow(unsafe_code)]

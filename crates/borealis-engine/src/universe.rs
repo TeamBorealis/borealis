@@ -13,6 +13,9 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod origin_markers;
+pub use origin_markers::{BACKGROUND_ASI, SPECIES_LANGUAGES};
+
 /// Class levels that get Ability Score Improvement / Feat alternatives.
 pub const ASI_LEVELS: [u32; 9] = [4, 6, 8, 10, 12, 14, 16, 18, 19];
 
@@ -875,6 +878,8 @@ impl Universe {
             }
         }
         uni.add_origin_increases(profile, adapter);
+        uni.mark_background_increases();
+        uni.mark_species_languages(profile.creation_languages());
         uni.generate_improvements(store, &classes, &eff);
         uni.mark_superseded();
         crate::appended_supports::share(&mut uni.elems, store, ruleset, &support_names);
@@ -1027,7 +1032,8 @@ impl Universe {
         }
     }
 
-    /// Common plus N Standard languages at creation (profile hook `creation_languages`).
+    /// Common plus N Standard languages at creation (profile hook `creation_languages`), unless the
+    /// species states the languages itself ([`SPECIES_LANGUAGES`], #115).
     fn add_creation_languages(&mut self, profile: &dyn RulesetProfile) {
         let count = profile.creation_languages();
         if count == 0 || self.tables.standard_languages.is_empty() {
@@ -1044,9 +1050,12 @@ impl Universe {
             ty: "Internal".into(),
             ..Element::default()
         };
+        // #115: a species that states the languages itself (Common and its own choice) replaces this step
+        let unless_species = Some(origin_markers::without_species_languages());
         el.rules.push(Rule::Grant(borealis_content::GrantRule {
             id: common,
             ty: Some("Language".into()),
+            requirements: unless_species.clone(),
             ..borealis_content::GrantRule::default()
         }));
         el.rules.push(Rule::Select(borealis_content::SelectRule {
@@ -1054,6 +1063,7 @@ impl Universe {
             name: "Languages".into(),
             number: Some(count),
             supports: Some("Standard".into()),
+            requirements: unless_species,
             ..borealis_content::SelectRule::default()
         }));
         self.creation_roots.push(el.id.clone());
