@@ -156,7 +156,7 @@ describe("#87 design picker semantics (§15: a menu of radio items)", () => {
 
 describe("#87 the editor's roles and names", () => {
   it("names every control, and every block says what it is, where it is and its size", async () => {
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ rng: () => 0.5 });
     api.presetSettings({ sheet: { ...(await api.getSettings()).sheet, autoGenerate: false } });
     const id = await seededId(api, "Brannoc");
     renderApp("/sheet", { api, openCharacterId: id });

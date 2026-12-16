@@ -45,7 +45,7 @@ fn dev_on(name: &str, bind_ip: IpAddr) -> Dev {
     dev_with(name, bind_ip, true)
 }
 
-/// An app that takes no sheet layouts: one from before #87, or with the switch off (it offers only `borealis-link/1`).
+/// An app that takes no sheet layouts: one from before #87 (it offers only `borealis-link/1`).
 fn old_dev(name: &str) -> Dev {
     dev_with(name, IpAddr::V4(Ipv4Addr::LOCALHOST), false)
 }

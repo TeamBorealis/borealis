@@ -1,31 +1,20 @@
-//! #87, user decision 2026-12-13: with the sheet layouts switch on, only characters built in Borealis start on the Auto
+//! #87, user decision 2026-12-13: only characters built in Borealis start on the Auto
 //! design. Imported characters keep the general look: an Aurora `.dnd5e` file has no design, and a Borealis file keeps the
 //! one it has. Every app import path (desktop, phone, "Open with", share) goes through `AppState::import_character`; the
 //! MCP and CLI drivers have no character import, and their `create_character` builds in Borealis. Starting over in the
 //! other edition is the same character, so it keeps its look too.
-//!
-//! The switch is read once per process: this test binary turns it on before anything reads it.
 
 use base64::Engine as _;
 use borealis_lib::dto::{
     AbilityMethodDto, CharacterSnapshot, NewCharacterRequest, OptionsPatch, Ruleset,
 };
-use borealis_lib::sheet_features::{sheet_layouts, SHEET_LAYOUTS_ENV};
 use borealis_lib::state::{AppPaths, AppState};
 use std::path::PathBuf;
-use std::sync::Once;
 
 /// The stored value of the general look in the snapshot (a file without a design).
 const GENERAL: &str = "borealis";
 
-fn switch_on() {
-    static ON: Once = Once::new();
-    ON.call_once(|| std::env::set_var(SHEET_LAYOUTS_ENV, "1"));
-    assert!(sheet_layouts(), "the switch is on in this test binary");
-}
-
 fn app() -> (AppState, tempfile::TempDir) {
-    switch_on();
     let dir = tempfile::tempdir().expect("temp dir");
     let state = AppState::new(AppPaths {
         content_root: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../content"),

@@ -12,8 +12,6 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    // #87 hidden switch for the web mock: `BOREALIS_SHEET_LAYOUTS=1 npm run dev` (the e2e job sets it).
-    "import.meta.env.VITE_SHEET_LAYOUTS": JSON.stringify(process.env.BOREALIS_SHEET_LAYOUTS === "1" || process.env.VITE_SHEET_LAYOUTS === "1" ? "1" : ""),
   },
   // U9b: phones keep the narrow layout in a landscape wider than 899 px (src/lib/phoneLandscapeCss.ts).
   css: { postcss: { plugins: [phoneLandscapeCss()] } },

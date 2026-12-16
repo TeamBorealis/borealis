@@ -72,7 +72,7 @@ describe("a block's warnings", () => {
 
 describe("Edit layout", () => {
   it("keeps the preview's own render on screen until the editor's first page is drawn", async () => {
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ rng: () => 0.5 });
     // The mock engine draws no page pictures; these pages have one, which reports when it is drawn.
     const compose = api.composePreview.bind(api);
     api.composePreview = async (req) => {

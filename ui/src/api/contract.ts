@@ -408,7 +408,7 @@ export interface ApiMethods {
    * elsewhere `shared` is false and the bytes come back (`dataBase64`) for the web view's share sheet. */
   shareSheet(args: Cid & { options?: SheetOptions }): Promise<SheetShare>;
 
-  /* Sheet layouts and designs (#87; only while `features.sheetLayouts` is on) */
+  /* Sheet layouts and designs (#87) */
   /** The block catalogue: kinds, arrangements with comfortable sizes, grid constants (§6). */
   layoutCatalogue(): Promise<LayoutCatalogue>;
   /** Built-ins, then the user's layouts (`sheet-layouts/`), with thumbnails, the default and the Classic switch. */

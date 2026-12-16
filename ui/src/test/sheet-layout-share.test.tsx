@@ -40,7 +40,7 @@ async function openScreen(api: MockApi) {
 /** jsdom's File has no `text()`. */
 const readText = (f: File) => new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsText(f); });
 
-const newApi = () => new MockApi({ rng: () => 0.5, sheetLayouts: true, mobile: true });
+const newApi = () => new MockApi({ rng: () => 0.5, mobile: true });
 const shareButton = (dlg: HTMLElement) => within(dlg).getByRole("button", { name: SHARE_LAYOUT_LABEL }) as HTMLButtonElement;
 
 describe("#87 phone Share layout", () => {

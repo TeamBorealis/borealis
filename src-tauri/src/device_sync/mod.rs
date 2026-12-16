@@ -64,13 +64,14 @@ pub struct SyncConfig {
     pub device_name: String,
     /// Advertise / browse the nameplate over mDNS (desktop).
     pub discovery: bool,
-    /// #87: this app sends and takes user sheet layouts (the hidden switch in the app). It is offered in the TLS
-    /// handshake as [`SHEET_LAYOUTS_ALPN`], and layouts go only to a peer that offers it too.
+    /// #87: this app sends and takes user sheet layouts (always true in the app since 1.6; tests set false to play an
+    /// app from before #87). It is offered in the TLS handshake as [`SHEET_LAYOUTS_ALPN`], and layouts go only to a
+    /// peer that offers it too.
     pub sheet_layouts: bool,
 }
 
 /// #87 sync capability: the ALPN protocol an app that takes sheet layouts offers ahead of the base `borealis-link/1`.
-/// An app from before #87 (or with the switch off) offers only the base protocol, and receives no layouts: it would
+/// An app from before #87 offers only the base protocol, and receives no layouts: it would
 /// refuse the whole bundle for an unknown item kind.
 pub const SHEET_LAYOUTS_ALPN: &[u8] = b"borealis-link/1+sheet-layouts";
 

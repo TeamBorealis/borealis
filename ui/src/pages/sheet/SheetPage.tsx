@@ -44,7 +44,7 @@ function Body() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
-  // #87 (hidden switch): layout, design and art amount; the editor (desktop) and the phone's Layout & design screen.
+  // #87: layout, design and art amount; the editor (desktop) and the phone's Layout & design screen.
   const look = useSheetLook(snapshot?.id ?? null);
   const [editing, setEditing] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -145,8 +145,8 @@ function Body() {
         <div className="v4-sheet-head"><h2>Generate preview</h2><GuideLink guide="print-character-sheet" /></div>
         <p className="lead">Build a preview of your sheet here, or write it straight to a PDF file. The app settings let you decide whether the form fields can be typed into, and whether spell, item, attack and feature cards are added after the sheet pages.</p>
         <div className="v4-sheet-link"><Link to="/settings?tab=sheet" onClick={(e) => { e.preventDefault(); openSettings("sheet"); }}><MgIcon name="cog" />Character sheet settings</Link></div>
-        {look.enabled && !mobile && <SheetLookPanel look={look} />}
-        {look.enabled && mobile && (
+        {!mobile && <SheetLookPanel look={look} />}
+        {mobile && (
           <button type="button" className="v4-sheet-row" onClick={() => setLookOpen(true)}>
             <span>{LAYOUT_SCREEN_TITLE}</span>
             <small>{[look.list?.layouts.find((l) => l.id === look.list?.effectiveId)?.name, look.info?.design.label].filter(Boolean).join(" · ")}</small>
@@ -157,7 +157,7 @@ function Body() {
             {/* Both labels share one grid cell, so the button keeps its width and Save does not move (B-144). */}
             <span className="sh-lbl"><span aria-hidden={loading ? "true" : undefined}>Generate Preview</span><span aria-hidden={loading ? undefined : "true"}>Generating...</span></span></button>
           <button type="button" className="sh-btn" style={{ marginLeft: -1, paddingLeft: 6, paddingRight: 5 }} onClick={() => void exportSheet()}><MgIcon name="pdf" />Save Character Sheet</button>
-          {look.enabled && !mobile && <button type="button" className="sh-btn" onClick={() => setEditing(true)}>Edit layout</button>}
+          {!mobile && <button type="button" className="sh-btn" onClick={() => setEditing(true)}>Edit layout</button>}
         </div>
         {snapshot && attunementWarnings(snapshot).map((w) => <Alert key={w} tone="warning">{w}</Alert>)}
         <div className="v4-sheet-sec">
@@ -175,7 +175,7 @@ function Body() {
         </div>
       )}
     </div>
-    {mobile && lookOpen && look.enabled && (
+    {mobile && lookOpen && (
       <LayoutDesignScreen look={look} characterId={id ?? null} characterName={snapshot?.name ?? ""} onClose={() => setLookOpen(false)} />
     )}
     {phone && phoneOpen && id && (

@@ -185,7 +185,6 @@ pub mod settings_dto;
 pub mod sheet_api;
 pub mod sheet_compose;
 pub mod sheet_design_api;
-pub mod sheet_features;
 pub mod sheet_layout_api;
 pub mod sheet_layout_state;
 pub mod sheet_layout_store;
@@ -392,8 +391,6 @@ pub fn run() {
             picked_files::on_window_event(window, event);
         })
         .setup(|app| {
-            // #87: the hidden switches are read once, at start.
-            sheet_features::init();
             // In-app updates (#25, UP2): the updater is registered only for a direct install that can replace itself.
             #[cfg(self_update)]
             self_update_plugin::register(app.handle());

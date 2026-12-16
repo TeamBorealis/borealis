@@ -43,7 +43,7 @@ describe("A2 bundles as files (desktop)", () => {
 
   it("#87: sheet layouts go into a bundle file only when ticked, with the older-app warning", async () => {
     const user = userEvent.setup();
-    const api = new MockApi({ aiChunkDelayMs: 2, rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ aiChunkDelayMs: 2, rng: () => 0.5 });
     const exportSpy = vi.spyOn(api, "bundleExport");
     renderApp("/characters", { api });
     await openFile(user, "Export to bundle...");
@@ -63,14 +63,6 @@ describe("A2 bundles as files (desktop)", () => {
     await user.click(within(again).getByRole("button", { name: "Export..." }));
     await waitFor(() => expect(exportSpy).toHaveBeenCalledTimes(2));
     expect(exportSpy.mock.calls[1]![0].layouts).toBe(true);
-  });
-
-  it("#87: without sheet layouts the export offers no layouts option", async () => {
-    const user = userEvent.setup();
-    renderApp("/characters");
-    await openFile(user, "Export to bundle...");
-    const dlg = await screen.findByRole("dialog", { name: "Export to bundle" });
-    expect(within(dlg).queryByRole("checkbox", { name: LAYOUTS_LABEL })).toBeNull();
   });
 
   it("a cancelled save dialog keeps the export dialog open and writes nothing", async () => {

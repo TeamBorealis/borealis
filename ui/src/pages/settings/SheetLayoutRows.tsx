@@ -12,7 +12,7 @@ export function pickLayout(sheet: SheetSettings, id: string, layouts: readonly L
   return { layout: id, classicReturn: classic(sheet.layout) ? sheet.classicReturn : sheet.layout };
 }
 
-/** #87 Settings > CHARACTER SHEET (hidden switch on): the app-wide layout and the art amount for new characters (§9.9, §10). */
+/** #87 Settings > CHARACTER SHEET: the app-wide layout and the art amount for new characters (§9.9, §10). */
 export function SheetLayoutRows({ sheet, set }: { sheet: SheetSettings; set: (patch: Partial<SheetSettings>) => void }) {
   const api = useApi();
   const layoutId = useId();

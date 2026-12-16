@@ -1,6 +1,5 @@
 //! #87 Tauri commands of sheet layouts and designs (thin: the rules live in `sheet_layout_api`,
-//! `sheet_layout_state`, `sheet_design_api` and `sheet_compose`). Registered always; the UI shows
-//! them only while `features.sheetLayouts` is on.
+//! `sheet_layout_state`, `sheet_design_api` and `sheet_compose`).
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;

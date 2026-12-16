@@ -15,8 +15,8 @@ export interface LookPanelEditor {
 
 /**
  * #87 Sheet page (desktop): the app-wide layout with the Classic switch, and this character's design and art amount
- * (§9.2, §9.9, §10, §10.1). Shown only while the hidden switch is on. The layout editor shows the same panel, with its ⋯
- * menu beside the picker and why Auto chose the design as the design picker's tooltip.
+ * (§9.2, §9.9, §10, §10.1). The layout editor shows the same panel, with its ⋯ menu beside the picker and why Auto
+ * chose the design as the design picker's tooltip.
  */
 export function SheetLookPanel({ look, editor }: { look: SheetLookState; editor?: LookPanelEditor }) {
   const { list, designs, info } = look;
@@ -47,6 +47,6 @@ export function SheetLookPanel({ look, editor }: { look: SheetLookState; editor?
 /** "This layout leaves out: spells" under the preview (§11.3), or nothing. */
 export function LeavesOutLine({ look }: { look: SheetLookState }) {
   const names = look.list?.leavesOut ?? [];
-  if (!look.enabled || names.length === 0) return null;
+  if (names.length === 0) return null;
   return <p className="v4-sheet-leaves">This layout leaves out: {names.map((n) => n.toLowerCase()).join(", ")}</p>;
 }

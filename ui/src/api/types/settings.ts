@@ -30,18 +30,12 @@ export interface SheetSettings {
   foldFeatureUpgrades: boolean;
   /** Paper size; null until the user picks one, when the device region's paper applies (`sheetPaper`). */
   paper: SheetPaper | null;
-  /** #87 (hidden switch): the app-wide default layout id (default "builtin:borealis"). */
+  /** #87: the app-wide default layout id (default "builtin:borealis"). */
   layout: string;
   /** #87 Classic switch (§10.1): the layout to restore when Classic is switched off; null = Borealis. */
   classicReturn: string | null;
   /** #87 Settings > Character Sheet "Art amount for new characters" (0-100, default 45). */
   artDefault: number;
-}
-
-/** Hidden feature switches, read once by the backend at start (read-only; ignored in patches). */
-export interface FeatureFlags {
-  /** #87 sheet layouts, designs and the layout editor (`BOREALIS_SHEET_LAYOUTS=1`). */
-  sheetLayouts: boolean;
 }
 
 /** Classic builder selection-picker ROW HEIGHT (default "medium"). */
@@ -93,8 +87,6 @@ export interface AppSettings {
   ai: AiSettings;
   /** Read-only platform flag from the backend: true on iOS/Android builds (no AI there). Ignored in patches. */
   mobile: boolean;
-  /** Read-only hidden feature switches (#87). Ignored in patches. */
-  features: FeatureFlags;
   /** Read-only platform flag from the backend: true on store builds (the iOS app, the Google Play build), which never look for new
    * versions and hide the Releases link. Ignored in patches. */
   storeBuild: boolean;

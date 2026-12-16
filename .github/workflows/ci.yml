@@ -151,14 +151,13 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         working-directory: ui
 
-  # #87 sheet layout editor: the web e2e specs (e2e/tests/sheet-layouts, tag `sheet-layouts`) against the browser mock,
-  # with the hidden switch on. Linux only, never on a developer's Mac (RL18). No model: the specs have no agent steps.
+  # #87 sheet layout editor: the web e2e specs (e2e/tests/sheet-layouts, tag `sheet-layouts`) against the browser mock.
+  # Linux only, never on a developer's Mac (RL18). No model: the specs have no agent steps.
   sheet-layouts-e2e:
     name: sheet layouts e2e (Linux, web)
     if: ${{ !inputs.only_embed && !inputs.only_bundle && !inputs.only_macos_window }}
     runs-on: ubuntu-24.04
     env:
-      BOREALIS_SHEET_LAYOUTS: "1"
       E2E_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4

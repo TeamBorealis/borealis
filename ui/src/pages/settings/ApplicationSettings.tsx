@@ -129,7 +129,7 @@ export function ApplicationSettings({ initialTab, onClose }: { initialTab: strin
       case "build": return <BuildTab form={form} set={set} />;
       case "data": return <DataFilesTab form={form} set={set} dirs={dirs} held={held} browse={(w) => void browse(w)} unlink={() => setHeld((h) => ({ ...h, secondary: "unlink" }))} clearCache={() => void clearCache()} cacheCleared={cacheCleared} error={error} />;
       case "equipment": return <EquipmentTab form={form} set={set} />;
-      case "sheet": return <SheetTab sheet={form.sheet} onChange={setSheet} sheetLayouts={form.features?.sheetLayouts === true} />;
+      case "sheet": return <SheetTab sheet={form.sheet} onChange={setSheet} />;
       case "rules": return <RulesTab form={form} set={set} hasCharacter={!!snapshot} openHouseRules={() => leave(openEditionFlyout)} />;
       case "saving": return <SavingTab form={form} set={set} />;
       case "display": return <DisplayTab form={form} set={set} />;

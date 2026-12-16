@@ -6,8 +6,8 @@ import { setPhoneForTests } from "../lib/phone";
 import { PHONE_LAYOUT_NOTE } from "../pages/sheet/LayoutDesignScreen";
 import { renderApp, seededId } from "./utils";
 
-// #87 (sheet layouts, hidden switch): the Sheet page's layout, design and art controls, the phone's Layout & design
-// screen, and nothing new while the switch is off. The editor itself has its own tests (pages/sheet/editor).
+// #87 (sheet layouts): the Sheet page's layout, design and art controls, the phone's Layout & design
+// screen. The editor itself has its own tests (pages/sheet/editor).
 vi.mock("../pages/sheet/editor/LayoutEditor", () => ({
   LayoutEditor: ({ onClose }: { onClose(message?: string): void }) => <button type="button" onClick={() => onClose()}>Close the layout editor</button>,
 }));
@@ -25,21 +25,10 @@ async function openSheet(api: MockApi) {
   return id;
 }
 
-describe("#87 Sheet page with the switch off", () => {
-  it("shows no layout, design or art controls and no Edit layout button", async () => {
-    await openSheet(new MockApi({ rng: () => 0.5 }));
-    expect(screen.queryByRole("group", { name: "Layout and design" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit layout" })).toBeNull();
-    expect(screen.queryByRole("slider", { name: "Art amount" })).toBeNull();
-    expect(screen.queryByRole("switch", { name: "Classic" })).toBeNull();
-    expect(screen.queryByText("Layout & design")).toBeNull();
-  });
-});
-
-describe("#87 Sheet page with the switch on (desktop)", () => {
+describe("#87 Sheet page (desktop)", () => {
   it("shows the pickers, hides the art slider in Classic, and opens the editor", async () => {
     const user = userEvent.setup();
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ rng: () => 0.5 });
     await openSheet(api);
     const group = await screen.findByRole("group", { name: "Layout and design" });
     await within(group).findByRole("slider", { name: "Art amount" });
@@ -57,7 +46,7 @@ describe("#87 Sheet page with the switch on (desktop)", () => {
 
   it("the preview follows the art slider while it is dragged, and the amount is kept on release (§9.9)", async () => {
     const user = userEvent.setup();
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ rng: () => 0.5 });
     const id = await openSheet(api);
     const render = vi.spyOn(api, "renderSheet");
     const keep = vi.spyOn(api, "setCharacterArt");
@@ -88,7 +77,7 @@ describe("#87 Sheet page with the switch on (desktop)", () => {
   });
 
   it("names what a layout leaves out under the preview", async () => {
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+    const api = new MockApi({ rng: () => 0.5 });
     await api.setDefaultLayout({ layoutId: "builtin:blank" });
     await openSheet(api);
     await screen.findByText(/^This layout leaves out: /);
@@ -100,7 +89,7 @@ describe("#87 phone Layout & design screen (§12)", () => {
     setPhoneForTests(true);
     document.documentElement.classList.add("phone");
     const user = userEvent.setup();
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true, mobile: true });
+    const api = new MockApi({ rng: () => 0.5, mobile: true });
     await openSheet(api);
     expect(screen.queryByRole("button", { name: "Edit layout" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Layout and design" })).toBeNull();
@@ -143,7 +132,7 @@ describe("#87 phone Layout & design screen (§12)", () => {
     setPhoneForTests(true);
     document.documentElement.classList.add("phone");
     const user = userEvent.setup();
-    const api = new MockApi({ rng: () => 0.5, sheetLayouts: true, mobile: true });
+    const api = new MockApi({ rng: () => 0.5, mobile: true });
     const mine = (await api.saveLayout({ layout: await api.readLayout({ layoutId: "builtin:blank" }), saveAs: true })).layout;
     await openSheet(api);
     await user.click(await screen.findByRole("button", { name: /Layout & design/ }));
@@ -161,7 +150,7 @@ describe("#87 phone Layout & design screen (§12)", () => {
 describe("#87 Settings > CHARACTER SHEET layout choice", () => {
   it("remembers the layout a Classic pick replaces and forgets it on a non-Classic pick", async () => {
     const { pickLayout } = await import("../pages/settings/SheetLayoutRows");
-    const api = new MockApi({ sheetLayouts: true });
+    const api = new MockApi();
     const { layouts } = await api.listLayouts();
     const sheet = (await api.getSettings()).sheet;
     expect(pickLayout({ ...sheet, layout: "builtin:compact" }, "builtin:classic", layouts)).toEqual({ layout: "builtin:classic", classicReturn: "builtin:compact" });

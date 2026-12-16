@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   ai: { enabled: false, provider: "claude", pairedHost: null, overridePath: null },
   documentsDir: null, secondaryContentDir: null, portraitLibraryDir: null, vaultDir: null, autoContentUpdate: true, checkAppUpdates: true, restrictPlaytest: false, restrictThirdParty: false, linkedElements: false, rowHeight: "medium",
-  skillsPanelExpanded: true, savingThrowsExpanded: false, accentColor: "default", portraitSize: 150, showImportNotice: true, mobile: false, features: { sheetLayouts: false }, storeBuild: false, aiAvailable: true,
+  skillsPanelExpanded: true, savingThrowsExpanded: false, accentColor: "default", portraitSize: 150, showImportNotice: true, mobile: false, storeBuild: false, aiAvailable: true,
   search: { semantic: false, tierOverride: "auto", indexOnBattery: false, defaultEdition: "character" },
   creatorEnabled: true,
   preferredCopies: {},

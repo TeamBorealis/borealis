@@ -98,8 +98,6 @@ export interface MockApiOptions {
   deities?: readonly string[];
   /** HC3: the homebrew creator is switched on; on by default from 1.5.0 (HC9), `?creator=0` turns it off. */
   creatorEnabled?: boolean;
-  /** #87 hidden switch (`?sheetLayouts=1` or `BOREALIS_SHEET_LAYOUTS=1`): sheet layouts, designs and the layout editor. */
-  sheetLayouts?: boolean;
 }
 
 const PROFILES: Record<"dnd2014" | "dnd2024", RulesetProfile> = {
@@ -157,8 +155,6 @@ export class MockApi implements Api {
   private creatorOn: boolean;
   /** The build has the AI CLI integration (not on phones or in the Mac App Store build). */
   private aiCli: boolean;
-  /** #87 hidden switch, pinned like `mobile`. */
-  private sheetLayoutsOn: boolean;
   /** #87 the user's sheet layouts and the layout settings. */
   readonly layouts: MockSheetLayouts;
   /** Imports the user agreed to run on Codex (asked once per import). */
@@ -177,8 +173,6 @@ export class MockApi implements Api {
     setMockDeities(opts.deities ?? []);
     this.creatorOn = opts.creatorEnabled ?? true;
     this.settings = { ...this.settings, creatorEnabled: this.creatorOn };
-    this.sheetLayoutsOn = opts.sheetLayouts ?? false;
-    this.settings = { ...this.settings, features: { sheetLayouts: this.sheetLayoutsOn } };
     this.layouts = new MockSheetLayouts({ sheet: () => this.settings.sheet, setSheet: (patch) => { this.settings = { ...this.settings, sheet: { ...this.settings.sheet, ...patch } }; } });
     this.content = new ContentService((p) => this.emit("content:progress", p), () => this.emit("content:reloaded", { reason: "content changed" }), (p) => this.emit("import5etools:progress", p));
     this.ai = new MockAi((e) => this.emit("ai:event", e), { chunkDelayMs: opts.aiChunkDelayMs ?? 25, available: opts.aiAvailable ?? true });
@@ -260,7 +254,8 @@ export class MockApi implements Api {
     await this.tick();
     const made = createCharacter(request, { playerName: this.settings.playerName });
     // #87 (§9.2): characters created while sheet layouts are on start on Auto; older ones keep the general design.
-    const c = this.sheetLayoutsOn ? { ...made, details: { ...made.details, sheetDesign: "auto" } } : made;
+    // #87: characters built in Borealis start on the Auto design.
+    const c = { ...made, details: { ...made.details, sheetDesign: "auto" } };
     this.chars.set(c.id, c);
     return this.snap(c);
   }
@@ -813,7 +808,7 @@ export class MockApi implements Api {
         throw apiError("invalid_argument", "Choose folders with the folder button; they cannot be set directly.");
       }
     }
-    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, preferredCopies: mergeCopies(this.settings.preferredCopies, patch.preferredCopies), mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn, features: { sheetLayouts: this.sheetLayoutsOn } };
+    this.settings = { ...this.settings, ...patch, sheet: { ...this.settings.sheet, ...(patch.sheet ?? {}), cardsNewPage: { ...this.settings.sheet.cardsNewPage, ...(patch.sheet?.cardsNewPage ?? {}) } }, ai: { ...this.settings.ai, ...(patch.ai ?? {}) }, preferredCopies: mergeCopies(this.settings.preferredCopies, patch.preferredCopies), mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, creatorEnabled: this.creatorOn };
     if (!this.aiCli) this.settings = { ...this.settings, ai: { ...this.settings.ai, enabled: false } };
     return this.settings;
   }

@@ -3,7 +3,6 @@ import type { BundleShare, LinkPackChoice, LinkSelection } from "../../api/contr
 import { Alert, Button, Dialog, GuideLink, MessageBox } from "../../components";
 import { useApi } from "../../state/ApiContext";
 import { useCharacter } from "../../state/CharacterContext";
-import { useSettings } from "../../state/SettingsContext";
 import { usePlatform } from "../../state/platform";
 import { setStatus } from "../../state/status";
 import { errorMessage, useAsync } from "../../state/useAsync";
@@ -63,8 +62,7 @@ export function TransferDialog({ role: mode, initialIds, onClose }: { role: Tran
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(initialIds.length ? initialIds : snapshot ? [snapshot.id] : []));
   const [packs, setPacks] = useState<LinkPackChoice>("required");
   // #87: a file carries the sheet layouts only when asked (Send to device asks the other app instead).
-  const { settings } = useSettings();
-  const offerLayouts = exporting && settings.features.sheetLayouts;
+  const offerLayouts = exporting;
   const [layouts, setLayouts] = useState(false);
   const withLayouts = offerLayouts && layouts ? { layouts: true } : {};
   const [code, setCode] = useState("");

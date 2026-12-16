@@ -87,8 +87,8 @@ export async function classifyImport(file: File): Promise<ImportKind> {
 }
 
 /** A .json that is not a Borealis file (#87 M7: every .json can be opened with Borealis on phones). */
-export function notBorealisJsonMessage(name: string, layouts: boolean): string {
-  return `${name} is not a Borealis character${layouts ? " or sheet layout" : ""} file.`;
+export function notBorealisJsonMessage(name: string): string {
+  return `${name} is not a Borealis character or sheet layout file.`;
 }
 
 /** The neutral message for a file the rules-based importers cannot read. Only a build with the AI CLI integration

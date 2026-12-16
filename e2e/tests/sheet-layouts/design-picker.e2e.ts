@@ -3,13 +3,13 @@ import { expect } from 'e2e';
 import { bootToHome, expectEqual } from '../../support/index.js';
 import { openCharacterTile } from '../../support/flows-b.js';
 
-// #87 (sheet layouts, hidden switch `?sheetLayouts=1`) on the web mock at desktop size: the Sheet page shows the layout
+// #87 (sheet layouts) on the web mock at desktop size: the Sheet page shows the layout
 // picker with the Classic switch, this character's design and the art slider. The design menu lists Auto with what it
 // picks, the general design, then each class followed by its expansions; picking one stores it on the character. The
 // Classic switch puts the Classic layout in use and replaces the slider with "Classic: black and white". Deterministic.
 
 async function openSheet(ctx: Parameters<typeof bootToHome>[0] & Parameters<typeof openCharacterTile>[0]): Promise<void> {
-  await bootToHome(ctx, '/?sheetLayouts=1#/characters');
+  await bootToHome(ctx, '/#/characters');
   await openCharacterTile(ctx, 'Brannoc Ironvale');
   await ctx.browser.evaluate((_: null) => { location.hash = '#/sheet'; return true; }, null);
   await expect(ctx.screen.getByRole('group', 'Layout and design')).toBeVisible();

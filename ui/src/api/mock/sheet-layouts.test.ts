@@ -7,19 +7,17 @@ import { cellRect, mockAdaptSwap, mockComposePreview, mockNearestNeighbour } fro
 import { builtinLayout, classicTransition, defaultTransition, leavesOut, parseLayout } from "./sheet-layouts";
 
 const b64 = (s: string) => btoa(unescape(encodeURIComponent(s)));
-const api = () => new MockApi({ sheetLayouts: true });
+const api = () => new MockApi();
 const firstId = async (a: MockApi) => (await a.listCharacters())[0]!.id;
 
 describe("mock sheet layouts (#87)", () => {
-  it("lists the built-ins in picker order with Borealis as one edition pair, and the hidden switch", async () => {
+  it("lists the built-ins in picker order with Borealis as one edition pair", async () => {
     const a = api();
     const list = await a.listLayouts();
     expect(list.layouts.map((l) => l.id)).toEqual(["builtin:borealis", "builtin:compact", "builtin:classic", "builtin:blank"]);
     expect(list.defaultId).toBe("builtin:borealis");
     expect(list.classic).toBe(false);
     expect(list.note).toBeNull();
-    expect((await a.getSettings()).features.sheetLayouts).toBe(true);
-    expect((await new MockApi().getSettings()).features.sheetLayouts).toBe(false);
   });
 
   it("only uses catalogue kinds in the built-in layouts", () => {
@@ -139,13 +137,12 @@ describe("mock sheet layouts (#87)", () => {
     expect(ds[wiz + 1]!.id).toBe("expansion.wizard.evoker");
   });
 
-  it("new characters start on Auto only while the switch is on; seeded ones keep Borealis", async () => {
+  it("new characters start on Auto; seeded ones keep Borealis", async () => {
     const on = api();
     const seeded = await on.getSnapshot({ characterId: await firstId(on) });
     expect(seeded.details.sheetDesign).toBe("borealis");
     const req = { name: "N", ruleset: "dnd2024" as const, startingLevel: 1, gender: "", abilityMethod: "manual" as const, options: {} };
     expect((await on.createCharacter({ request: req })).details.sheetDesign).toBe("auto");
-    expect((await new MockApi().createCharacter({ request: req })).details.sheetDesign).toBe("borealis");
   });
 
   it("stores the design and art amount on the character", async () => {

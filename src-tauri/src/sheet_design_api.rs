@@ -108,14 +108,12 @@ pub fn checked_design(design: &str) -> ApiResult<String> {
     }
 }
 
-/// #87: the design a character created now starts with. While the hidden switch is off a new
-/// character is written without one (it reads as the general design, like every character from
-/// before 1.6). M8 removes the switch: then this always returns `Some("auto")`, so characters created
-/// from the 1.6 release on start on Auto (§9.2) and older files keep reading as "borealis".
+/// #87: the design a character built in Borealis starts with: Auto (§9.2). Characters from before
+/// 1.6 have no stored design and keep reading as the general design; imported characters keep the
+/// general look too (user decision 2026-12-13: imports never set a design).
 #[must_use]
 pub fn new_character_design() -> Option<String> {
-    crate::sheet_features::sheet_layouts()
-        .then(|| borealis_character::sheet_look::DESIGN_AUTO.to_string())
+    Some(borealis_character::sheet_look::DESIGN_AUTO.to_string())
 }
 
 impl AppState {
@@ -268,8 +266,7 @@ mod tests {
     }
 
     #[test]
-    fn new_characters_start_on_auto_only_with_the_switch_on() {
-        let expected = crate::sheet_features::sheet_layouts().then(|| "auto".to_string());
-        assert_eq!(new_character_design(), expected);
+    fn new_characters_start_on_auto() {
+        assert_eq!(new_character_design().as_deref(), Some("auto"));
     }
 }

@@ -56,7 +56,7 @@ describe("Open with: a file Android did not open (H5wn8)", () => {
 describe("Open with: a sheet layout file that starts the app (#87)", () => {
   it("is imported to My layouts, not read as a character, when it was parked before the settings arrived", async () => {
     // Arrange: a cold start. The OS parked the file before the app mounted, so it is drained on the first render.
-    const api = mock({ mobile: true, sheetLayouts: true });
+    const api = mock({ mobile: true });
     const importCharacter = vi.spyOn(api, "importCharacter");
     const importLayout = vi.spyOn(api, "importLayout");
     const file = await api.exportLayout({ layoutId: "builtin:compact" });
@@ -79,7 +79,7 @@ describe("Open with: a .json that is not a Borealis file (#87 M7)", () => {
 
   it("says it is not a Borealis character or sheet layout file, and imports nothing", async () => {
     // Arrange
-    const api = mock({ mobile: true, sheetLayouts: true });
+    const api = mock({ mobile: true });
     const importCharacter = vi.spyOn(api, "importCharacter");
     const importLayout = vi.spyOn(api, "importLayout");
     renderApp("/characters", { api });
@@ -97,7 +97,7 @@ describe("Open with: a .json that is not a Borealis file (#87 M7)", () => {
 
   it("reads a layout by its content when the file lost its .sheet-layout.json name, and a character by its format", async () => {
     // Arrange
-    const api = mock({ mobile: true, sheetLayouts: true });
+    const api = mock({ mobile: true });
     const importCharacter = vi.spyOn(api, "importCharacter");
     const importLayout = vi.spyOn(api, "importLayout");
     const layout = await api.exportLayout({ layoutId: "builtin:classic" });

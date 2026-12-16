@@ -2,16 +2,16 @@ import { expect } from 'e2e';
 import { bootToHome } from './boot.js';
 import { openCharacterTile } from './flows-b.js';
 
-// #87 layout editor (§11 redesign) helpers for the web mock, hidden switch `?sheetLayouts=1`. The editor is the Sheet page
+// #87 layout editor (§11 redesign) helpers for the web mock. The editor is the Sheet page
 // with the sheet made editable: the left column ("Layout editor") holds the layout picker with its ⋯ menu, Classic, the
 // design and art amount, Add block, undo, redo and Done; the pane stacks every page, with a rail of pages at its right
 // edge. Brannoc is a 2014 character, so the editor opens the Borealis 2014 layout (5 pages).
 
 export type EditorCtx = Parameters<typeof bootToHome>[0] & Parameters<typeof openCharacterTile>[0];
 
-/** The Sheet page of Brannoc with the switch on. */
+/** The Sheet page of Brannoc. */
 export async function openSheet(ctx: EditorCtx): Promise<void> {
-  await bootToHome(ctx, '/?sheetLayouts=1#/characters');
+  await bootToHome(ctx, '/#/characters');
   await openCharacterTile(ctx, 'Brannoc Ironvale');
   await ctx.browser.evaluate((_: null) => { location.hash = '#/sheet'; return true; }, null);
   await expect(ctx.screen.getByRole('button', 'Edit layout')).toBeVisible();

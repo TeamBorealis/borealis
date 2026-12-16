@@ -3982,13 +3982,6 @@
       "k": "prim"
      }
     },
-    "features": {
-     "opt": false,
-     "t": {
-      "k": "ref",
-      "name": "FeatureFlags"
-     }
-    },
     "highContrast": {
      "opt": false,
      "t": {
@@ -7356,17 +7349,6 @@
      }
     },
     "label": {
-     "opt": false,
-     "t": {
-      "k": "prim"
-     }
-    }
-   }
-  },
-  "FeatureFlags": {
-   "k": "object",
-   "props": {
-    "sheetLayouts": {
      "opt": false,
      "t": {
       "k": "prim"

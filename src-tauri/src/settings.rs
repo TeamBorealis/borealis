@@ -139,8 +139,6 @@ pub struct AppSettings {
     /// Read-only platform flag for the UI: this is an iOS/Android build (no AI there). Always
     /// overwritten from the build target on load and patch, never taken from the file or a patch.
     pub mobile: bool,
-    /// Read-only hidden feature switches (#87), pinned like `mobile` ([`crate::sheet_features`]).
-    pub features: crate::sheet_features::FeatureFlags,
     /// Read-only platform flag for the UI: this build comes from an app store (the iOS app, the
     /// Google Play build), so it never looks for new versions and hides the Releases link
     /// ([`crate::distribution`]). Pinned like `mobile`.
@@ -307,7 +305,6 @@ impl Default for AppSettings {
             sheet: SheetSettings::default(),
             ai: AiSettings::default(),
             mobile: IS_MOBILE,
-            features: crate::sheet_features::FeatureFlags::current(),
             store_build: crate::distribution::is_store_build(),
             ai_available: crate::distribution::HAS_AI_CLI,
             documents_dir: None,
@@ -362,7 +359,6 @@ impl AppSettings {
     #[must_use]
     fn normalized(mut self) -> Self {
         self.mobile = IS_MOBILE;
-        self.features = crate::sheet_features::FeatureFlags::current();
         self.store_build = crate::distribution::is_store_build();
         self.ai_available = crate::distribution::HAS_AI_CLI;
         self.creator_enabled = CREATOR_ENABLED;

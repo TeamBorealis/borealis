@@ -8,8 +8,6 @@ import { errorMessage } from "../../../state/useAsync";
 import { clampArt } from "./inkUse";
 
 export interface SheetLookState {
-  /** The hidden switch (`features.sheetLayouts`); everything else is empty while it is off. */
-  enabled: boolean;
   list: LayoutList | null;
   designs: DesignSummary[];
   info: DesignInfo | null;
@@ -35,7 +33,6 @@ export function useSheetLook(characterId: string | null): SheetLookState {
   const api = useApi();
   const { snapshot, mutate } = useCharacter();
   const { settings, replace } = useSettings();
-  const enabled = settings.features?.sheetLayouts === true;
   const paper = sheetPaper(settings.sheet.paper);
   const [list, setList] = useState<LayoutList | null>(null);
   const [designs, setDesigns] = useState<DesignSummary[]>([]);
@@ -49,7 +46,7 @@ export function useSheetLook(characterId: string | null): SheetLookState {
   const stored = snapshot?.details.sheetArt;
 
   const loadInfo = useCallback(async (amount?: number) => {
-    if (!enabled || !characterId) return;
+    if (!characterId) return;
     const token = ++ask.current;
     try {
       const next = await api.designInfo({ characterId, paper, ...(amount === undefined ? {} : { amount }) });
@@ -57,10 +54,9 @@ export function useSheetLook(characterId: string | null): SheetLookState {
       setInfo(next);
       if (amount === undefined) { setArt(next.artAmount); setMoving(false); }
     } catch (e) { setError(errorMessage(e)); }
-  }, [api, characterId, enabled, paper]);
+  }, [api, characterId, paper]);
 
   const refresh = useCallback(async () => {
-    if (!enabled) return;
     try {
       const [l, d] = await Promise.all([api.listLayouts(), api.listDesigns()]);
       setList(l);
@@ -68,7 +64,7 @@ export function useSheetLook(characterId: string | null): SheetLookState {
       setError(null);
     } catch (e) { setError(errorMessage(e)); }
     await loadInfo();
-  }, [api, enabled, loadInfo]);
+  }, [api, loadInfo]);
 
   // Reload when the character's design or amount changes (also after a Send to device reload).
   useEffect(() => { void refresh(); }, [refresh, design, stored, settings.sheet.artDefault, settings.sheet.theme]);
@@ -100,5 +96,5 @@ export function useSheetLook(characterId: string | null): SheetLookState {
     setVersion((n) => n + 1);
   }), [characterId, guard, mutate, settings.sheet.artDefault, stored]);
 
-  return { enabled, list, designs, info, art, artPreview: moving ? art : null, error, version, setDefault, setClassic, setDesign, previewArt, commitArt, refresh };
+  return { list, designs, info, art, artPreview: moving ? art : null, error, version, setDefault, setClassic, setDesign, previewArt, commitArt, refresh };
 }

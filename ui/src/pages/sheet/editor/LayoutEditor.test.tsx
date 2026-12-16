@@ -5,7 +5,7 @@ import { MockApi } from "../../../api/mock";
 import { renderApp, seededId } from "../../../test/utils";
 import { cellRectPt, paperGeometry } from "./geometry";
 
-// #87 layout editor (§11 redesign, §11.2, §11.3, §15) against the mock Api with the hidden switch on. The mock engine
+// #87 layout editor (§11 redesign, §11.2, §11.3, §15) against the mock Api. The mock engine
 // (api/mock/sheet-engine-mock.ts) measures no text: frames only, and a swap exchanges the rectangles and adapts by
 // comfortable sizes. The editor is the Sheet page with the sheet made editable: the left column keeps the layout, Classic,
 // design and art controls, and swaps the buttons for Add block, undo, redo and Done.
@@ -13,7 +13,7 @@ import { cellRectPt, paperGeometry } from "./geometry";
 const EDITOR_LOAD_MS = 20_000;
 
 async function openEditor() {
-  const api = new MockApi({ rng: () => 0.5, sheetLayouts: true });
+  const api = new MockApi({ rng: () => 0.5 });
   api.presetSettings({ sheet: { ...(await api.getSettings()).sheet, autoGenerate: false } });
   const id = await seededId(api, "Brannoc");
   renderApp("/sheet", { api, openCharacterId: id });

@@ -1,6 +1,5 @@
 /**
  * Sheet layouts, designs and the layout editor (#87, specs/sheet-layout-editor/spec.md §8-§15).
- * Everything here is used only while `AppSettings.features.sheetLayouts` is on (the hidden switch).
  */
 import type { SheetPaper } from "./settings";
 

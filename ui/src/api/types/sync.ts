@@ -28,7 +28,7 @@ export type LinkPhase =
 export type LinkPreviewAction = "new" | "replace" | "keep_local" | "identical";
 
 export interface LinkPreviewItem {
-  /** "layout": a user sheet layout (#87; sent only while `features.sheetLayouts` is on). */
+  /** "layout": a user sheet layout (#87; sent only to an app that takes layouts). */
   kind: "character" | "pack" | "layout";
   key: string;
   /** Display name from the sending device (never a path). */

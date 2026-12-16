@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 import { AxeReport } from '../../support/axe.js';
 import type { Ctx } from '../../support/flows-a.js';
 
-// #87 §12 on the web mock at phone size (`?sheetLayouts=1&mock=mobile`, 390x844): the Sheet page has a "Layout & design"
+// #87 §12 on the web mock at phone size (`?mock=mobile`, 390x844): the Sheet page has a "Layout & design"
 // row instead of the desktop pickers and no Edit layout button. Its full-screen screen sets this character's design and
 // art amount, the Classic switch and the app-wide layout ("Use this layout"), offers "Import layout file" and "Share
 // layout", and says layouts are made on a computer. Deterministic.
@@ -16,7 +16,7 @@ const PHONE_TARGET_PX = 44;
 async function openScreen(ctx: Ctx): Promise<void> {
   await ctx.browser.setViewport(PHONE);
   // Phones have no menu bar: a tile is selected with a tap and opened with its Open button.
-  await ctx.app.open('/?sheetLayouts=1&mock=mobile#/characters');
+  await ctx.app.open('/?mock=mobile#/characters');
   await ctx.screen.getByRole('button', /^Brannoc Ironvale, /).tap();
   await ctx.screen.getByRole('button', 'Open Brannoc Ironvale').tap();
   await expect(ctx.screen.getByRole('button', 'Open Brannoc Ironvale')).toBeHidden();
@@ -29,7 +29,7 @@ describe('#87 phone Layout & design screen (web mock)', { tags: ['sheet-layouts'
   test('picks a layout for all characters and never offers editing', async (ctx) => {
     await ctx.browser.setViewport(PHONE);
     // Phones have no menu bar: a tile is selected with a tap and opened with its Open button.
-    await ctx.app.open('/?sheetLayouts=1&mock=mobile#/characters');
+    await ctx.app.open('/?mock=mobile#/characters');
     await ctx.screen.getByRole('button', /^Brannoc Ironvale, /).tap();
     await ctx.screen.getByRole('button', 'Open Brannoc Ironvale').tap();
     await expect(ctx.screen.getByRole('button', 'Open Brannoc Ironvale')).toBeHidden();
