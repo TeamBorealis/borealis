@@ -32,7 +32,7 @@ const EVERY_SETTING: [tab: string, rows: Row[]][] = [
   ["Data files", [label("Documents directory"), label("Automatic Updates"), label("Content Import Notice"), label("Secondary content directory"),
     button("Clear Cache"), button("Open logs folder")]],
   ["Equipment", [label("'Add Weapon to Attacks' Confirmation")]],
-  ["Character sheet", [label("Form Fillable"), label("THEME"), label("RULES EDITION"), label("PAPER"), label("Style Formatting (Recommended)"),
+  ["Character sheet", [label("Form Fillable"), label("THEME"), label("RULES EDITION"), label("PAPER"),
     label("Invert Ability Score"), label("Include Non-Prepared Spells"), label("Attack Cards"), label("Legacy Spellcasting Page")]],
   // Former Borealis Settings > Content (ruleset) and > General (rules limits).
   ["Rules", [label("DEFAULT RULESET FOR NEW CHARACTERS"), label("POINT-BUY BUDGET"), label("MINIMUM BASE SCORE"), label("MAXIMUM BASE SCORE"),

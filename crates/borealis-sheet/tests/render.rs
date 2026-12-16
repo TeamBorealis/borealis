@@ -800,14 +800,6 @@ fn swap_ability_positions_swaps_the_big_number_and_the_circle() {
 }
 
 #[test]
-fn style_formatting_is_part_of_the_html_options() {
-    let styled = html_with(|_| {});
-    let plain = html_with(|o| o.style_formatting = false);
-    assert!(styled.contains("Features"));
-    assert!(plain.contains("Features"));
-}
-
-#[test]
 fn non_prepared_spells_are_listed_only_when_enabled() {
     let (_, snap) = fixture();
     let caster = &snap.spellcasting[0];

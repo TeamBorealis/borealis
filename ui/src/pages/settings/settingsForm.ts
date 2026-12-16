@@ -14,7 +14,7 @@ export const FORM_FIELDS: readonly (keyof AppSettings)[] = [
   "defaultRuleset", "pointBuyBudget", "abilityMinBase", "abilityMaxBase", "autosave", "highContrast", "density", "checkAppUpdates",
 ];
 export const SHEET_FORM_FIELDS: readonly (keyof AppSettings["sheet"])[] = [
-  "formFillable", "theme", "edition", "styleFormatting", "swapAbilityPositions", "includeNonPreparedSpells", "cards", "cardsNewPage",
+  "formFillable", "theme", "edition", "swapAbilityPositions", "includeNonPreparedSpells", "cards", "cardsNewPage",
   "legacySpellcastingPage", "foldFeatureUpgrades", "paper", "autoGenerate", "openAfterSave",
   // #87: the default layout, the layout Classic returns to, the art amount for new characters.
   "layout", "classicReturn", "artDefault",

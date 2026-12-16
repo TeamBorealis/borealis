@@ -19,7 +19,6 @@ pub struct SheetSettings {
     pub theme: SheetThemeSetting,
     /// `auto` (default, follows the ruleset), `2014` or `2024`.
     pub edition: SheetEditionSetting,
-    pub style_formatting: bool,
     pub swap_ability_positions: bool,
     pub include_non_prepared_spells: bool,
     pub cards: CardSettings,
@@ -256,7 +255,6 @@ impl Default for SheetSettings {
             form_fillable: false,
             theme: SheetThemeSetting::default(),
             edition: SheetEditionSetting::default(),
-            style_formatting: true,
             swap_ability_positions: false,
             include_non_prepared_spells: false,
             cards: CardSettings::default(),
@@ -581,6 +579,36 @@ mod default_tests {
         assert_eq!(loaded.player_name, "Old");
         assert!(!loaded.ai.enabled);
         assert_eq!(loaded.ai.provider, "claude");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// The "Style Formatting" sheet setting is gone (#87, 1.6: it fed only the old HTML preview). A settings file
+    /// that still holds `sheet.styleFormatting` loads without error, keeps every other value, and drops the key when it
+    /// is saved again; a patch that still sends it is accepted and ignores it.
+    #[test]
+    fn an_old_styleformatting_key_loads_and_is_dropped() {
+        let dir = std::env::temp_dir().join(format!("borealis-style-fmt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        std::fs::write(
+            &file,
+            r#"{"playerName":"Old","sheet":{"styleFormatting":false,"formFillable":true,"theme":"ink"}}"#,
+        )
+        .unwrap();
+        let loaded = AppSettings::load(&file);
+        assert_eq!(
+            loaded.player_name, "Old",
+            "the file loaded, not the defaults"
+        );
+        assert!(loaded.sheet.form_fillable);
+        assert_eq!(loaded.sheet.theme, SheetThemeSetting::Ink);
+        loaded.save(&file).unwrap();
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(!saved.contains("styleFormatting"), "{saved}");
+        let patched = loaded
+            .patched(&serde_json::json!({"sheet": {"styleFormatting": true}}))
+            .expect("an old key in a patch is ignored");
+        assert_eq!(patched.sheet, loaded.sheet);
         std::fs::remove_dir_all(&dir).ok();
     }
 

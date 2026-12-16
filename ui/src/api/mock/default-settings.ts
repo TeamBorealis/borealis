@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   abilityCapEnabled: true, selectionFlow: false, confirmRemoveLevel: true, confirmEquipWeaponNotInAttacks: true, density: "comfortable",
   theme: "system", highContrast: false, tileSize: 160, autosave: true,
   sheet: {
-    formFillable: false, theme: "colour", edition: "auto", styleFormatting: true, swapAbilityPositions: false, includeNonPreparedSpells: false,
+    formFillable: false, theme: "colour", edition: "auto", swapAbilityPositions: false, includeNonPreparedSpells: false,
     cards: { spell: false, item: false, attack: false, feature: false }, autoGenerate: true, openAfterSave: true,
     cardsNewPage: { item: true, attack: false, feature: true }, legacySpellcastingPage: false, foldFeatureUpgrades: false, paper: null,
     layout: "builtin:borealis", classicReturn: null, artDefault: 45,

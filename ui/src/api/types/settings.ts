@@ -16,7 +16,6 @@ export interface SheetSettings {
   theme: SheetTheme;
   /** Sheet edition override (default "auto" = the character's ruleset). */
   edition: SheetEditionOption;
-  styleFormatting: boolean;
   swapAbilityPositions: boolean;
   includeNonPreparedSpells: boolean;
   cards: { spell: boolean; item: boolean; attack: boolean; feature: boolean };

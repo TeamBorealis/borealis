@@ -510,7 +510,7 @@ fn settings_patch_merges_validates_and_persists() {
     assert_eq!(patched.player_name, "Ada");
     assert!(patched.sheet.form_fillable);
     assert!(
-        patched.sheet.style_formatting,
+        patched.sheet.auto_generate,
         "untouched nested fields survive"
     );
     assert_eq!(

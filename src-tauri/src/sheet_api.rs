@@ -34,7 +34,6 @@ pub fn sheet_options(s: &SheetSettings) -> SheetOptions {
             SheetEditionSetting::Y2024 => SheetEdition::Y2024,
         },
         form_fillable: s.form_fillable,
-        style_formatting: s.style_formatting,
         swap_ability_positions: s.swap_ability_positions,
         include_non_prepared_spells: s.include_non_prepared_spells,
         cards: CardKinds {

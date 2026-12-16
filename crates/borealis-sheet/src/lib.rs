@@ -184,8 +184,6 @@ pub struct SheetOptions {
     pub pages: PageSelection,
     /// Fillable form fields (default on); off flattens the PDF to static text. Honoured by the new layout.
     pub form_fillable: bool,
-    /// Present features and traits as a bold-labelled list (on) or plain running text (off).
-    pub style_formatting: bool,
     /// Print the modifier before the score in the ability table.
     pub swap_ability_positions: bool,
     /// List unprepared leveled spells of prepare-casters on the spellcasting page.
@@ -210,7 +208,6 @@ impl Default for SheetOptions {
             paper: Paper::default(),
             pages: PageSelection::default(),
             form_fillable: true,
-            style_formatting: true,
             swap_ability_positions: false,
             include_non_prepared_spells: true,
             cards: CardKinds::default(),
