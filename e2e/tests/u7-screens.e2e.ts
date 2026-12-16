@@ -61,6 +61,7 @@ describe('u7 screens', { tags: ['u7'] }, () => {
 
   test('Build picker: 26 px accent expander header at y141 with the dark rule', async (ctx) => {
     await loadSeraphine(ctx);
+    await waitFor(ctx, (_: null) => document.querySelector('.pick .aur-expander-head') !== null, null, 'build picker');
     const head = await edgesOf(ctx, '.pick .aur-expander-head');
     expectLayout('picker header top', 141, head.top);
     expectLayout('picker header bottom', 166, head.bottom);
@@ -107,6 +108,8 @@ describe('u7 screens', { tags: ['u7'] }, () => {
     await loadSeraphine(ctx);
     await clickMainTab(ctx, 'Manage');
     await waitFor(ctx, (_: null) => location.hash.startsWith('#/manage'), null, 'manage route');
+    // The route changes before the lazy Manage page replaces Build's tabs; measure Manage's own.
+    await waitFor(ctx, (_: null) => [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent === 'Backstory'), null, 'manage tabs');
     // U18: Companion always shows (an approved addition beyond Aurora, like U8).
     expectLayout('manage tabs', 'Character|Backstory|Notes|Allies & Organizations|Companion|Attacks & Spellcasting', (await textsOf(ctx, '[role=tab]')).join('|'));
     await clickMainTab(ctx, 'Character Sheet');
