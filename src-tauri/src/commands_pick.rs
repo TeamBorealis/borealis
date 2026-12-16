@@ -39,7 +39,7 @@ pub fn pick_path(
     let picked = native_pick(&app, purpose, start)?;
     if purpose == PickPurpose::LayoutFile {
         if let Some(first) = picked.first() {
-            crate::layout_folder::remember(first);
+            crate::dialog_folder::remember(crate::dialog_folder::DialogKind::LayoutFile, first);
         }
     }
     picked
@@ -53,7 +53,12 @@ pub fn pick_path(
 fn default_start(app: &AppHandle, purpose: PickPurpose) -> Option<PathBuf> {
     use tauri::Manager;
     (purpose == PickPurpose::LayoutFile)
-        .then(|| crate::layout_folder::next_dir(app.path().document_dir().ok()))
+        .then(|| {
+            crate::dialog_folder::next_dir(
+                crate::dialog_folder::DialogKind::LayoutFile,
+                app.path().document_dir().ok(),
+            )
+        })
         .flatten()
 }
 

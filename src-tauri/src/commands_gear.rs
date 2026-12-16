@@ -314,18 +314,27 @@ fn save_sheet(
     state: &AppState,
     file: SheetFile,
 ) -> ApiResult<ExportResult> {
+    use crate::dialog_folder::DialogKind;
+    use tauri::Manager;
     use tauri_plugin_dialog::DialogExt;
     let ext = if file.mime == "text/html" {
         "html"
     } else {
         "pdf"
     };
-    let picked = app
+    let mut dialog = app
         .dialog()
         .file()
         .add_filter("Character sheet", &[ext])
-        .set_file_name(&file.file_name)
-        .blocking_save_file();
+        .set_file_name(&file.file_name);
+    // The sheet's own folder (the last sheet saved this session, else Documents). Naming it keeps
+    // the dialog out of wherever another dialog, such as a layout Export…, last pointed.
+    if let Some(dir) =
+        crate::dialog_folder::next_dir(DialogKind::CharacterSheet, app.path().document_dir().ok())
+    {
+        dialog = dialog.set_directory(dir);
+    }
+    let picked = dialog.blocking_save_file();
     let mut result = ExportResult {
         file_name: file.file_name.clone(),
         mime: file.mime.into(),
@@ -339,6 +348,7 @@ fn save_sheet(
         .into_path()
         .map_err(|_| ApiError::invalid("That location cannot be used."))?;
     std::fs::write(&path, &file.bytes).map_err(|e| ApiError::io("save the sheet", e))?;
+    crate::dialog_folder::remember(DialogKind::CharacterSheet, &path);
     // "Open the sheet after saving" (Settings > Character Sheet, on by default): the saved file in
     // the user's own viewer. The file is saved either way, so a viewer that cannot start is logged.
     if state.settings()?.sheet.open_after_save {

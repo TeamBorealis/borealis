@@ -98,7 +98,10 @@ fn save_layout_file(
         .add_filter("Sheet layout", &["json"])
         .set_file_name(&file_name);
     // The same folder Import… opens in: the last layout folder, else Documents.
-    if let Some(dir) = crate::layout_folder::next_dir(app.path().document_dir().ok()) {
+    if let Some(dir) = crate::dialog_folder::next_dir(
+        crate::dialog_folder::DialogKind::LayoutFile,
+        app.path().document_dir().ok(),
+    ) {
         dialog = dialog.set_directory(dir);
     }
     let picked = dialog.blocking_save_file();
@@ -115,7 +118,7 @@ fn save_layout_file(
         .into_path()
         .map_err(|_| ApiError::invalid("That location cannot be used."))?;
     std::fs::write(&path, bytes).map_err(|e| ApiError::io("save the layout", e))?;
-    crate::layout_folder::remember(&path);
+    crate::dialog_folder::remember(crate::dialog_folder::DialogKind::LayoutFile, &path);
     // The name the user kept or typed in the dialog, for the UI's message (it never shows the path).
     if let Some(saved) = path.file_name() {
         result.file_name = saved.to_string_lossy().into_owned();

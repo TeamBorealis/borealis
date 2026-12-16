@@ -94,6 +94,7 @@ pub mod data_dirs;
 pub mod derive_cache;
 #[cfg(feature = "device-link")]
 pub mod device_sync;
+pub mod dialog_folder;
 pub mod distribution;
 #[cfg(ai_cli)]
 pub mod drive;
@@ -150,7 +151,6 @@ pub mod import_service;
 #[cfg(ai_cli)]
 pub mod import_sources;
 pub mod item_categories;
-pub mod layout_folder;
 pub mod levels_api;
 pub mod library;
 pub mod links;
