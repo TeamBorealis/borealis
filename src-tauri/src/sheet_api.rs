@@ -222,30 +222,14 @@ impl AppState {
         })
     }
 
-    /// Render the HTML preview of a character's sheet.
+    /// Render the HTML preview of a character's sheet (#87: the composed renderer with the default
+    /// layout in the character's look, as the PDF).
     ///
     /// # Errors
     /// `not_found` if the character is not open, `invalid_argument` when nothing can be rendered.
     pub fn render_sheet(&self, id: &str, options: &SheetOptionsDto) -> ApiResult<SheetPreview> {
-        self.render_sheet_as(id, options, crate::sheet_features::sheet_layouts())
-    }
-
-    /// [`Self::render_sheet`] with the hidden switch given (#87): off, today's fixed pages; on,
-    /// the composed renderer with the default layout in the character's look.
-    ///
-    /// # Errors
-    /// As [`Self::render_sheet`].
-    pub fn render_sheet_as(
-        &self,
-        id: &str,
-        options: &SheetOptionsDto,
-        layouts_on: bool,
-    ) -> ApiResult<SheetPreview> {
         let settings = with_default_paper(&self.settings()?.sheet, options);
-        let route = with_art(
-            self.print_route(id, &settings, layouts_on)?,
-            options.art_amount,
-        );
+        let route = with_art(self.print_route(id, &settings)?, options.art_amount);
         self.with_sheet(id, |c, snap, content| {
             let html = render_html(&route, c, snap, &sheet_options(&settings), content)
                 .map_err(|e| sheet_error(&e))?;
@@ -262,22 +246,9 @@ impl AppState {
     /// # Errors
     /// `not_found` if the character is not open, `invalid_argument` for a bad format.
     pub fn sheet_file(&self, id: &str, options: &SheetOptionsDto) -> ApiResult<SheetFile> {
-        self.sheet_file_as(id, options, crate::sheet_features::sheet_layouts())
-    }
-
-    /// [`Self::sheet_file`] with the hidden switch given (see [`Self::render_sheet_as`]).
-    ///
-    /// # Errors
-    /// As [`Self::sheet_file`].
-    pub fn sheet_file_as(
-        &self,
-        id: &str,
-        options: &SheetOptionsDto,
-        layouts_on: bool,
-    ) -> ApiResult<SheetFile> {
         let html = is_html(options)?;
         let settings = with_default_paper(&self.settings()?.sheet, options);
-        let route = self.print_route(id, &settings, layouts_on)?;
+        let route = self.print_route(id, &settings)?;
         self.with_sheet(id, |c, snap, content| {
             let render_options = sheet_options(&settings);
             let stem = file_stem(&c.meta.name);

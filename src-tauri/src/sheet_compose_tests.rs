@@ -223,6 +223,6 @@ fn the_preview_counts_sheet_pages_and_card_pages_as_the_sheet_prints_them() {
         art_amount: Some(45),
         ..crate::dto_ext::SheetOptionsDto::default()
     };
-    let sheet_tab = app.render_sheet_as(&id, &options, true).expect("sheet tab");
+    let sheet_tab = app.render_sheet(&id, &options).expect("sheet tab");
     assert_eq!(sheet_tab.page_count, p.page_count);
 }
