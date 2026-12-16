@@ -71,7 +71,16 @@ describe("a block's warnings", () => {
 });
 
 describe("Edit layout", () => {
-  it("keeps the preview's own render on screen until the editor's first page is drawn", async () => {
+  /** What the Sheet area shows now: the Sheet page over the staged editor, the held picture, the editor's page, or nothing. */
+  function picture(): "preview" | "held" | "page" | "blank" {
+    if (document.querySelector(".v4-sheet-cover")) return "preview";
+    const first = document.querySelector(".le-page");
+    if (first?.querySelector("[data-testid='le-held']")) return "held";
+    if (first?.querySelector(".le-page-art")) return "page";
+    return "blank";
+  }
+
+  it("keeps the Sheet preview, then the held page at Fit, then swaps to the editor's page once it is drawn: never blank", async () => {
     const api = new MockApi({ rng: () => 0.5 });
     // The mock engine draws no page pictures; these pages have one, which reports when it is drawn.
     const compose = api.composePreview.bind(api);
@@ -79,22 +88,73 @@ describe("Edit layout", () => {
       const p = await compose(req);
       return { ...p, pages: p.pages.map((pg) => ({ ...pg, html: `<html><head></head><body class="sheet">${pg.number}</body></html>` })) };
     };
-    const id = await seededId(api, "Brannoc");
-    renderApp("/sheet", { api, openCharacterId: id });
-    const user = userEvent.setup();
-    await screen.findByTitle("Character sheet preview", undefined, { timeout: EDITOR_LOAD_MS });
-    await user.click(await screen.findByRole("button", { name: "Edit layout" }));
-    // From the first frame of the editor (its chunk loading included) the pane shows the preview's render.
-    await waitFor(() => expect(screen.getByTestId("le-held")).toBeTruthy(), { timeout: EDITOR_LOAD_MS });
-    expect(screen.getByTestId("le-held").querySelector("iframe")?.getAttribute("srcdoc")).toBeTruthy();
-    // jsdom reports the page picture drawn as soon as it is in the page; the preview goes then (well before the hold's
-    // time limit).
-    await waitFor(() => expect(document.querySelector(".le-page-art")).toBeTruthy(), { timeout: EDITOR_LOAD_MS });
-    await waitFor(() => expect(screen.queryByTestId("le-held")).toBeNull());
+    // A measured pane, so Fit is a real size (jsdom lays nothing out).
+    const PANE = { width: 900, height: 1000 };
+    const sized = (dim: "clientWidth" | "clientHeight", v: number) => Object.defineProperty(HTMLElement.prototype, dim, {
+      configurable: true, get(this: HTMLElement) { return this.classList.contains("le-scroll") ? v : 0; },
+    });
+    sized("clientWidth", PANE.width);
+    sized("clientHeight", PANE.height);
+    // The editor's page reports drawn only when the test lets it (its load is held back at the document).
+    const loaded = new Set<EventTarget>();
+    const heldBack: HTMLElement[] = [];
+    let holdPage = true;
+    const onLoad = (e: Event) => {
+      const el = e.target as HTMLElement;
+      if (holdPage && el.classList?.contains("le-page-art")) { e.stopPropagation(); heldBack.push(el); return; }
+      loaded.add(el);
+    };
+    document.addEventListener("load", onLoad, true);
+    const seen: string[] = [];
+    let previewFrame: Element | null = null;
+    const problems: string[] = [];
+    const look = () => {
+      const now = picture();
+      if (seen[seen.length - 1] !== now) seen.push(now);
+      // The Sheet preview is never reloaded while it covers the editor (a reload is a dark frame).
+      if (now === "preview" && document.querySelector(".v4-sheet-cover iframe") !== previewFrame) problems.push("the preview was reloaded");
+      if (now === "held" && !loaded.has(screen.getByTestId("le-held"))) problems.push("the held page showed before it was drawn");
+      if (now === "page" && !loaded.has(document.querySelector(".le-page .le-page-art")!)) problems.push("the page showed before it was drawn");
+    };
+    const watch = new MutationObserver(look);
+    try {
+      const id = await seededId(api, "Brannoc");
+      renderApp("/sheet", { api, openCharacterId: id });
+      const user = userEvent.setup();
+      previewFrame = await screen.findByTitle("Character sheet preview", undefined, { timeout: EDITOR_LOAD_MS });
+      watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+      await user.click(await screen.findByRole("button", { name: "Edit layout" }));
+      expect(document.querySelector(".v4-sheet-cover iframe")).toBe(previewFrame);
+
+      // The held page shows once drawn, in the first page's own box at Fit.
+      await waitFor(() => expect({ now: picture(), seen, problems }).toEqual({ now: "held", seen: ["preview", "held"], problems: [] }), { timeout: EDITOR_LOAD_MS });
+      const page = document.querySelector<HTMLElement>(".le-page")!;
+      expect(screen.getByTestId("le-held").parentElement).toBe(page);
+      expect(screen.getByTestId("le-held").getAttribute("srcdoc")).toContain("body.sheet .page{margin:0;box-shadow:none}");
+      const paper = { width: parseFloat(page.style.width), height: parseFloat(page.style.height) };
+      const rail = !!document.querySelector(".le-pane.has-rail");
+      expect(page.style.transform).toBe(`scale(${paneFit(PANE.width, PANE.height, paper, rail)})`);
+      expect(paneFit(PANE.width, PANE.height, paper, rail)).toBeLessThan(1);
+
+      // The editor's page is drawn: the held page goes in one step.
+      holdPage = false;
+      await waitFor(() => expect(heldBack.length).toBeGreaterThan(0));
+      for (const el of heldBack) el.dispatchEvent(new Event("load"));
+      await waitFor(() => expect(picture()).toBe("page"), { timeout: EDITOR_LOAD_MS });
+      look();
+      expect(screen.queryByTestId("le-held")).toBeNull();
+      expect(seen).toEqual(["preview", "held", "page"]);
+      expect(problems).toEqual([]);
+    } finally {
+      watch.disconnect();
+      document.removeEventListener("load", onLoad, true);
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+    }
   });
 });
 
-test("the held preview is drawn as the preview pane draws it", () => {
-  expect(rule(sheetCss, ".le-held")).toMatch(/padding: 0 5px 0 10px;/);
-  expect(rule(sheetCss, ".v4-sheet-pane")).toMatch(/padding: 0 5px 0 10px;/);
+test("the Sheet page covers the opening editor in its own box, and the held page lies over the blocks in the page's box", () => {
+  expect(rule(sheetCss, ".v4-sheet.v4-sheet-cover")).toMatch(/position: absolute; inset: 0; z-index: 50; background: var\(--bg\);/);
+  expect(rule(editorCss, ".v4-sheet-pane.le-pane .le-held-art")).toMatch(/position: absolute; inset: 0; z-index: 20;/);
 });

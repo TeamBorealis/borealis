@@ -31,6 +31,11 @@ export interface CanvasProps {
   onSelect(id: string | null): void;
   /** The engine's page has been drawn under the blocks. */
   onArtLoad?(): void;
+  /**
+   * The Sheet preview's first page held over this page while Edit layout opens (`openState.ts`): drawn in the page's own
+   * box, so it is exactly where and as large as the page; `onLoad` once it is drawn.
+   */
+  held?: { html: string; onLoad(): void } | null;
   /** Drawn over the page at screen size (the selected block's bar). */
   children?: ReactNode;
 }
@@ -49,6 +54,12 @@ function PageArt({ html, onLoad }: { html: string; onLoad?: () => void }) {
   const doc = useMemo(() => (html ? framePageArt(html) : ""), [html]);
   if (!doc) return null;
   return <iframe className="le-page-art" title="Page preview" sandbox="" srcDoc={doc} tabIndex={-1} aria-hidden="true" onLoad={onLoad} />;
+}
+
+/** The held picture: the preview's document drawn as one page (its first), over the blocks until the page is drawn. */
+function HeldArt({ html, onLoad }: { html: string; onLoad(): void }) {
+  const doc = useMemo(() => framePageArt(html), [html]);
+  return <iframe className="le-held-art" data-testid="le-held" title="Sheet preview (held)" sandbox="" srcDoc={doc} tabIndex={-1} aria-hidden="true" onLoad={onLoad} />;
 }
 
 function pageName(s: StackPage): string {
@@ -100,6 +111,7 @@ export function Canvas(p: CanvasProps) {
             />
           ))}
           {p.ghosts.map((x) => <GhostView key={x.key} g={x} geometry={g} />)}
+          {p.held ? <HeldArt html={p.held.html} onLoad={p.held.onLoad} /> : null}
         </div>
         {p.children}
       </div>

@@ -14,7 +14,6 @@ import { GuideLink, useShell, useToast } from "../../components";
 import { DetailField } from "../manage/DetailField";
 import { mdiFileFind } from "@mdi/js";
 import { MgIcon } from "../manage/mgIcons";
-import { HeldPreview } from "./HeldPreview";
 import { framePreviewHtml } from "./previewFrame";
 import { regionPaper, deviceLanguages } from "../../lib/paper";
 import { usePhone } from "../../lib/phone";
@@ -47,6 +46,9 @@ function Body() {
   // #87: layout, design and art amount; the editor (desktop) and the phone's Layout & design screen.
   const look = useSheetLook(snapshot?.id ?? null);
   const [editing, setEditing] = useState(false);
+  /** The editor is ready to be seen; until then this page stays over it (editor/openState.ts). */
+  const [shown, setShown] = useState(false);
+  const cover = useRef<HTMLDivElement>(null);
   const [lookOpen, setLookOpen] = useState(false);
   /** Phones and tablets pick layouts and designs; layouts are edited on a computer only (S9, §12). */
   const mobile = settings.mobile;
@@ -124,23 +126,23 @@ function Body() {
   const s = settings.sheet;
   const subTabs = <ShellSubTabs><div className="tabs sub"><span className="tab" aria-current="page">Character Sheet</span></div></ShellSubTabs>;
   // #87 (§11 redesign): the editor is this page with the sheet made editable, inside the same chrome (desktop only, §12).
-  if (editing && id && !mobile) {
-    return (
-      <>
-        {subTabs}
-        <Suspense fallback={preview
-          ? <div className="v4-sheet"><div className="v4-sheet-left" /><div className="v4-sheet-pane held"><HeldPreview html={preview.html} /></div></div>
-          : <p className="v4-sheet-leaves" role="status">Opening the layout editor...</p>}>
-          <LayoutEditor characterId={id} look={look} held={preview?.html ?? null}
-            onClose={(message) => { setEditing(false); void look.refresh(); if (message) toast.push(message); }} />
-        </Suspense>
-      </>
-    );
-  }
+  // Edit layout is one clean change (editor/openState.ts): the editor opens under this page, which stays on screen as it is
+  // (its preview never reloads) until the editor is ready to be seen, then goes in the same frame.
+  const editor = editing && !!id && !mobile;
+  const covering = editor && !shown;
+  useEffect(() => { cover.current?.toggleAttribute("inert", covering); }, [covering]);
+  const closeEditor = useCallback((message?: string) => {
+    setEditing(false);
+    setShown(false);
+    void look.refresh();
+    if (message) toast.push(message);
+  }, [look, toast]);
+  const onShown = useCallback(() => setShown(true), []);
   return (
     <>
     {subTabs}
-    <div className="v4-sheet">
+    {editor && shown ? null : (
+    <div className={`v4-sheet${covering ? " v4-sheet-cover" : ""}`} ref={cover} aria-hidden={covering || undefined}>
       <div className="v4-sheet-left">
         <div className="v4-sheet-head"><h2>Generate preview</h2><GuideLink guide="print-character-sheet" /></div>
         <p className="lead">Build a preview of your sheet here, or write it straight to a PDF file. The app settings let you decide whether the form fields can be typed into, and whether spell, item, attack and feature cards are added after the sheet pages.</p>
@@ -175,6 +177,12 @@ function Body() {
         </div>
       )}
     </div>
+    )}
+    {editor && id ? (
+      <Suspense fallback={null}>
+        <LayoutEditor characterId={id} look={look} held={preview?.html ?? null} onShown={onShown} onClose={closeEditor} />
+      </Suspense>
+    ) : null}
     {mobile && lookOpen && (
       <LayoutDesignScreen look={look} characterId={id ?? null} characterName={snapshot?.name ?? ""} onClose={() => setLookOpen(false)} />
     )}

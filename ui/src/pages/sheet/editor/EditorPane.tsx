@@ -46,10 +46,10 @@ export interface EditorPaneProps {
   onGo(p: StackPage): void;
   onPinch(deltaY: number): void;
   pageEntries(index: number): MenuEntry[];
-  /** An engine page has been drawn. */
+  /** The engine's first page has been drawn. */
   onArtLoad(): void;
-  /** Drawn over the pane while the editor's first page is not drawn yet (the held preview). */
-  hold: ReactNode;
+  /** The Sheet preview's first page, held over the first page while Edit layout opens (null: not held). */
+  held: { html: string; onLoad(): void } | null;
 }
 
 /** The layout page whose sheet covers the middle of the scroller, or null. */
@@ -116,7 +116,8 @@ export function EditorPane(p: EditorPaneProps) {
               drag={p.drag}
               ghosts={designed ? p.ghostsOf(s.index) : []}
               pageEl={(el) => { if (designed) p.pageEl(s.index, el); }}
-              onArtLoad={designed ? p.onArtLoad : undefined}
+              onArtLoad={s === p.stack[0] ? p.onArtLoad : undefined}
+              held={s === p.stack[0] ? p.held : null}
               onBlockKey={p.onBlockKey}
               onSelect={(id) => p.onSelect(s.index, id)}
             >
@@ -126,7 +127,6 @@ export function EditorPane(p: EditorPaneProps) {
         })}
       </div>
       <PageRail layout={p.layout} pages={p.stack} page={p.page} onGo={p.onGo} pageEntries={p.pageEntries} />
-      {p.hold}
     </div>
   );
 }
