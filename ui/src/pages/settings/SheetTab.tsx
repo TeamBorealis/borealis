@@ -8,6 +8,11 @@ import { sheetPaper } from "../../lib/paper";
 import { SheetLayoutRows } from "./SheetLayoutRows";
 
 const THEMES: { value: SheetTheme; label: string }[] = [{ value: "colour", label: "Colour" }, { value: "ink", label: "Ink" }];
+/** The help line under THEME describes the theme that is selected. */
+export const THEME_HELP: Record<SheetTheme, string> = {
+  colour: "Colour prints the sheet in the design's colours.",
+  ink: "Ink is monochrome and printer-friendly.",
+};
 const PAPERS: { value: SheetPaper; label: string }[] = [{ value: "letter", label: "Letter" }, { value: "a4", label: "A4" }];
 const EDITIONS: { value: SheetEditionOption; label: string }[] = [
   { value: "auto", label: "Automatic (from character)" }, { value: "2014", label: "2014" }, { value: "2024", label: "2024" },
@@ -45,7 +50,7 @@ export function SheetTab({ sheet, onChange }: { sheet: SheetSettings; onChange: 
       <DescCheck title="Form Fillable" description="Fields on the sheet can be edited in a PDF viewer. Off by default: the PDF is flattened so values are printed and not editable." tooltip={FILLABLE_TOOLTIP} checked={sheet.formFillable} onChange={(v) => set({ formFillable: v })} />
       <FieldLabel htmlFor={themeId}>THEME</FieldLabel>
       <ComboBox id={themeId} value={sheet.theme} options={THEMES} onChange={(v) => set({ theme: v as SheetTheme })} />
-      <Help>Ink is monochrome and printer-friendly.</Help>
+      <Help>{THEME_HELP[sheet.theme] ?? THEME_HELP.colour}</Help>
       <FieldLabel htmlFor={editionId}>RULES EDITION</FieldLabel>
       <ComboBox id={editionId} value={sheet.edition} options={EDITIONS} onChange={(v) => set({ edition: v as SheetEditionOption })} />
       <Help>Automatic uses the ruleset of the character.</Help>

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MockApi } from "../api/mock";
-import { FILLABLE_TOOLTIP } from "../pages/settings/SheetTab";
+import { FILLABLE_TOOLTIP, THEME_HELP } from "../pages/settings/SheetTab";
 import { getStatus } from "../state/status";
 import { SECONDARY_UNAVAILABLE, describeFolders } from "../components/shell/useFolderNotice";
 import { renderApp } from "./utils";
@@ -204,6 +204,23 @@ describe("Character sheet theme and edition options", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Application Settings" })).toBeNull());
     const s = (await api.getSettings()).sheet;
     expect(s).toMatchObject({ theme: "ink", edition: "2024", formFillable: false });
+  });
+
+  // Sheet-layouts tutorial run 5: with THEME on Colour the help line described Ink.
+  it("the help line under THEME describes the theme that is selected", async () => {
+    const user = userEvent.setup();
+    renderApp("/characters");
+    const dialog = await openAppSettings(user);
+    await user.click(within(dialog).getByRole("tab", { name: "Character sheet" }));
+    const theme = within(dialog).getByLabelText("THEME") as HTMLSelectElement;
+    expect(theme.value).toBe("colour");
+    expect(within(dialog).getByText(THEME_HELP.colour)).toBeTruthy();
+    expect(within(dialog).queryByText(/monochrome/)).toBeNull();
+    await user.selectOptions(theme, "ink");
+    expect(within(dialog).getByText(THEME_HELP.ink)).toBeTruthy();
+    expect(within(dialog).queryByText(THEME_HELP.colour)).toBeNull();
+    expect(THEME_HELP.colour).toMatch(/^Colour /);
+    expect(THEME_HELP.ink).toMatch(/^Ink /);
   });
 
   it("MockApi supplies the new keys by default", async () => {
