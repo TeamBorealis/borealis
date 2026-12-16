@@ -4,7 +4,7 @@
 
 use super::{compose, measure, BlockReport, ComposeOptions};
 use crate::model_types::SheetData;
-use crate::sheet_layout::{Block, Layout, LayoutStyle, TEXT_FLOOR_PT};
+use crate::sheet_layout::{Block, Layout, LayoutStyle, GRID_ROWS, TEXT_FLOOR_PT};
 use std::cmp::Reverse;
 
 /// Why a swap could not be computed (the editor only asks for blocks it shows, so these are
@@ -78,7 +78,9 @@ struct Score {
     /// Larger text first (tenths of a point).
     text: Reverse<i64>,
     /// How far the comfortable size is from fitting the rectangle (thousandths of the
-    /// comfortable width plus height short; 0 = it fits).
+    /// comfortable width plus height short; 0 = it fits). When content continues, the comfortable
+    /// height is the rows this character's content needs in that arrangement (§6: the size at
+    /// which it shows everything), so of two that both continue, the one nearer to fitting wins.
     short: u32,
     /// Not the block's current arrangement.
     other: bool,
@@ -160,11 +162,17 @@ fn choose(
         let reports = measure(d, &trial, o);
         let r = report(&reports, &block.id);
         let arr = kind.arrangement(id)?;
+        let overflowing = r.is_some_and(spills);
+        let comfortable_h = if overflowing {
+            i64::from(arr.h).max(needed_rows(d, &trial, o, at))
+        } else {
+            i64::from(arr.h)
+        };
         let score = Score {
-            overflowing: r.is_some_and(|r| r.overflow > 0 || r.printed_whole_on.is_some()),
+            overflowing,
             overflow: r.map_or(0, |r| r.overflow),
             text: Reverse(r.map_or(0, |r| (r.fitted_size * 10.0).round() as i64)),
-            short: shortfall((i64::from(arr.w), i64::from(arr.h)), (block.w, block.h)),
+            short: shortfall((i64::from(arr.w), comfortable_h), (block.w, block.h)),
             other: id != current,
             order,
         };
@@ -173,6 +181,48 @@ fn choose(
         }
     }
     best.map(|(_, id)| id.to_string())
+}
+
+/// Some of the block's content continues, or the whole block moves to the continuation page.
+fn spills(r: &BlockReport) -> bool {
+    r.overflow > 0 || r.printed_whole_on.is_some()
+}
+
+/// The rows block `at` of `layout` needs, at its width and in its arrangement, to show all of its
+/// content: the block measured alone on its page (so nothing beside or below it is in the way) at
+/// growing heights. More than a page ([`GRID_ROWS`] + 1) when even a whole page is too short.
+fn needed_rows(d: &SheetData, layout: &Layout, o: &ComposeOptions, at: (usize, usize)) -> i64 {
+    let page_rows = i64::from(GRID_ROWS);
+    let mut alone = layout.clone();
+    let mut page = alone.pages.swap_remove(at.0);
+    let mut block = page.blocks.swap_remove(at.1);
+    block.y = 0;
+    page.order = None;
+    alone.pages = vec![page];
+    let fits = |h: i64| {
+        let mut trial = alone.clone();
+        let mut b = block.clone();
+        b.h = h;
+        trial.pages[0].blocks = vec![b];
+        !measure(d, &trial, o)
+            .iter()
+            .find(|r| r.block_id == block.id)
+            .is_some_and(spills)
+    };
+    // `lo` never fits, `hi` always does; the block's own height is the least it can need.
+    let (mut lo, mut hi) = (block.h - 1, page_rows);
+    if !fits(hi) {
+        return page_rows + 1;
+    }
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if fits(mid) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    hi
 }
 
 /// How far a comfortable size `(cw, ch)` is from fitting `(w, h)` cells, in thousandths: the
@@ -328,6 +378,30 @@ pub(crate) fn adapt_swap(
         toast,
         layout: next,
     })
+}
+
+/// The arrangement block `id` of designed page `page` would fit better in its rectangle, by the
+/// swap's own measure (§11.2.3), or `None` when it is not below its comfortable size or its
+/// current arrangement is the best there. The editor marks it
+/// "fits better" in the arrangement menu (§11.2.8), so the menu and a swap always agree.
+pub(crate) fn better_arrangement(
+    d: &SheetData,
+    layout: &Layout,
+    o: &ComposeOptions,
+    (page, id): (usize, &str),
+) -> Result<Option<String>, SwapError> {
+    let i = find(layout, page, id)?;
+    let block = &layout.pages[page].blocks[i];
+    let current = block.effective_arrangement().unwrap_or_default();
+    // Only a block below its comfortable size gets a suggestion (§11.2.8): one whose content
+    // continues, moves whole or prints smaller than its base size.
+    let reports = measure(d, layout, o);
+    let below = report(&reports, id)
+        .is_some_and(|r| spills(r) || r.fitted_size < base_size(layout, block) - 0.05);
+    if !below {
+        return Ok(None);
+    }
+    Ok(choose(d, layout, o, (page, i), current).filter(|best| best != current))
 }
 
 /// The block Alt+arrow swaps with: candidates lie fully beyond the block's edge in `direction`

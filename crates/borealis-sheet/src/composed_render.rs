@@ -347,6 +347,31 @@ pub fn adapt_swap(
     b: &str,
     input: &SheetInput<'_>,
 ) -> Result<SwapOutcome, SwapError> {
+    let (data, options) = measured_with(layout, input);
+    compose::swap::adapt_swap(&data, layout, &options, (page, a, b))
+}
+
+/// The arrangement block `block` of designed page `page` would fit better in its rectangle, by
+/// the same measure a swap uses (spec §11.2.3), or `None` when its current one is the best: the
+/// editor marks it "fits better" in the block's arrangement menu (§11.2.8).
+///
+/// # Errors
+/// [`SwapError`] when the page or the block does not exist.
+pub fn better_arrangement(
+    layout: &Layout,
+    page: usize,
+    block: &str,
+    input: &SheetInput<'_>,
+) -> Result<Option<String>, SwapError> {
+    let (data, options) = measured_with(layout, input);
+    compose::swap::better_arrangement(&data, layout, &options, (page, block))
+}
+
+/// The character's sheet data and the compose options a swap measures with.
+fn measured_with(
+    layout: &Layout,
+    input: &SheetInput<'_>,
+) -> (crate::model_types::SheetData, ComposeOptions) {
     let data = data_with_companion(
         input.character,
         input.snapshot,
@@ -359,12 +384,7 @@ pub fn adapt_swap(
         input.look.art_amount.min(MAX_ART_AMOUNT),
         layout.style == LayoutStyle::Classic,
     );
-    compose::swap::adapt_swap(
-        &data,
-        layout,
-        &options_for(input.options, art),
-        (page, a, b),
-    )
+    (data, options_for(input.options, art))
 }
 
 #[cfg(test)]

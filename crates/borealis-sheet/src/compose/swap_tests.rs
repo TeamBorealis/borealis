@@ -2,7 +2,7 @@
 //! each block takes the best-measuring arrangement of the layout's family, and the editor's
 //! wording; the Alt+arrow neighbour choice.
 
-use super::swap::{adapt_swap, nearest_neighbour, Direction, SwapError};
+use super::swap::{adapt_swap, better_arrangement, nearest_neighbour, Direction, SwapError};
 use super::tests::{compose_opts, data, options};
 use super::tests_props::{check, random_layout, Rng};
 use crate::model_fixtures as fx;
@@ -232,4 +232,89 @@ fn alt_arrow_picks_the_nearest_neighbour() {
         nearest_neighbour(&layout, 7, "p1-skills", Direction::Right),
         None
     );
+}
+
+/// The sheet-layouts tutorial (2026-12-16): Seraphine's 2024 Borealis layout with Notes resized to
+/// 8 x 5 and moved to the bottom of page 1 (rows 53-57), then Attacks dropped on it.
+fn tutorial_layout() -> Layout {
+    let mut l = borealis(true);
+    let notes = l.pages[0]
+        .blocks
+        .iter_mut()
+        .find(|b| b.id == "p1-notes")
+        .expect("notes");
+    (notes.y, notes.h) = (53, 5);
+    l
+}
+
+#[test]
+fn attacks_swapped_into_an_8_by_5_slot_take_the_arrangement_nearer_to_fitting() {
+    use crate::model_fixtures_demo as demo;
+    use crate::{Paper, SheetOptions};
+    let d = demo::seraphine_2024();
+    let layout = tutorial_layout();
+    for paper in [Paper::A4, Paper::Letter] {
+        let o = compose_opts(&SheetOptions { paper, ..options() });
+        // Before the swap the menu already says which arrangement fits that slot better.
+        let mut moved = layout.clone();
+        for b in &mut moved.pages[0].blocks {
+            match b.id.as_str() {
+                "p1-attacks" => (b.y, b.h) = (53, 5),
+                "p1-notes" => (b.y, b.h) = (15, 10),
+                _ => {}
+            }
+        }
+        assert_eq!(
+            better_arrangement(&d, &moved, &o, (0, "p1-attacks")).expect("block"),
+            Some("compact".to_string()),
+            "{paper:?}: the menu marks Name, hit, damage"
+        );
+        let out = adapt_swap(&d, &layout, &o, (0, "p1-attacks", "p1-notes")).expect("swap");
+        assert_exact(&layout, &out.layout, 0, "p1-attacks", "p1-notes");
+        let [a, _] = &out.blocks;
+        assert_eq!(a.cells, (4, 53, 8, 5), "{paper:?}");
+        // Neither arrangement shows every attack in 5 rows at the layout's 7.4 pt (it never shrinks),
+        // so the same number continue; the narrow table needs fewer rows for all of them.
+        assert_eq!(a.arrangement, "compact", "{paper:?}: {}", out.toast);
+        assert!(a.arrangement_changed, "{paper:?}");
+        assert!(
+            out.toast
+                .starts_with("Swapped Weapons & damage cantrips (\u{2192} name, hit, damage, +"),
+            "{paper:?}: {}",
+            out.toast
+        );
+        // After the swap the block is on the best one: nothing is marked.
+        assert_eq!(
+            better_arrangement(&d, &out.layout, &o, (0, "p1-attacks")).expect("block"),
+            None,
+            "{paper:?}"
+        );
+    }
+}
+
+#[test]
+fn a_block_that_fits_at_its_base_size_gets_no_suggestion() {
+    let d = data(&fx::wizard_2014());
+    let layout = borealis(false);
+    let o = compose_opts(&options());
+    for b in &layout.pages[0].blocks {
+        let better = better_arrangement(&d, &layout, &o, (0, &b.id)).expect("block");
+        let report = super::measure(&d, &layout, &o)
+            .into_iter()
+            .find(|r| r.block_id == b.id);
+        let base = b
+            .fit
+            .as_ref()
+            .and_then(|f| f.base)
+            .unwrap_or(layout.text.base);
+        if report.is_some_and(|r| {
+            r.overflow == 0 && r.printed_whole_on.is_none() && r.fitted_size >= base - 0.05
+        }) {
+            assert_eq!(better, None, "{} fits as it is", b.id);
+        }
+    }
+    assert!(matches!(
+        better_arrangement(&d, &layout, &o, (0, "nope")),
+        Err(SwapError::NoBlock { .. })
+    ));
 }
