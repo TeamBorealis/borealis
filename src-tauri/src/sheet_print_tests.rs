@@ -20,10 +20,14 @@ fn paths(dir: &tempfile::TempDir) -> AppPaths {
 }
 
 fn app(ruleset: DtoRuleset) -> (tempfile::TempDir, AppState, String) {
+    named("Printer", ruleset)
+}
+
+fn named(name: &str, ruleset: DtoRuleset) -> (tempfile::TempDir, AppState, String) {
     let dir = tempfile::tempdir().expect("temp dir");
     let app = AppState::new(paths(&dir)).expect("app");
     let request = NewCharacterRequest {
-        name: "Printer".into(),
+        name: name.into(),
         ruleset,
         starting_level: 3,
         gender: String::new(),
@@ -86,6 +90,25 @@ fn the_sheet_prints_the_default_layout_in_the_characters_look() {
         app.sheet_file(&id, &html_file()).expect("html").bytes,
         html.as_bytes()
     );
+}
+
+/// The sheet-layouts tutorial: the save dialog suggested "Seraphine_Vale.pdf". The name is kept as
+/// written, as layout exports are (`ids::readable_file_stem`).
+#[test]
+fn the_suggested_file_name_is_the_characters_name_as_written() {
+    for (name, pdf_name) in [
+        ("Seraphine Vale", "Seraphine Vale.pdf"),
+        ("Mira Stone-Heart (draft)", "Mira Stone-Heart (draft).pdf"),
+        ("AC/DC", "AC_DC.pdf"),
+    ] {
+        let (_dir, app, id) = named(name, DtoRuleset::Dnd2024);
+        assert_eq!(
+            app.sheet_file(&id, &pdf()).expect("pdf").file_name,
+            pdf_name
+        );
+        let html = app.sheet_file(&id, &html_file()).expect("html").file_name;
+        assert_eq!(html, pdf_name.replace(".pdf", ".html"));
+    }
 }
 
 #[test]

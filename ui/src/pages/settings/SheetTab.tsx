@@ -52,6 +52,7 @@ export function SheetTab({ sheet, onChange }: { sheet: SheetSettings; onChange: 
       <FieldLabel htmlFor={paperId}>PAPER</FieldLabel>
       <ComboBox id={paperId} value={sheetPaper(sheet.paper)} options={PAPERS} onChange={(v) => set({ paper: v as SheetPaper })} />
       <Help>Letter is the US paper size; most other countries print on A4. Until you choose, it follows your device's region.</Help>
+      <DescCheck title="Open the sheet after saving" description="Save Character Sheet opens the PDF in your PDF viewer once it is saved." checked={sheet.openAfterSave} onChange={(v) => set({ openAfterSave: v })} />
       <SheetLayoutRows sheet={sheet} set={set} />
       <DescCheck title="Invert Ability Score" description="This will switch the location of the ability score and modifier. This includes the companion page if you have it." checked={sheet.swapAbilityPositions} onChange={(v) => set({ swapAbilityPositions: v })} />
       <DescCheck title="Combine Feature Upgrades" description="Print a feature and the later features that improve it, such as Divine Smite and Improved Divine Smite, as one entry with the upgrade's text added to it. Off lists them separately." checked={sheet.foldFeatureUpgrades} onChange={(v) => set({ foldFeatureUpgrades: v })} />

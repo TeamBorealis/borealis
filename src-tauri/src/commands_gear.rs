@@ -309,7 +309,11 @@ pub fn share_sheet(
 }
 
 #[cfg(desktop)]
-fn save_sheet(app: &tauri::AppHandle, _: &AppState, file: SheetFile) -> ApiResult<ExportResult> {
+fn save_sheet(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    file: SheetFile,
+) -> ApiResult<ExportResult> {
     use tauri_plugin_dialog::DialogExt;
     let ext = if file.mime == "text/html" {
         "html"
@@ -335,8 +339,31 @@ fn save_sheet(app: &tauri::AppHandle, _: &AppState, file: SheetFile) -> ApiResul
         .into_path()
         .map_err(|_| ApiError::invalid("That location cannot be used."))?;
     std::fs::write(&path, &file.bytes).map_err(|e| ApiError::io("save the sheet", e))?;
+    // "Open the sheet after saving" (Settings > Character Sheet, on by default): the saved file in
+    // the user's own viewer. The file is saved either way, so a viewer that cannot start is logged.
+    if state.settings()?.sheet.open_after_save {
+        if let Err(e) = open_saved_file(&path) {
+            tracing::warn!("the saved sheet was not opened: {e}");
+        }
+    }
     result.path = Some(path.display().to_string());
     Ok(result)
+}
+
+/// Hand a file Borealis just wrote to the OS opener (`open`, `explorer`, `xdg-open`).
+#[cfg(desktop)]
+fn open_saved_file(path: &std::path::Path) -> std::io::Result<()> {
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(target_os = "windows") {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(path)
+        .spawn()
+        .map(|_| ())
 }
 
 /// B-148: Save on Android: the "Save to" picker, then the PDF viewer (`sheet_save`).

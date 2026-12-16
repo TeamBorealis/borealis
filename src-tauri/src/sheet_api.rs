@@ -5,7 +5,7 @@ use crate::dto::ExportResult;
 use crate::dto_ext::{SheetOptionsDto, SheetPreview};
 use crate::elements::plain_text;
 use crate::error::{ApiError, ApiResult};
-use crate::ids::{file_stem, rfc3339};
+use crate::ids::{readable_file_stem, rfc3339};
 use crate::settings::{SheetEditionSetting, SheetPaperSetting, SheetSettings, SheetThemeSetting};
 use crate::sheet_print::{render_html, render_pdf, with_art};
 use crate::state::AppState;
@@ -250,7 +250,7 @@ impl AppState {
         let route = self.print_route(id, &settings)?;
         self.with_sheet(id, |c, snap, content| {
             let render_options = sheet_options(&settings);
-            let stem = file_stem(&c.meta.name);
+            let stem = readable_file_stem(&c.meta.name, "Character sheet");
             if html {
                 let doc = render_html(&route, c, snap, &render_options, content)
                     .map_err(|e| sheet_error(&e))?;
