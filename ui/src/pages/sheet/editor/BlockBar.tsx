@@ -8,7 +8,7 @@ import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetL
 import { BlockMore } from "./BlockMore";
 import { BinIcon, DotsIcon } from "./icons";
 import { betterArrangement } from "./inspectorState";
-import { placeMore, visibleRoom, type MorePlacement } from "./morePlacement";
+import { PANEL_MARGIN_PX, placeMore, shiftAcross, visibleAcross, visibleRoom, type MorePlacement } from "./morePlacement";
 import { arrangementOf, kindName, kindOf } from "./layoutOps";
 import { PopupMenu, type MenuEntry } from "./PopupMenu";
 import type { PtRect } from "./printedRects";
@@ -17,6 +17,22 @@ import { PX_PER_PT } from "./zoom";
 /** Bar height and its gap to the block (px). */
 const BAR_PX = 30;
 const BAR_GAP_PX = 8;
+
+/** Where More is drawn: moved up and left (px), its height cap, and whether it still reaches over the page rail. */
+interface MoreSpot extends MorePlacement {
+  shift: number;
+  overRail: boolean;
+}
+
+const AT_REST: MoreSpot = { lift: 0, maxHeight: null, shift: 0, overRail: false };
+
+/** The room across the editor's scroller for More: it ends at the page rail, when one shows. */
+function acrossOf(scroller: Element) {
+  const box = scroller.getBoundingClientRect();
+  const rail = scroller.parentElement?.querySelector(".le-rail")?.getBoundingClientRect() ?? null;
+  const railLeft = rail && rail.width > 0 ? rail.left : null;
+  return { room: visibleAcross(box, box.left + scroller.clientLeft + scroller.clientWidth, railLeft, window.innerWidth), railLeft };
+}
 
 export function arrangementLabel(a: ArrangementInfo): string {
   return `${a.classic && !a.name.startsWith("Classic") ? "Classic: " : ""}${a.name}`;
@@ -80,8 +96,9 @@ export function BlockBar(p: BlockBarProps) {
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
   const [flip, setFlip] = useState(false);
-  const [place, setPlace] = useState<MorePlacement>({ lift: 0, maxHeight: null });
+  const [place, setPlace] = useState<MoreSpot>(AT_REST);
   const liftRef = useRef(0);
+  const shiftRef = useRef(0);
   const moreRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const name = kindName(cat, b.kind);
@@ -92,23 +109,29 @@ export function BlockBar(p: BlockBarProps) {
   const below = r.y * p.scale * PX_PER_PT < BAR_PX + BAR_GAP_PX;
   const top = below ? `calc(${(r.y + r.h) * p.scale}pt + ${BAR_GAP_PX}px)` : `calc(${r.y * p.scale}pt - ${BAR_PX + BAR_GAP_PX}px)`;
 
-  // More opens beside the bar; when that would leave the pane it opens under the bar instead. It then stays inside the
-  // visible area (morePlacement.ts): moved up, and scrolling inside when it is taller than the room. Measured again when
-  // its content or the window changes size (a new report adds a warning, a smaller window).
+  // More opens beside the bar; when that would leave the pane or reach the page rail it opens under the bar instead. It
+  // then stays inside the visible area (morePlacement.ts): moved up, and scrolling inside when it is taller than the room;
+  // moved left to end before the rail. Measured again when its content or the window changes size (a new report adds a
+  // warning, a smaller window).
   useLayoutEffect(() => {
-    if (!more) { setFlip(false); setPlace({ lift: 0, maxHeight: null }); liftRef.current = 0; return; }
+    if (!more) { setFlip(false); setPlace(AT_REST); liftRef.current = 0; shiftRef.current = 0; return; }
     const panel = panelRef.current;
     const pane = panel?.closest(".le-scroll");
     if (!panel || !pane) return;
-    const box = pane.getBoundingClientRect();
     const r = panel.getBoundingClientRect();
-    if (!flip && r.right > box.right) { setFlip(true); return; }
+    if (!flip && r.right > acrossOf(pane).room.right - PANEL_MARGIN_PX) { setFlip(true); return; }
     const measure = () => {
-      // The natural top: where the panel is now, plus the lift it already has.
-      const top = panel.getBoundingClientRect().top + liftRef.current;
-      const next = placeMore(top, panel.scrollHeight, visibleRoom(pane.getBoundingClientRect(), window.innerHeight));
+      // The natural place: where the panel is now, plus the lift and shift it already has.
+      const now = panel.getBoundingClientRect();
+      const top = now.top + liftRef.current;
+      const left = now.left + shiftRef.current;
+      const { room, railLeft } = acrossOf(pane);
+      const shift = shiftAcross(left, now.width, room);
+      const overRail = railLeft !== null && left - shift + now.width > railLeft;
+      const next = { ...placeMore(top, panel.scrollHeight, visibleRoom(pane.getBoundingClientRect(), window.innerHeight)), shift, overRail };
       liftRef.current = next.lift;
-      setPlace((cur) => (cur.lift === next.lift && cur.maxHeight === next.maxHeight ? cur : next));
+      shiftRef.current = shift;
+      setPlace((cur) => (cur.lift === next.lift && cur.maxHeight === next.maxHeight && cur.shift === next.shift && cur.overRail === next.overRail ? cur : next));
     };
     measure();
     window.addEventListener("resize", measure);
@@ -145,8 +168,8 @@ export function BlockBar(p: BlockBarProps) {
       <span className="le-bar-sep" aria-hidden="true" />
       <button type="button" className="le-barb ico" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={p.onRemove}><BinIcon /></button>
       {more && (
-        <div ref={panelRef} className={`le-more${flip ? " flip" : ""}`} role="group" aria-label={`More options for ${name}`}
-          style={{ ...(place.lift ? { transform: `translateY(${-place.lift}px)` } : {}), ...(place.maxHeight !== null ? { maxHeight: `${place.maxHeight}px` } : {}) }}>
+        <div ref={panelRef} className={`le-more${flip ? " flip" : ""}${place.overRail ? " over-rail" : ""}`} role="group" aria-label={`More options for ${name}`}
+          style={{ ...(place.lift || place.shift ? { transform: `translate(${-place.shift}px, ${-place.lift}px)` } : {}), ...(place.maxHeight !== null ? { maxHeight: `${place.maxHeight}px` } : {}) }}>
           <div className="le-more-body"><BlockMore layout={p.layout} block={b} cat={cat} report={p.report} onChange={p.onChange} /></div>
         </div>
       )}

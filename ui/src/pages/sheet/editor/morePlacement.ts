@@ -1,7 +1,9 @@
 /**
  * Where More opens (§11 redesign): beside the block's bar, kept inside what the user can see, the editor pane's box cut
  * to the window. It moves up as far as it must to end above the bottom edge (never above the top edge); a panel taller
- * than the room scrolls inside instead of running off the screen.
+ * than the room scrolls inside instead of running off the screen. Across, the room ends at the page rail: the rail's
+ * numbers and thumbnails drew over a panel that ran under it (sheet-layouts tutorial, run 5), so More opens under the bar
+ * when it would reach the rail, and moves left as far as it must to end before it (never past the pane's left edge).
  */
 
 /** Least room between More and the visible area's edges (px). */
@@ -17,6 +19,28 @@ export interface MorePlacement {
   lift: number;
   /** The panel's height cap (px), or null when its content fits. */
   maxHeight: number | null;
+}
+
+/** A horizontal span (px). */
+export interface Across {
+  left: number;
+  right: number;
+}
+
+/**
+ * The room across: the pane's box without its scrollbar (`inner`: its left edge plus its client width), cut to the window
+ * and ending where the page rail starts (`railLeft`, null when no rail shows).
+ */
+export function visibleAcross(pane: Across, innerRight: number, railLeft: number | null, viewportWidth: number): Across {
+  const right = Math.min(pane.right, innerRight, viewportWidth, railLeft ?? Infinity);
+  return { left: Math.max(0, pane.left), right };
+}
+
+/** How far to move a panel at `left`, `width` px wide, to the left so it ends inside `room` (px, >= 0). */
+export function shiftAcross(left: number, width: number, room: Across, margin = PANEL_MARGIN_PX): number {
+  const over = left + width - (room.right - margin);
+  const leftRoom = Math.max(0, left - (room.left + margin));
+  return over > 0 ? Math.min(over, leftRoom) : 0;
 }
 
 /** The visible part of the pane: its box cut to the window. */

@@ -264,6 +264,44 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(more.getByRole('button', 'Card')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('More stays clear of the page rail and is drawn over everything under it', async (ctx) => {
+    // The sheet-layouts tutorial (run 5) opened More from Attacks in the bottom-right slot of page 1: the panel ran under
+    // the page rail, whose numbers and thumbnails cut off its sizes, Shrink to fit and Hide. Every block at the foot of
+    // page 1 is tried.
+    await openEditor(ctx);
+    for (const name of ['Personality', 'Equipment']) {
+      await ctx.screen.getByRole('group', new RegExp(`^${name}, column \\d+, row 53`)).tap();
+      const bar = ctx.screen.getByRole('toolbar', name);
+      await bar.getByRole('button', `More options for ${name}`).tap();
+      await expect(ctx.screen.getByRole('group', `More options for ${name}`)).toBeVisible();
+      let found = '';
+      for (let i = 0; i < 30; i++) {
+        found = await ctx.browser.evaluate((_: null) => {
+          const panel = document.querySelector<HTMLElement>('.le-more')!;
+          const p = panel.getBoundingClientRect();
+          const rail = document.querySelector<HTMLElement>('.le-rail')!.getBoundingClientRect();
+          const bad: string[] = [];
+          if (p.left < rail.right && rail.left < p.right && p.top < rail.bottom && rail.top < p.bottom) {
+            bad.push(`panel ${Math.round(p.left)}..${Math.round(p.right)} over the rail ${Math.round(rail.left)}..${Math.round(rail.right)}`);
+          }
+          // Every point of the panel shows the panel: nothing is drawn over it.
+          for (let x = p.left + 2; x < p.right - 1; x += 12) {
+            for (let y = p.top + 2; y < p.bottom - 1; y += 12) {
+              const hit = document.elementFromPoint(x, y);
+              if (!hit || !panel.contains(hit)) { bad.push(`(${Math.round(x)}, ${Math.round(y)}) shows ${hit?.className || hit?.tagName || 'nothing'}`); break; }
+            }
+            if (bad.length > 3) break;
+          }
+          return bad.join('; ');
+        }, null);
+        if (found === '') break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      expectEqual(`More for ${name}: clear of the rail and on top`, '', found);
+      await ctx.browser.keyboard.press('Escape');
+    }
+  });
+
   test('Compact: a block whose edge moved is outlined where it printed, not at its cells (§7 rule 12)', async (ctx) => {
     await openEditor(ctx);
     await ctx.screen.getByRole('button', /^Layout \(all characters\)/).tap();

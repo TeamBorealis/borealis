@@ -14,6 +14,11 @@ export const PX_PER_PT = 4 / 3;
 /** Room around a page at Fit (px): above and below it, and on each side. */
 export const FIT_PAD_Y = 24;
 export const FIT_PAD_X = 20;
+/**
+ * Room kept free beside each page, on both sides (px), for the ↪ chips that sit just off the paper (`chips.ts`): the
+ * `.le-sheet` padding in `editor.css`.
+ */
+export const CHIP_ROOM_PX = 48;
 
 const clampZoom = (z: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
 
@@ -31,7 +36,7 @@ export function paneFit(widthPx: number, heightPx: number, page: { width: number
 /** The scale that shows one whole page (rounded down, so nothing scrolls at Fit with one page). */
 export function fitScale(widthPx: number, heightPx: number, page: { width: number; height: number }): number {
   if (widthPx <= 0 || heightPx <= 0) return 1;
-  const s = Math.min((widthPx - 2 * FIT_PAD_X) / (page.width * PX_PER_PT), (heightPx - FIT_PAD_Y) / (page.height * PX_PER_PT));
+  const s = Math.min((widthPx - 2 * (FIT_PAD_X + CHIP_ROOM_PX)) / (page.width * PX_PER_PT), (heightPx - FIT_PAD_Y) / (page.height * PX_PER_PT));
   return Math.max(ZOOM_MIN, Math.floor(s * 100) / 100);
 }
 

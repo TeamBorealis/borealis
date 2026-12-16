@@ -58,7 +58,8 @@
    room at the right only while it shows (RAIL_SPACE_PX in zoom.ts). */
 .le-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable both-edges; padding: 0 20px 14px; }
 .le-pane.has-rail .le-scroll { padding-right: 84px; }
-.le-sheet { width: max-content; margin: 0 auto; }
+/* each page keeps CHIP_ROOM_PX (zoom.ts) free on both sides for the ↪ chips just off the paper (chips.ts) */
+.le-sheet { width: max-content; margin: 0 auto; padding: 0 48px; }
 .le-gap { display: flex; align-items: center; height: 30px; margin: 0; font-size: 11px; color: var(--le-muted); }
 .le-sheet:first-child > .le-gap:empty { height: 10px; }
 .le-stage { position: relative; }
@@ -99,9 +100,11 @@
 .le-h-e { right: calc(-8px / var(--le-scale, 1)); top: calc(50% - 4.5px / var(--le-scale, 1)); cursor: ew-resize; }
 .le-h-s { bottom: calc(-8px / var(--le-scale, 1)); left: calc(50% - 4.5px / var(--le-scale, 1)); cursor: ns-resize; }
 .le-h-se { right: calc(-8px / var(--le-scale, 1)); bottom: calc(-8px / var(--le-scale, 1)); cursor: nwse-resize; }
-/* the ↪ chip sits in the page margin beside its block (chips.ts), never over sheet text: its size follows the zoom, but
-   never more than CHIP_MAX_W_PT x CHIP_MAX_H_PT on the page, so it always fits the 42 pt margin */
-.le-chip-cont { --le-cu: min(calc(1px / var(--le-scale, 1)), 1.2px); position: absolute; z-index: 4; display: inline-flex; align-items: center; box-sizing: border-box; max-width: 34pt; max-height: 13pt; overflow: hidden; gap: calc(2 * var(--le-cu)); padding: var(--le-cu) calc(5 * var(--le-cu)) var(--le-cu) calc(3 * var(--le-cu)); background: #242425; color: #e6e6e6; font: 600 calc(10.5 * var(--le-cu))/1.2 "Selawik", "Segoe UI", system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px #0006; pointer-events: none; }
+/* the ↪ chips sit just off the paper beside their blocks (chips.ts), over nothing the sheet prints (not even the border
+   art), in a layer scaled like the page but not clipped to it: a chip's size follows the zoom, but never more than
+   CHIP_MAX_W_PT x CHIP_MAX_H_PT on the page nor CHIP_MAX_W_PX on screen, so it always fits the room beside the page */
+.le-chips { position: absolute; left: 0; top: 0; z-index: 4; transform-origin: 0 0; pointer-events: none; }
+.le-chip-cont { --le-cu: min(calc(1px / var(--le-scale, 1)), 1.2px); position: absolute; z-index: 4; display: inline-flex; align-items: center; box-sizing: border-box; max-width: min(34pt, calc(36 * var(--le-cu))); max-height: 13pt; overflow: hidden; gap: calc(2 * var(--le-cu)); padding: var(--le-cu) calc(5 * var(--le-cu)) var(--le-cu) calc(3 * var(--le-cu)); background: #242425; border: var(--le-cu) solid #4d4d50; color: #e6e6e6; font: 600 calc(10.5 * var(--le-cu))/1.2 "Selawik", "Segoe UI", system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px #0006; pointer-events: none; }
 .le-chip-cont .le-i { flex: none; width: calc(11 * var(--le-cu)); height: calc(11 * var(--le-cu)); }
 .le-ghost { position: absolute; z-index: 7; border: 1.3pt dashed var(--gold); background: #b3800014; pointer-events: none; display: grid; place-items: center; padding: 4pt; text-align: center; color: #5c4200; }
 .le-ghost.swap { background: #b3800026; }
@@ -121,6 +124,9 @@
 .le-bar-sep { width: 1px; height: 16px; background: #333; }
 .le-more { position: absolute; left: calc(100% + 5px); top: -1px; z-index: 9; box-sizing: border-box; width: 298px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px 12px; background: var(--le-pop); border: 1px solid var(--le-pop-line); box-shadow: 0 6px 18px rgb(0 0 0 / 45%); color: var(--le-body); white-space: normal; cursor: default; }
 .le-more.flip { left: -1px; top: calc(100% + 5px); }
+/* More is kept clear of the page rail (morePlacement.ts); when the pane is too narrow for that, the pages' scroller is
+   lifted over the rail while it shows, so no rail number or thumbnail draws over the panel */
+.le-pane:has(.le-more.over-rail) .le-scroll { position: relative; z-index: 6; }
 .le-mh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .le-mh b { font-size: 12px; font-weight: 600; color: var(--le-text); }
 .le-fit { font-size: 11px; text-align: end; }

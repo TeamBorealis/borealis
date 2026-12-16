@@ -52,7 +52,7 @@ function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
   );
 }
 
-/** A ↪ chip in the page margin beside its block (`chips.ts`): the page the block continues on. */
+/** A ↪ chip just off the paper beside its block (`chips.ts`): the page the block continues on. */
 function ContinuesChip({ block, page, spot, width }: { block: string; page: number; spot: ChipSpot; width: number }) {
   const at = spot.side === "left" ? { right: `${width - spot.edge}pt` } : { left: `${spot.edge}pt` };
   return (
@@ -135,10 +135,14 @@ export function Canvas(p: CanvasProps) {
               onFocus={(id) => { if (p.selected !== id) p.onSelect(id); }}
             />
           ))}
-          {chips.map((c) => <ContinuesChip key={c.id} block={c.id} page={c.page} spot={c.spot} width={g.width} />)}
           {p.ghosts.map((x) => <GhostView key={x.key} g={x} geometry={g} />)}
           {p.held ? <HeldArt html={p.held.html} onLoad={p.held.onLoad} /> : null}
         </div>
+        {chips.length > 0 && (
+          <div className="le-chips" aria-hidden="true" style={{ width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-scale" as string]: String(p.scale) }}>
+            {chips.map((c) => <ContinuesChip key={c.id} block={c.id} page={c.page} spot={c.spot} width={g.width} />)}
+          </div>
+        )}
         {p.children}
       </div>
     </div>

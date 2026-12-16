@@ -8,7 +8,8 @@ import { framePageArt } from "../previewFrame";
 import { CAT, blk, makeLayout, report } from "./__fixtures__/layout";
 import { BlockMore } from "./BlockMore";
 import { BlockView } from "./BlockView";
-import { fitScale, paneFit, RAIL_SPACE_PX } from "./zoom";
+import { CHIP_MAX_W_PX, CHIP_MAX_W_PT } from "./chips";
+import { CHIP_ROOM_PX, FIT_PAD_X, fitScale, paneFit, PX_PER_PT, RAIL_SPACE_PX } from "./zoom";
 
 // #87 polish after the second showcase recording (spec §11 redesign): the page at Fit has no scrollbar of its own and is
 // centred in the pane, hovering a block shows nothing, and Edit layout never flashes an empty page.
@@ -43,6 +44,11 @@ describe("the page at Fit", () => {
     expect(paneFit(900, 1400, letter, true)).toBe(fitScale(900 - RAIL_SPACE_PX, 1400, letter));
     expect(rule(editorCss, ".le-scroll")).toMatch(/scrollbar-gutter: stable both-edges;/);
     expect(rule(editorCss, ".le-pane.has-rail .le-scroll")).toMatch(new RegExp(`padding-right: ${20 + RAIL_SPACE_PX}px;`));
+    // Each page keeps room on both sides for the ↪ chips just off the paper; Fit leaves it free.
+    expect(rule(editorCss, ".le-sheet")).toMatch(new RegExp(`padding: 0 ${CHIP_ROOM_PX}px;`));
+    expect(rule(editorCss, ".le-chip-cont")).toContain(`max-width: min(${CHIP_MAX_W_PT}pt, calc(${CHIP_MAX_W_PX} * var(--le-cu)));`);
+    const narrow = fitScale(700, 4000, letter);
+    expect(narrow * 612 * PX_PER_PT).toBeLessThanOrEqual(700 - 2 * (FIT_PAD_X + CHIP_ROOM_PX));
   });
 });
 
