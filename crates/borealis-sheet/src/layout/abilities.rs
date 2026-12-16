@@ -2,13 +2,12 @@
 //! proficiency block and an alphabetical skill list).
 
 use super::art_place::place;
-use super::grid::{Align, Canvas, Col, Grid, Txt, FIELD_PAD};
-use super::LayoutOptions;
+use super::grid::{Align, Canvas, Txt, FIELD_PAD};
 use crate::art::ArtId;
 use crate::fonts::text_width;
 use crate::fonts::Style;
 use crate::model_ids as id;
-use crate::model_types::{AbilityData, Edition, SheetData, SkillData};
+use crate::model_types::{AbilityData, SheetData, SkillData};
 use crate::pdf_draw::typographic_minus;
 use crate::pdf_draw::{signed, Paint, Path};
 use crate::pdf_form::{Mark, Shape};
@@ -184,12 +183,8 @@ pub(crate) fn header_with_ids(
     let br = (x + w - 85.0, y + 3.0, 48.0, 29.0);
     // The name ends a gap short of the big number (right-aligned in its box), so a long name
     // ("Constitution", "Intelligence") on a narrow card shrinks instead of running into it.
-    let room = if c.uncut {
-        let big_w = text_width(bt.style, &typographic_minus(&big), bt.size);
-        (br.0 + br.2 - FIELD_PAD - big_w - NAME_GAP - (x + NAME_X)).clamp(10.0, NAME_ROOM)
-    } else {
-        NAME_ROOM
-    };
+    let big_w = text_width(bt.style, &typographic_minus(&big), bt.size);
+    let room = (br.0 + br.2 - FIELD_PAD - big_w - NAME_GAP - (x + NAME_X)).clamp(10.0, NAME_ROOM);
     let nt = Txt::new(c.s(10.6), Style::SerifBold, c.pal.ink);
     c.put(x + NAME_X, y + 16.0, &nt.within(room), &a.name);
     c.label(x + NAME_X, y + 26.0, Align::Start, &a.key.to_uppercase());
@@ -254,18 +249,6 @@ fn abbr(key: &str) -> String {
 /// One list item (`LI`) of a skills / saves list.
 fn list_item(c: &mut Canvas, f: impl FnOnce(&mut Canvas)) {
     c.group("LI", f);
-}
-
-/// Draw the start column; returns the y below it.
-pub(crate) fn column(c: &mut Canvas, g: &Grid, d: &SheetData, o: &LayoutOptions) -> f32 {
-    let (x, w) = g.column(Col::Start);
-    let look = (o.swap_ability_positions, o.ink);
-    if d.edition == Edition::Dnd2024 {
-        return column_nested(c, (x, g.body_top, w), g.body_bottom, d, look);
-    }
-    let y = cards_2014(c, (x, g.body_top, w), d, look);
-    let y = core_block_2014(c, (x, y, w), d);
-    skills_2014(c, (x, y, w), g.body_bottom, d)
 }
 
 /// The six ability cards with their saving throw and skills nested (the 2024 start column),

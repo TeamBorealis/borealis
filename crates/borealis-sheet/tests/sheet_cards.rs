@@ -306,8 +306,9 @@ fn basic_page_replaces_the_spell_pages_and_has_one_page_per_caster() {
         snap.spellcasting.len(),
         "one basic page per caster"
     );
-    assert!(basic_pdf.contains("/T (legacy)") && !basic_pdf.contains("/T (spell)"));
-    assert!(new_pdf.contains("/T (spell)") && !new_pdf.contains("/T (legacy)"));
+    // Basic rows replace the spell tables (`spell.N.list.*`); the multiclass pooled slots stay.
+    assert!(basic_pdf.contains("/T (legacy)") && !basic_pdf.contains("/T (list)"));
+    assert!(new_pdf.contains("/T (list)") && !new_pdf.contains("/T (legacy)"));
 }
 
 #[test]
@@ -322,20 +323,20 @@ fn html_preview_shows_cards_only_when_enabled() {
         render_html_with(&c, &snap, &o, &content).unwrap()
     };
     let off = html(CardKinds::default());
-    assert!(!off.contains("class=\"card\""));
+    assert!(!off.contains("data-kind=\"cards\""));
+    assert!(!off.contains("SPELLBODY") && !off.contains("ITEMBODY"));
     let on = html(CardKinds {
         spell: true,
         item: true,
         ..CardKinds::default()
     });
     let (spells, items) = card_ids(&snap);
-    assert_eq!(
-        on.matches("<article class=\"card\">").count(),
-        spells.len() + items.len()
-    );
-    assert!(on.contains("data-page=\"cards\""));
-    for id in spells.iter().chain(items.iter()) {
-        assert!(on.contains(id.as_str()));
+    assert!(on.contains("data-kind=\"cards\""));
+    // Each card prints its body once.
+    for (mark, ids) in [("SPELLBODY", &spells), ("ITEMBODY", &items)] {
+        for id in ids {
+            assert_eq!(on.matches(&format!("{mark}{id}")).count(), 1, "{mark}{id}");
+        }
     }
 }
 

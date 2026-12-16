@@ -17,18 +17,12 @@ pub(crate) const MARGIN_X: f32 = 42.0;
 pub(crate) const BODY_TOP: f32 = 101.0;
 /// Distance of the body bottom from the page bottom.
 pub(crate) const BODY_BOTTOM_GAP: f32 = 50.0;
-/// Width of the start column (abilities).
-pub(crate) const START_COL_W: f32 = 178.0;
-/// Gap between the two columns.
-pub(crate) const COL_GAP: f32 = 10.0;
 /// Label size (5.4 pt caps, tracked).
 pub(crate) const LABEL_SIZE: f32 = 5.4;
 /// Width a heading keeps after its title for the star.
 const HEADING_STAR_ROOM: f32 = 10.0;
 /// Label tracking, in em.
 pub(crate) const LABEL_TRACK: f32 = 0.09;
-/// Size scale of compact mode.
-pub(crate) const COMPACT_K: f32 = 0.93;
 /// Pad inside single-line fields.
 pub(crate) const FIELD_PAD: f32 = 1.0;
 
@@ -48,22 +42,11 @@ pub(crate) const MIN_FIT: f32 = 0.78;
 /// A rectangle `(x, y, w, h)`.
 pub(crate) type Rect = (f32, f32, f32, f32);
 
-/// Logical column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Col {
-    /// The column at the reading start (left in LTR): abilities.
-    Start,
-    /// The column at the reading end: the main flow.
-    End,
-}
-
 /// Page geometry.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Grid {
     pub w: f32,
     pub h: f32,
-    /// Mirror the columns (right-to-left locales; not yet used by any page).
-    pub rtl: bool,
     pub body_top: f32,
     pub body_bottom: f32,
 }
@@ -74,7 +57,6 @@ impl Grid {
         Grid {
             w,
             h,
-            rtl: false,
             body_top: BODY_TOP,
             body_bottom: h - BODY_BOTTOM_GAP,
         }
@@ -83,20 +65,6 @@ impl Grid {
     /// Content width.
     pub fn content_w(&self) -> f32 {
         self.w - 2.0 * MARGIN_X
-    }
-
-    /// Physical `(x, width)` of a logical column.
-    pub fn column(&self, col: Col) -> (f32, f32) {
-        let end_w = self.content_w() - START_COL_W - COL_GAP;
-        let (start_x, end_x) = if self.rtl {
-            (self.w - MARGIN_X - START_COL_W, MARGIN_X)
-        } else {
-            (MARGIN_X, MARGIN_X + START_COL_W + COL_GAP)
-        };
-        match col {
-            Col::Start => (start_x, START_COL_W),
-            Col::End => (end_x, end_w),
-        }
     }
 }
 
@@ -109,9 +77,6 @@ pub(crate) struct Palette {
     pub ink: Rgb,
     pub ink2: Rgb,
     pub rule: Rgb,
-    /// Fill of field boxes. Ink mode only: colour sheets print on white paper with outlined
-    /// boxes and no tone fills (S14).
-    pub tint: Option<Rgb>,
     pub gold: Rgb,
     pub teal: Rgb,
 }
@@ -134,7 +99,6 @@ impl Palette {
                 ink: grey(0.1),
                 ink2: grey(0.33),
                 rule: grey(0.72),
-                tint: Some(grey(0.95)),
                 gold: grey(0.3),
                 teal: grey(0.55),
             }
@@ -146,7 +110,6 @@ impl Palette {
                 ink: hex(0x1F272B),
                 ink2: hex(0x4E585D),
                 rule: hex(0xCFC9BC),
-                tint: None,
                 gold: hex(0xB38000),
                 teal: hex(0x305754),
             }
@@ -304,7 +267,7 @@ pub(crate) fn truncate(style: Style, text: &str, size: f32, max: f32) -> String 
 /// Operations of one page plus the width limit of every text op (for tests).
 pub(crate) struct Canvas {
     pub pal: Palette,
-    /// Size scale (compact mode).
+    /// Size scale (a block's fitted text size over its base size).
     pub k: f32,
     /// Page right edge of the content, the default width limit.
     pub right_edge: f32,
@@ -320,9 +283,6 @@ pub(crate) struct Canvas {
     /// A one-shot change to the next [`Canvas::heading`]: a composed block's own title (or none)
     /// in place of the heading its drawer has built in. Today's pages never set it.
     pub next_heading: Option<NextHeading>,
-    /// A composed page: today's drawers wrap, move or shrink a value to the text floor where
-    /// today's pages cut it with an ellipsis (spec §7 rule 11). Today's pages never set it.
-    pub uncut: bool,
 }
 
 /// A change to the next section heading a drawer draws.
@@ -335,10 +295,10 @@ pub(crate) enum NextHeading {
 }
 
 impl Canvas {
-    pub fn new(pal: Palette, compact: bool, right_edge: f32) -> Canvas {
+    pub fn new(pal: Palette, right_edge: f32) -> Canvas {
         Canvas {
             pal,
-            k: if compact { COMPACT_K } else { 1.0 },
+            k: 1.0,
             right_edge,
             ops: Vec::new(),
             limits: Vec::new(),
@@ -346,7 +306,6 @@ impl Canvas {
             table_open: false,
             label_role: "Lbl",
             next_heading: None,
-            uncut: false,
         }
     }
 
@@ -438,7 +397,7 @@ impl Canvas {
         let limit = t.within.unwrap_or_else(|| (self.right_edge - x).max(1.0));
         if let Some(max) = t.within {
             size = fit_size(t.style, &s, size, t.size * MIN_FIT, max);
-            if self.uncut && size < t.size {
+            if size < t.size {
                 // As for field values: a size scaled to the exact width can measure a rounding
                 // over it, and the text would be cut instead of shrunk.
                 size = fit_size(t.style, &s, t.size, t.size * MIN_FIT, max - FIT_SLACK);
@@ -614,25 +573,18 @@ impl Canvas {
         self.path(Path::rounded_rect(x, y, w, h, radius), paint);
     }
 
-    /// The tint frame of a write-in box (dashed) or of a computed value.
+    /// The dashed outline of a write-in box (white paper, no fill: S14).
     pub fn frame_write(&self) -> FieldFrame {
         FieldFrame {
             shape: Shape::Square,
-            paint: Paint {
-                fill: self.pal.tint,
-                ..Paint::stroke(self.pal.ink2, 0.6)
-            }
-            .dashed(2.0, 1.6),
+            paint: Paint::stroke(self.pal.ink2, 0.6).dashed(2.0, 1.6),
             radius: 2.5,
         }
     }
 
-    /// The frame of a computed value: the tint in ink mode, a rule outline on white paper.
+    /// The frame of a computed value: a rule outline (white paper, no fill: S14).
     fn frame_value(&self) -> Paint {
-        match self.pal.tint {
-            Some(tint) => Paint::fill(tint),
-            None => Paint::stroke(self.pal.rule, 0.6),
-        }
+        Paint::stroke(self.pal.rule, 0.6)
     }
 
     /// The widget of a single-line text field with its first baseline at `base`.
@@ -650,9 +602,8 @@ impl Canvas {
         let mut value = typographic_minus(value).into_owned();
         let min = t.size.min(LEGIBLE_MIN);
         let mut size = fit_size(t.style, &value, t.size, min, avail);
-        if self.uncut && size < t.size {
-            // Composed pages shrink a hair inside the room: a size scaled to the exact width
-            // can measure a rounding over it and cut a value that fits.
+        if size < t.size {
+            // Shrink a hair inside the room: a size scaled to the exact width can measure a rounding over it and cut a value that fits.
             size = fit_size(t.style, &value, t.size, min, avail - FIT_SLACK);
         }
         if text_width(t.style, &value, size) > avail {

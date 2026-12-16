@@ -1,9 +1,9 @@
 pages: 4
 page 1
-  roles: Artifact=179 H2=8 Lbl=36 P=141 TH=6
-  text-ops: 442
+  roles: Artifact=152 H2=8 Lbl=32 P=142 TH=6
+  text-ops: 404
   colours (9): 0.122 0.153 0.169 RG; 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 RG; 0.306 0.345 0.365 rg; 0.702 0.502 0.000 RG; 0.702 0.502 0.000 rg; 0.812 0.788 0.737 RG; 1.000 1.000 1.000 rg
-  fields (106):
+  fields (89):
     ac.note
     char.alignment
     char.player
@@ -89,32 +89,15 @@ page 1
     skill.stealth.prof
     skill.survival.exp
     skill.survival.prof
-    story.bonds
-    story.flaws
-    story.ideals
     story.traits
     summary.equip.1.name
     summary.equip.1.qty
-    summary.equip.2.name
-    summary.equip.2.qty
-    summary.equip.3.name
-    summary.equip.3.qty
-    summary.equip.4.name
-    summary.equip.4.qty
-    summary.equip.5.name
-    summary.equip.5.qty
-    summary.equip.6.name
-    summary.equip.6.qty
-    summary.equip.7.name
-    summary.equip.7.qty
-    summary.equip.8.name
-    summary.equip.8.qty
     use.1.box.1
 page 2
-  roles: Artifact=47 H2=12 Lbl=14 P=17
-  text-ops: 112
+  roles: Artifact=56 H2=15 Lbl=14 P=17
+  text-ops: 115
   colours (8): 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 RG; 0.306 0.345 0.365 rg; 0.702 0.502 0.000 RG; 0.702 0.502 0.000 rg; 0.812 0.788 0.737 RG; 0.812 0.788 0.737 rg
-  fields (21):
+  fields (24):
     char.alignment@2
     char.deity
     char.player@2
@@ -124,10 +107,13 @@ page 2
     story.age
     story.allies
     story.backstory
+    story.bonds@2
     story.eyes
+    story.flaws@2
     story.gender
     story.hair
     story.height
+    story.ideals@2
     story.notes
     story.organization
     story.quest
@@ -137,8 +123,8 @@ page 2
     story.weight
     xtra.companion
 page 3
-  roles: Artifact=145 H2=3 Lbl=10 P=96 TH=7
-  text-ops: 204
+  roles: Artifact=145 H2=2 Lbl=10 P=96 TH=7
+  text-ops: 203
   colours (7): 0.122 0.153 0.169 RG; 0.122 0.153 0.169 rg; 0.188 0.341 0.329 rg; 0.306 0.345 0.365 rg; 0.702 0.502 0.000 rg; 0.812 0.788 0.737 RG; 0.812 0.788 0.737 rg
   fields (103):
     char.alignment@3
@@ -260,4 +246,4 @@ page 4
     char.subclass@4
     char.subrace@4
     story.equipment_notes
-document fields: 241
+document fields: 227

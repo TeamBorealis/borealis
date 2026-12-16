@@ -1,4 +1,4 @@
-//! D1 acceptance: the general design at art amount 45 draws exactly today's chrome (frame,
+//! D1 acceptance: the general design at art amount 45 draws exactly the plain chrome (frame,
 //! corners, aurora ribbon, divider ornament, heading stars, ability sigils), on both papers, in
 //! colour and ink; and its re-slotted pieces in the art library are today's pieces.
 
@@ -6,11 +6,13 @@ use super::catalogue::general;
 use super::page_art::{ability_sigil, heading_mark, ornament, page_art};
 use super::pieces::{piece, Tone};
 use crate::art::{self, ArtId, ArtSet};
-use crate::layout::{build_document, LayoutOptions};
+use crate::layout::grid::{Canvas, Palette};
+use crate::layout::{chrome, Grid, LayoutOptions};
 use crate::model_fixtures::{wizard_2014, wizard_2024};
 use crate::model_types::SpellFactsMap;
 use crate::pdf::PageOp;
 use crate::pdf_draw::Seg;
+use crate::sheet_layout::{builtin_for, LayoutEdition, BOREALIS_ID};
 use crate::Paper;
 
 const MODES: [(Paper, bool); 4] = [
@@ -20,31 +22,48 @@ const MODES: [(Paper, bool); 4] = [
     (Paper::A4, true),
 ];
 
-/// Page 1 of today's sheet.
+/// Page 1 of the Borealis layout drawn with the plain chrome (no design applied): the
+/// drawers' own divider, ability sigils and heading stars.
 fn today_page1(paper: Paper, ink: bool, edition_2024: bool) -> Vec<PageOp> {
-    let pair = if edition_2024 {
-        wizard_2024()
+    let (pair, edition) = if edition_2024 {
+        (wizard_2024(), LayoutEdition::Y2024)
     } else {
-        wizard_2014()
+        (wizard_2014(), LayoutEdition::Y2014)
     };
     let data = crate::sheet_data(&pair.0, &pair.1, &SpellFactsMap::new());
-    let opts = LayoutOptions {
+    let o = crate::SheetOptions {
+        paper,
+        theme: if ink {
+            crate::SheetTheme::Ink
+        } else {
+            crate::SheetTheme::Colour
+        },
+        ..crate::SheetOptions::default()
+    };
+    let layout = builtin_for(BOREALIS_ID, edition).expect("borealis");
+    let opts = crate::compose::ComposeOptions {
+        lopts: crate::sheet_render::layout_options(&o),
+        pages: o.pages,
+        include_unprepared: o.include_non_prepared_spells,
+        legacy_spellcasting: o.legacy_spellcasting,
+        art: None,
+    };
+    let mut c = crate::compose::compose(&data, &layout, &opts);
+    c.pages.remove(0).ops
+}
+
+/// Today's page furniture: the aurora ribbon, frame and corners (`chrome::furniture`), one
+/// `/Artifact` sequence.
+fn furniture(paper: Paper, ink: bool) -> Vec<PageOp> {
+    let o = LayoutOptions {
         paper,
         ink,
         ..LayoutOptions::default()
     };
-    let mut doc = build_document(&data, &opts);
-    doc.pages.remove(0).ops
-}
-
-/// The leading `/Artifact` sequence of a page (today: `chrome::furniture`).
-fn furniture(ops: &[PageOp]) -> &[PageOp] {
-    assert!(matches!(ops.first(), Some(PageOp::BeginArtifact)));
-    let end = ops
-        .iter()
-        .position(|o| matches!(o, PageOp::EndMarked))
-        .expect("furniture ends");
-    &ops[..=end]
+    let g = Grid::new(paper);
+    let mut c = Canvas::new(Palette::new(ink), g.w);
+    chrome::furniture(&mut c, &g, &o);
+    c.ops
 }
 
 fn dbg(ops: &[PageOp]) -> String {
@@ -55,18 +74,14 @@ fn dbg(ops: &[PageOp]) -> String {
 fn page_layers_at_45_equal_todays_furniture() {
     let d = general();
     for (paper, ink) in MODES {
-        let today = today_page1(paper, ink, false);
+        let today = furniture(paper, ink);
         let art = page_art(paper, &d, 45, ink);
         assert!(
             art.under.is_empty(),
             "{paper:?} ink={ink}: nothing under the blocks at 45"
         );
         assert_eq!(art.veil_alpha, 0.0);
-        assert_eq!(
-            dbg(&art.over),
-            dbg(furniture(&today)),
-            "{paper:?} ink={ink}"
-        );
+        assert_eq!(dbg(&art.over), dbg(&today), "{paper:?} ink={ink}");
     }
 }
 
@@ -74,8 +89,7 @@ fn page_layers_at_45_equal_todays_furniture() {
 fn page_layers_above_45_keep_todays_furniture_and_add_layers() {
     let d = general();
     for (paper, ink) in MODES {
-        let today = today_page1(paper, ink, true);
-        let base = furniture(&today);
+        let base = furniture(paper, ink);
         let art = page_art(paper, &d, 100, ink);
         // Ribbon, frame and corners stay today's ops, in order; the edge details go between frame
         // and corners.

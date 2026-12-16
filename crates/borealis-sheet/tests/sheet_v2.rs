@@ -372,7 +372,6 @@ fn write_samples() {
             (
                 "cards-compact",
                 SheetOptions {
-                    compact: true,
                     cards: borealis_sheet::CardKinds {
                         spell: true,
                         item: true,

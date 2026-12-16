@@ -1,32 +1,18 @@
 //! Main-flow sections of page 1: weapons, senses and defences, training and proficiencies,
 //! conditions with exhaustion, limited uses, features summary and notes.
 
-use super::grid::{
-    fit_size, wrap_lines, Align, Canvas, Grid, Txt, LABEL_SIZE, LEGIBLE_MIN, MIN_FIT,
-};
+use super::grid::{fit_size, wrap_lines, Align, Canvas, Txt, LABEL_SIZE, LEGIBLE_MIN, MIN_FIT};
 use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
-use crate::model_types::{Edition, EditionFields, FeatureData, LimitedUse, SheetData};
+use crate::model_types::{Edition, EditionFields, LimitedUse, SheetData};
 use crate::pdf_form::{Mark, Shape};
 use crate::sheet_layout::TEXT_FLOOR_PT;
 
-/// Attack rows printed on page 1.
-pub(crate) const ATTACK_CAPACITY: usize = 6;
-/// Limited-use rows printed on page 1.
-pub(crate) const USE_CAPACITY: usize = 8;
 /// Use boxes drawn per limited use.
 pub(crate) const MAX_USE_BOXES: i32 = 24;
 const ATTACK_ROW_H: f32 = 15.0;
-const MIN_ATTACK_ROWS: usize = 5;
 const SECTION_GAP: f32 = 8.0;
 const LABEL_COL: f32 = 58.0;
-const FEATURE_LINES: usize = 4;
-
-fn more(c: &mut Canvas, x_right: f32, base: f32, n: usize, page: u32) -> f32 {
-    let t = Txt::new(c.s(6.4), Style::SansItalic, c.pal.ink2).align(Align::End);
-    c.put(x_right, base, &t, &format!("+{n} more on page {page}"));
-    9.0
-}
 
 /// Heading of the weapons section for the sheet's edition.
 pub(crate) fn weapons_title(d: &SheetData) -> &'static str {
@@ -37,162 +23,8 @@ pub(crate) fn weapons_title(d: &SheetData) -> &'static str {
     }
 }
 
-/// Weapons and damage cantrips. Returns `(y below, overflow)`.
-pub(crate) fn weapons(
-    c: &mut Canvas,
-    (x, y, w): (f32, f32, f32),
-    d: &SheetData,
-    page: u32,
-) -> (f32, usize) {
-    let is24 = d.edition == Edition::Dnd2024;
-    let mut y = attack_head(c, (x, y, w), d, Some(weapons_title(d)));
-    let shown = d.combat.attacks.len().min(ATTACK_CAPACITY);
-    for i in 0..shown {
-        y = attack_row(c, (x, y, w), d, i);
-    }
-    for _ in shown..MIN_ATTACK_ROWS {
-        y += ATTACK_ROW_H;
-        c.hline(x, x + w, y, c.pal.rule, 0.5);
-    }
-    c.close_group();
-    let over = d.combat.attacks.len() - shown;
-    if over > 0 {
-        y += more(c, x + w, y + 7.5, over, page) - 1.0;
-    }
-    if is24 && !mastery_list(d).is_empty() {
-        y = mastery_chips(c, (x, y + 3.0, w), d);
-    }
-    (y + SECTION_GAP, over)
-}
-
 /// Height of one attack row.
 pub(crate) const ATTACK_ROW: f32 = ATTACK_ROW_H;
-
-/// The attack table head: the heading (`title`, none when `None`), the column labels and the
-/// rule under them. Opens the `Table` group the rows go in (close it with `close_group`).
-/// Returns the y of the first row.
-fn attack_head(
-    c: &mut Canvas,
-    (x, y, w): (f32, f32, f32),
-    d: &SheetData,
-    title: Option<&str>,
-) -> f32 {
-    let is24 = d.edition == Edition::Dnd2024;
-    let mut y = match title {
-        Some(t) => c.heading(x, y, w, t, None),
-        None => y,
-    };
-    let (bonus_r, dmg_x, props_x) = (x + 134.0, x + 142.0, x + 226.0);
-    let hb = y + 6.0;
-    c.open_group("Table");
-    c.header_row(|c| {
-        c.label(x + 2.0, hb, Align::Start, "NAME");
-        c.label(bonus_r, hb, Align::End, "HIT / DC");
-        c.label(dmg_x, hb, Align::Start, "DAMAGE & TYPE");
-        c.label(
-            props_x,
-            hb,
-            Align::Start,
-            if is24 {
-                "RANGE, PROPERTIES, MASTERY"
-            } else {
-                "RANGE, NOTES"
-            },
-        );
-    });
-    y += 9.5;
-    c.hline(x, x + w, y, c.pal.ink, 0.9);
-    y
-}
-
-/// Attack row `i` (0-based; ids `atk.{i+1}.*`) at `y`, a `TR`. Returns the y below it.
-fn attack_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
-    let Some(a) = d.combat.attacks.get(i) else {
-        return y;
-    };
-    let is24 = d.edition == Edition::Dnd2024;
-    let (bonus_r, dmg_x, props_x) = (x + 134.0, x + 142.0, x + 226.0);
-    let pw = x + w - props_x;
-    c.open_group("TR");
-    let n = i + 1;
-    let top = y;
-    let cy = top + ATTACK_ROW_H / 2.0;
-    let b = Txt::new(c.s(8.4), Style::SansBold, c.pal.ink);
-    c.text_field(
-        &id::atk(n, "name"),
-        "Attack name",
-        (x + 1.0, top + 1.0, 100.0, ATTACK_ROW_H - 2.0),
-        cy + 3.0,
-        &a.name,
-        &b,
-    );
-    c.text_field(
-        &id::atk(n, "bonus"),
-        "Attack bonus or save DC",
-        (bonus_r - 36.0, top + 1.0, 36.0, ATTACK_ROW_H - 2.0),
-        cy + 3.0,
-        &a.bonus,
-        &b.align(Align::End),
-    );
-    let dt = Txt::new(c.s(8.0), Style::Sans, c.pal.ink);
-    c.text_field(
-        &id::atk(n, "damage"),
-        "Damage",
-        (dmg_x, top + 1.0, 80.0, ATTACK_ROW_H - 2.0),
-        cy + 3.0,
-        &a.damage,
-        &dt,
-    );
-    let pt = Txt::new(c.s(6.0), Style::Sans, c.pal.ink2);
-    let two = !a.notes.is_empty();
-    let (b1, b2) = if two {
-        (top + 6.2, top + 12.6)
-    } else {
-        (top + 9.0, top + 12.6)
-    };
-    let mastery = a.mastery.clone().unwrap_or_default();
-    let mut rw = pw;
-    if is24 {
-        let mw = 30.0;
-        if !mastery.is_empty() {
-            c.put(
-                props_x + pw - mw - 2.0,
-                b1,
-                &pt.align(Align::End),
-                "mastery",
-            );
-        }
-        c.text_field(
-            &id::atk(n, "mastery"),
-            "Weapon mastery",
-            (props_x + pw - mw, top + b1 - top - 6.0, mw, 8.0),
-            b1,
-            &mastery,
-            &pt.align(Align::End).colored(c.pal.ink),
-        );
-        rw = pw - mw - 28.0;
-    }
-    c.text_field(
-        &id::atk(n, "range"),
-        "Range",
-        (props_x, b1 - 6.0, rw, 8.0),
-        b1,
-        &a.range,
-        &pt,
-    );
-    c.text_field(
-        &id::atk(n, "notes"),
-        "Attack notes",
-        (props_x, b2 - 6.0, pw, 8.0),
-        b2,
-        &a.notes,
-        &pt,
-    );
-    let y = y + ATTACK_ROW_H;
-    c.hline(x, x + w, y, c.pal.rule, 0.5);
-    c.close_group();
-    y
-}
 
 pub(crate) fn mastery_list(d: &SheetData) -> &[String] {
     match &d.edition_fields {
@@ -283,8 +115,6 @@ fn join(list: &[String]) -> String {
 }
 
 const ARMOR_TIP: &str = "Armor proficiencies";
-/// Smallest scale today's pages let the armor note shrink to before it moves to its own line.
-const ARMOR_NOTE_MIN_FIT: f32 = 0.78;
 
 /// Whether a single-line field `w` wide would cut `value` set in `t` (it shrinks to the legible
 /// size first).
@@ -331,14 +161,8 @@ pub(crate) fn training(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData
         let nt = Txt::new(c.s(6.0), Style::SansItalic, c.pal.ink2);
         let armor = join(&p.armor);
         let rest = (x + w - cx).max(20.0);
-        // Today's pages keep the note beside the ticks while it fits at 78% (the field then
-        // cuts it at the legible size); composed pages move it as soon as it would be cut.
-        let fits = if c.uncut {
-            !field_cuts(&armor, &nt, rest)
-        } else {
-            text_width(nt.style, &armor, nt.size * ARMOR_NOTE_MIN_FIT) <= x + w - cx - 2.0
-        };
-        if fits || armor.is_empty() {
+        // The note stays beside the ticks unless the field would cut it there.
+        if armor.is_empty() || !field_cuts(&armor, &nt, rest) {
             let field = (cx, y, rest, 9.5);
             c.text_field(id::PROF_ARMOR, ARMOR_TIP, field, y + 6.6, &armor, &nt);
             y += 12.5;
@@ -347,7 +171,7 @@ pub(crate) fn training(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData
             // own lines in a narrow block.
             y += 10.5;
             let room = w - LABEL_COL;
-            if c.uncut && field_cuts(&armor, &nt, room) {
+            if field_cuts(&armor, &nt, room) {
                 let lines = crate::pdf_form::wrap(&armor, nt.style, nt.size, room - 2.0).len();
                 let field = (x + LABEL_COL, y, room);
                 y += c.multiline_field(id::PROF_ARMOR, ARMOR_TIP, field, &armor, &nt, lines) + 2.5;
@@ -449,26 +273,6 @@ pub(crate) fn conditions(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetDa
     y + 16.0 + SECTION_GAP
 }
 
-/// Limited uses with tick boxes. Returns `(y below, overflow)`.
-pub(crate) fn limited_uses(
-    c: &mut Canvas,
-    (x, y, w): (f32, f32, f32),
-    d: &SheetData,
-    page: u32,
-) -> (f32, usize) {
-    let mut y = uses_head(c, (x, y, w), Some("Limited uses"));
-    let shown = d.limited_uses.len().min(USE_CAPACITY);
-    for i in 0..shown {
-        y = use_row(c, (x, y, w), d, i);
-    }
-    c.close_group();
-    let over = d.limited_uses.len() - shown;
-    if over > 0 {
-        y += more(c, x + w, y + 7.5, over, page);
-    }
-    (y + SECTION_GAP, over)
-}
-
 /// The limited-uses head: heading (none for `None`), column labels and rule. Opens the `L` group
 /// the rows go in (close it with `close_group`). Returns the y of the first row.
 pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Option<&str>) -> f32 {
@@ -562,7 +366,7 @@ fn wide_note(
     let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2);
     let col = right - rech_x;
     let fits_col = text_width(rt.style, note, rt.size * MIN_FIT) <= col;
-    if !c.uncut || fits_col {
+    if fits_col {
         c.put(rech_x, y + 8.6, &rt.within(col), note);
         return 0.0;
     }
@@ -640,10 +444,8 @@ const USE_GAP: f32 = 4.0;
 /// A use in a narrow table: the name on its own line, then the boxes and the recharge note
 /// (composed pages put it in one line when it fits, [`use_line_narrow`]).
 fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n: usize) -> f32 {
-    if c.uncut {
-        if let Some(end) = use_line_narrow(c, (x, y, w), u, n) {
-            return end;
-        }
+    if let Some(end) = use_line_narrow(c, (x, y, w), u, n) {
+        return end;
     }
     c.open_group("LI");
     let size = fit_size(Style::SansBold, &u.name, c.s(8.0), LEGIBLE_MIN, w - 2.0);
@@ -686,10 +488,7 @@ fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n:
     let room = (x + w - boxes_end - 4.0).max(rw);
     let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).align(Align::End);
     let size = fit_size(rt.style, &note, rt.size, TEXT_FLOOR_PT, room);
-    if !c.uncut {
-        let rt = rt.within(rw);
-        c.put(x + w, top + 7.0, &rt, &note);
-    } else if text_width(rt.style, &note, size) <= room {
+    if text_width(rt.style, &note, size) <= room {
         c.put(x + w, top + 7.0, &rt.sized(size).within(room), &note);
     } else {
         let lead = rt.size * 1.25;
@@ -702,69 +501,6 @@ fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n:
     c.hline(x, x + w, y, c.pal.rule, 0.5);
     c.close_group();
     y
-}
-
-/// Feature names (2014 summary; the full text lives on the features page).
-pub(crate) fn features_summary(
-    c: &mut Canvas,
-    (x, y, w): (f32, f32, f32),
-    d: &SheetData,
-    page: u32,
-) -> f32 {
-    if d.features.is_empty() {
-        return y;
-    }
-    let mut y = c.heading(
-        x,
-        y,
-        w,
-        "Features & traits",
-        Some("full text on the next pages"),
-    );
-    let t = Txt::new(c.s(7.2), Style::Sans, c.pal.ink);
-    let (lines, used) = summary_lines(d, t.size, w);
-    let total = d.features.len();
-    for l in &lines {
-        c.put(x, y + 6.0, &t.within(w), l);
-        y += c.s(9.4);
-    }
-    if used < total {
-        y += more(c, x + w, y + 5.0, total - used, page);
-    }
-    y + SECTION_GAP - 2.0
-}
-
-/// The 2014 features summary as printed on page 1: feature names joined with " · " on at most
-/// [`FEATURE_LINES`] lines of width `w` at type `size`, and how many names they hold. The HTML
-/// preview prints the same names (B-146).
-pub(crate) fn summary_lines(d: &SheetData, size: f32, w: f32) -> (Vec<String>, usize) {
-    let mut lines: Vec<String> = Vec::new();
-    let mut cur = String::new();
-    let mut used = 0;
-    for name in d.features.iter().map(FeatureData::shown_name) {
-        let trial = if cur.is_empty() {
-            name.clone()
-        } else {
-            format!("{cur} \u{b7} {name}")
-        };
-        if text_width(Style::Sans, &trial, size) > w {
-            if lines.len() + 1 >= FEATURE_LINES {
-                break;
-            }
-            lines.push(std::mem::take(&mut cur));
-            cur = name;
-        } else {
-            cur = trial;
-        }
-        used += 1;
-    }
-    lines.push(cur);
-    (lines, used)
-}
-
-/// Notes: a ruled filler down to the page body bottom.
-pub(crate) fn notes(c: &mut Canvas, (x, y, w): (f32, f32, f32), g: &Grid) {
-    notes_to(c, (x, y, w), g.body_bottom, Some("Notes"));
 }
 
 /// Notes: a heading (none for `None`) and ruled lines down to `bottom`.

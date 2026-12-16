@@ -442,8 +442,7 @@ fn header_full(dx: &mut Dx, (x, y, w): (f32, f32, f32)) -> f32 {
         h: page_h,
         ..Grid::new(dx.env.o.lopts.paper)
     };
-    let mut sub = Canvas::new(Palette::new(ink), false, g.w - MARGIN_X);
-    sub.uncut = c.uncut;
+    let mut sub = Canvas::new(Palette::new(ink), g.w - MARGIN_X);
     chrome::header(&mut sub, &g, dx.env.d);
     translate(&mut sub.ops, x - MARGIN_X, y - HEADER_TOP);
     c.ops.extend(sub.ops);

@@ -1,8 +1,10 @@
 //! Character sheet rendering from a derived [`CharacterSnapshot`] plus the [`Character`] details.
 //!
-//! One typed, layout-agnostic model ([`model_types::SheetData`]) feeds two renderers: self-contained
-//! HTML for the in-app preview ([`render_html`]) and a pure-Rust PDF writer ([`render_pdf`]) that
-//! embeds subset Noto fonts. The layout is original to Borealis.
+//! One typed, layout-agnostic model ([`model_types::SheetData`]) is composed onto a sheet layout
+//! (spec #87 §13): one display list per page, written as a pure-Rust PDF with subset Noto fonts
+//! ([`render_pdf_composed`]) or as self-contained HTML for the in-app preview
+//! ([`render_html_composed`]). [`render_pdf`] and [`render_html`] print the built-in Borealis
+//! layout for the character's edition. The layout is original to Borealis.
 
 mod art;
 #[cfg(test)]
@@ -20,11 +22,8 @@ mod html_emit;
 mod html_emit_fonts;
 #[cfg(test)]
 mod html_emit_tests;
-mod html_sheet;
 mod image;
 mod layout;
-#[cfg(test)]
-mod layout_guard_tests;
 mod model;
 mod model_2014;
 mod model_2024;
@@ -180,10 +179,9 @@ pub struct SheetOptions {
     pub edition: SheetEdition,
     /// Paper size.
     pub paper: Paper,
-    /// Pages to include.
+    /// Pages to include: filters the layout's designed pages by role (their continuation pages
+    /// follow).
     pub pages: PageSelection,
-    /// Smaller type and tighter rows.
-    pub compact: bool,
     /// Fillable form fields (default on); off flattens the PDF to static text. Honoured by the new layout.
     pub form_fillable: bool,
     /// Present features and traits as a bold-labelled list (on) or plain running text (off).
@@ -211,7 +209,6 @@ impl Default for SheetOptions {
             edition: SheetEdition::default(),
             paper: Paper::default(),
             pages: PageSelection::default(),
-            compact: false,
             form_fillable: true,
             style_formatting: true,
             swap_ability_positions: false,
@@ -246,9 +243,9 @@ pub struct SheetContent {
     pub spell_facts: model_types::SpellFactsMap,
     /// The companion creature's stat block (printed as its own page when set).
     pub companion: Option<CompanionSheet>,
-    /// The companion's portrait picture. Printed in the companion page's portrait box; with no
-    /// stat block the page prints with the portrait alone. Same formats and failure behaviour as
-    /// the character portrait (an unreadable picture leaves the box empty).
+    /// The companion's portrait picture, printed in the companion block's portrait box. A portrait
+    /// without a stat block prints nothing. Same formats and failure behaviour as the character
+    /// portrait (an unreadable picture leaves the box empty).
     pub companion_portrait: Option<borealis_character::Portrait>,
 }
 
@@ -284,7 +281,27 @@ pub fn sheet_data_for(
     model::build_sheet_data(character, snapshot, spell_facts, edition)
 }
 
-/// Render the HTML preview (a complete, self-contained document).
+/// The built-in Borealis layout for the edition the sheet prints in (`options.edition`, `Auto`
+/// following the snapshot's ruleset): the layout [`render_pdf`] and [`render_html`] use.
+#[must_use]
+pub fn default_layout(
+    snapshot: &CharacterSnapshot,
+    options: &SheetOptions,
+) -> sheet_layout::Layout {
+    let edition = match options.edition {
+        SheetEdition::Auto => match model_common::edition_of(snapshot) {
+            model_types::Edition::Dnd2014 => sheet_layout::LayoutEdition::Y2014,
+            model_types::Edition::Dnd2024 => sheet_layout::LayoutEdition::Y2024,
+        },
+        SheetEdition::Y2014 => sheet_layout::LayoutEdition::Y2014,
+        SheetEdition::Y2024 => sheet_layout::LayoutEdition::Y2024,
+    };
+    sheet_layout::builtin_for(sheet_layout::BOREALIS_ID, edition)
+        .unwrap_or_else(|| unreachable!("the Borealis layouts are compiled in and tested"))
+}
+
+/// Render the HTML preview (a complete, self-contained document): the Borealis layout for the
+/// character's edition in the default look ([`render_html_composed`]).
 ///
 /// # Errors
 /// [`SheetError::NoPages`] when the options leave nothing to render.
@@ -306,10 +323,19 @@ pub fn render_html_with(
     options: &SheetOptions,
     content: &SheetContent,
 ) -> Result<String, SheetError> {
-    sheet_render::render_html(character, snapshot, options, content)
+    let layout = default_layout(snapshot, options);
+    render_html_composed(
+        character,
+        snapshot,
+        options,
+        content,
+        &layout,
+        &SheetLook::default(),
+    )
 }
 
-/// Render the PDF (deterministic: no timestamps or random ids).
+/// Render the PDF (deterministic: no timestamps or random ids): the Borealis layout for the
+/// character's edition in the default look ([`render_pdf_composed`]).
 ///
 /// # Errors
 /// [`SheetError::NoPages`] when the options leave nothing to render.
@@ -331,5 +357,13 @@ pub fn render_pdf_with(
     options: &SheetOptions,
     content: &SheetContent,
 ) -> Result<Vec<u8>, SheetError> {
-    sheet_render::render_pdf(character, snapshot, options, content)
+    let layout = default_layout(snapshot, options);
+    render_pdf_composed(
+        character,
+        snapshot,
+        options,
+        content,
+        &layout,
+        &SheetLook::default(),
+    )
 }

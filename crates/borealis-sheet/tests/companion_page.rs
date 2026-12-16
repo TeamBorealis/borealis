@@ -298,7 +298,8 @@ fn companion_without_portrait_embeds_nothing_and_is_unchanged() {
         render_html_with(&c, &s, &SheetOptions::default(), &content(Some(hound(1)))).expect("html");
     assert!(!html.contains("class=\"portrait companion-portrait"));
     assert!(!html.contains("Companion portrait"));
-    // The only difference a portrait makes is its box: the stat-block text is the same.
+    // The only difference a portrait makes is its box: the stat-block text is the same (the box
+    // can move where a column breaks, so "(continued)" heads aside).
     let with = render_pdf_with(
         &c,
         &s,
@@ -306,7 +307,14 @@ fn companion_without_portrait_embeds_nothing_and_is_unchanged() {
         &with_portrait(Some(hound(1)), &synthetic_png()),
     )
     .expect("pdf");
-    assert_eq!(all_text(&a), all_text(&with));
+    let lines = |pdf: &[u8]| -> Vec<String> {
+        all_text(pdf)
+            .lines()
+            .filter(|l| !l.ends_with("(continued)"))
+            .map(str::to_string)
+            .collect()
+    };
+    assert_eq!(lines(&a), lines(&with));
 }
 
 #[test]
@@ -334,7 +342,7 @@ fn unreadable_companion_portrait_leaves_an_empty_box() {
     let pdf = render_pdf_with(&c, &s, &flat(), &junk).expect("pdf still renders");
     assert!(image_pages(&pdf).0.is_empty());
     let html = render_html_with(&c, &s, &SheetOptions::default(), &junk).expect("html");
-    assert!(!html.contains("<img class=\"portrait companion-portrait\""));
+    assert!(!html.contains("aria-label=\"Companion portrait\""));
 }
 
 #[test]
@@ -342,18 +350,25 @@ fn html_companion_portrait_sits_in_its_box_on_the_companion_page() {
     let (c, s) = common::wizard_2024();
     let content = with_portrait(Some(hound(1)), &synthetic_png());
     let html = render_html_with(&c, &s, &SheetOptions::default(), &content).expect("html");
-    let page = html
-        .find("data-page=\"companion\"")
+    // The page holding the stat block holds the portrait and the six score boxes.
+    let sections: Vec<&str> = html.split("<section class=\"page ").skip(1).collect();
+    let page = sections
+        .iter()
+        .find(|p| p.contains("data-field=\"companion.stats\""))
         .expect("companion page present");
-    let img = html.find("Companion portrait").expect("portrait embedded");
-    assert!(page < img, "portrait is on the companion page");
-    assert!(!html[..page].contains("Companion portrait"));
-    // The six score cards are siblings of the grid, not nested in each other.
-    let companion = &html[page..];
-    assert_eq!(
-        companion.matches("<div class=\"ab\">").count(),
-        6,
-        "six score cards"
+    assert!(
+        page.contains("aria-label=\"Companion portrait\""),
+        "portrait embedded there"
     );
-    assert!(companion.contains("</div></div><div class=\"ab\">"));
+    let elsewhere = sections
+        .iter()
+        .filter(|p| !p.contains("data-field=\"companion.stats\""))
+        .any(|p| p.contains("aria-label=\"Companion portrait\""));
+    assert!(!elsewhere, "the portrait is only on the companion page");
+    for ab in ["str", "dex", "con", "int", "wis", "cha"] {
+        assert!(
+            page.contains(&format!("data-field=\"companion.{ab}.score\"")),
+            "{ab} box"
+        );
+    }
 }

@@ -742,8 +742,13 @@ fn the_2024_header_shows_the_lineage_chosen_in_the_species_trait() {
         };
         assert_eq!(f.lineage.as_deref(), Some(lineage), "{species}");
         let html = crate::render_html(&c, &snap, &crate::SheetOptions::default()).expect("html");
-        let field = format!("data-field=\"{}\" dir=\"auto\">{lineage}<", id::LINEAGE);
-        assert!(html.contains(&field), "{lineage} in the header");
+        let open = format!("<g data-field=\"{}\">", id::LINEAGE);
+        let at = html.find(&open).expect("the lineage field");
+        let group = &html[at..at + html[at..].find("</g>").expect("group end")];
+        assert!(
+            group.contains(&format!(">{lineage}</text>")),
+            "{lineage} in the header"
+        );
     }
     let EditionFields::Y2024(f) = data(&wizard_2024()).edition_fields else {
         panic!("2024 fields");

@@ -2,7 +2,7 @@
 //!
 //! All card kinds share one flowing 3x3 grid, nine cards per page, in the fixed group order spell,
 //! attack, item, feature. Page breaks follow section 10.2. [`pages`] returns the cards grouped per
-//! page; `layout::page_cards` draws them and `html_sheet` previews them.
+//! page; `layout::page_cards` draws them (the PDF and the HTML preview alike).
 
 use crate::{SheetContent, SheetOptions};
 use borealis_engine::snapshot::SpellEntry;

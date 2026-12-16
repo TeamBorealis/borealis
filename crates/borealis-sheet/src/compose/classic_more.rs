@@ -567,19 +567,25 @@ pub(crate) fn spell_level(
     h + 2.0
 }
 
+/// Whether a spell is ready to cast: prepared, always prepared, a cantrip, or a known caster's
+/// (#39; Aurora's "Other Spells" stay open).
+fn on_list(row: &SpellRow, caster: &CasterData) -> bool {
+    row.prepared || row.always_prepared || row.level == 0 || (!caster.prepares && !caster.other)
+}
+
 /// One spell: a prepared bubble (cantrips: none), the name and its C/R/M tag; returns the height.
 pub(crate) fn spell(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     (n, r): (usize, usize),
-    row: &SpellRow,
+    (row, caster): (&SpellRow, &CasterData),
     sfx: &str,
 ) -> f32 {
     let h = c.s(SPELL_ROW);
     let cy = y + h / 2.0;
     let fid = |part: &str| format!("{}{sfx}", id::spell_row(n, r, part));
     if row.level > 0 {
-        let on = row.prepared || row.always_prepared;
+        let on = on_list(row, caster) && row.level > 0;
         c.check(
             &fid("prep"),
             "Prepared",
@@ -601,7 +607,7 @@ pub(crate) fn spell(
     };
     let nx = x + 9.0;
     let room = (x + w - nx - tw).max(8.0);
-    let style = if row.prepared || row.always_prepared || row.level == 0 {
+    let style = if on_list(row, caster) {
         Style::SansBold
     } else {
         Style::Sans

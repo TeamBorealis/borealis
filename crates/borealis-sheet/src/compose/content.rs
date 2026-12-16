@@ -94,7 +94,7 @@ pub(crate) fn extra_title(spec: &BlockSpec) -> Option<Unit> {
     let kind = spec.kind_id.as_str();
     let own = takes_title(kind)
         || built_in_heading(kind)
-        || matches!(kind, "header" | "story" | "features");
+        || matches!(kind, "header" | "story" | "features" | "companion");
     (!own && spec.kind.is_some()).then_some(Unit::Title(t))
 }
 
@@ -120,6 +120,16 @@ fn default_title(env: &Env, spec: &BlockSpec) -> Option<String> {
         "attunement" => "Magic item attunement",
         "coins" => "Coins",
         "spells" => "Cantrips & spells",
+        // The creature's name ("Wolf"), as 1.5's companion page was titled.
+        "companion" => {
+            return env
+                .d
+                .extras
+                .companion
+                .as_ref()
+                .map(|c| c.title())
+                .or_else(|| spec.kind.and_then(|k| k.title).map(str::to_string))
+        }
         "story" => {
             return sources(spec)
                 .first()
@@ -292,7 +302,7 @@ pub(crate) fn has_content(env: &Env, spec: &BlockSpec) -> bool {
             .iter()
             .filter_map(|k| source(d, k))
             .any(|(_, _, t)| has_text(&t)),
-        "companion" => d.extras.companion.is_some() || d.extras.has_companion_portrait,
+        "companion" => d.extras.companion.is_some(),
         "spells" | "slots" => !d.spellcasting.casters.is_empty(),
         "features" => !d.features.is_empty(),
         "equipment" => !d.gear.items.is_empty(),
@@ -439,7 +449,7 @@ fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDequ
         "personality" if classic => personality_boxes(d),
         "personality" => regions(d, &personality_keys(d), &Title::Default),
         "story" => regions(d, &sources(spec), &own),
-        "companion" => companion_queue(d),
+        "companion" => companion_queue(env, spec),
         "notes" => VecDeque::from([Item::F(Filler::Notes(title, classic_frame(spec)))]),
         _ => VecDeque::new(),
     }
@@ -756,16 +766,26 @@ fn equipment_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item>
     q
 }
 
-fn companion_queue(d: &SheetData) -> VecDeque<Item> {
+/// The companion's stat block under its title (the creature's name, as 1.5's companion page
+/// was titled), with its portrait; nothing without a stat block (a portrait alone adds no page,
+/// character-sheet.md §5).
+fn companion_queue(env: &Env, spec: &BlockSpec) -> VecDeque<Item> {
+    let d = env.d;
     let mut q = VecDeque::new();
-    if d.extras.companion.is_some() {
-        q.push_back(Item::U(Unit::CompanionScores));
-    }
-    if d.extras.has_companion_portrait {
-        q.push_back(Item::U(Unit::CompanionPortrait));
-    }
     if d.extras.companion.is_none() {
         return q;
+    }
+    let title = match content_title(spec) {
+        Title::Hidden => None,
+        Title::Text(t) => Some(t),
+        Title::Default => default_title(env, spec),
+    };
+    if let Some(t) = title {
+        q.push_back(Item::U(Unit::Title(t)));
+    }
+    q.push_back(Item::U(Unit::CompanionScores));
+    if d.extras.has_companion_portrait {
+        q.push_back(Item::U(Unit::CompanionPortrait));
     }
     let (left, right) = crate::layout::page_companion::queues(d);
     q.extend(left.into_iter().chain(right).map(Item::P));

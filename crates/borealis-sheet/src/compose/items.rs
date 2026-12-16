@@ -122,9 +122,8 @@ pub(crate) struct Scratch {
 
 impl Scratch {
     pub fn new(env: &Env, k: f32) -> Scratch {
-        let mut c = Canvas::new(Palette::new(env.o.lopts.ink), false, f32::MAX);
+        let mut c = Canvas::new(Palette::new(env.o.lopts.ink), f32::MAX);
         c.k = k;
-        c.uncut = true;
         Scratch {
             c,
             ids: Ids::default(),

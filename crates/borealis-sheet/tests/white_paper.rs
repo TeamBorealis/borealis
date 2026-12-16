@@ -214,7 +214,10 @@ fn colour_pdf_has_no_page_fill_and_no_cream_or_large_tone_fills() {
 fn html_preview_paper_is_white_without_cream_tones() {
     let (c, s) = common::wizard_2024();
     let html = render_html(&c, &s, &colour(SheetEdition::Y2024, Paper::A4, true)).expect("html");
-    assert!(html.contains("--paper:#FFFFFF;"), "colour --paper is white");
+    assert!(
+        html.contains(".page{position:relative;background:#fff;"),
+        "the page is white"
+    );
     for cream in ["FBF9F4", "F3EFE6"] {
         assert!(
             !html.to_ascii_uppercase().contains(cream),

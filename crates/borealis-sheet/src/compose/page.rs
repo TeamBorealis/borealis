@@ -13,7 +13,7 @@ use super::units::{self, Unit};
 use super::{look, ArtLook, BlockReport, Env, Numbers, PageKind};
 use crate::fonts::Style;
 use crate::layout::chrome;
-use crate::layout::grid::{Align, Canvas, Grid, Palette, Txt, COMPACT_K};
+use crate::layout::grid::{Align, Canvas, Grid, Palette, Txt};
 use crate::layout::page_features::features_flow::{Cx, DetailRef, MARK_H, MARK_SIZE};
 use crate::layout::page_features::features_text::Ids;
 use crate::pdf::PdfPage;
@@ -66,18 +66,9 @@ pub(crate) struct Run<'e> {
     pub reports: Vec<BlockReport>,
 }
 
-/// The size multiplier of the sheet option "compact".
-fn compact_k(env: &Env) -> f32 {
-    if env.o.lopts.compact {
-        COMPACT_K
-    } else {
-        1.0
-    }
-}
-
 /// Canvas scale for text size `size`.
-pub(crate) fn k_of(env: &Env, size: f32) -> f32 {
-    size / BODY_PT * compact_k(env)
+pub(crate) fn k_of(_env: &Env, size: f32) -> f32 {
+    size / BODY_PT
 }
 
 impl<'e> Run<'e> {
@@ -94,8 +85,7 @@ impl<'e> Run<'e> {
     pub fn canvas(&self, veils: &[RectPt], header: Option<RectPt>) -> Canvas {
         let o = &self.env.o.lopts;
         let g = Grid::new(o.paper);
-        let mut c = Canvas::new(Palette::new(o.ink), false, g.w);
-        c.uncut = true;
+        let mut c = Canvas::new(Palette::new(o.ink), g.w);
         let Some(look) = &self.env.o.art else {
             c.artifact(|c| chrome::frame_and_corners(c, &g, o));
             return c;
@@ -751,7 +741,7 @@ fn resolve_refs(run: &mut Run) {
         let Some(page) = run.pages.get_mut(r.page) else {
             continue;
         };
-        let mut c = Canvas::new(Palette::new(o.ink), false, f32::MAX);
+        let mut c = Canvas::new(Palette::new(o.ink), f32::MAX);
         let t = Txt::new(5.8, Style::SansItalic, c.pal.ink2).align(Align::End);
         c.put(
             r.x_right,

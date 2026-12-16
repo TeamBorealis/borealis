@@ -1,17 +1,14 @@
-//! The basic ("legacy") spellcasting page: one page per caster with fixed row
-//! capacities, redistributed when a level has more spells than
-//! rows (see [`super::legacy_plan`]). Only a list too long for the page at the smallest row
-//! height loses spells, and the page says how many ("+N more spells not shown").
-//! Every row is a name field plus a prepared mark, so a fillable sheet doubles as a write-in page.
+//! The basic ("legacy") spellcasting arrangement: one caster per column with fixed row
+//! capacities, redistributed when a level has more spells than rows (see
+//! [`super::legacy_plan`]). Only a list too long for the column at the smallest row height
+//! loses spells, and the column says how many ("+N more spells not shown"). Every row is a name
+//! field plus a prepared mark, so a fillable sheet doubles as a write-in page.
 //! Field ids: `legacy.<caster>.<level>.<row>.name` and `.prep` (all 1-based except the level).
 
-use super::chrome;
-use super::grid::{Align, Canvas, Grid, Palette, Rect, Txt, MARGIN_X};
+use super::grid::{Align, Canvas, Rect, Txt};
 use super::legacy_plan::{dropped_note, level_title, plan, Seg, LEVEL_GAP, LEVEL_H};
-use super::LayoutOptions;
 use crate::fonts::Style;
-use crate::model_types::{CasterData, SheetData, SpellRow};
-use crate::pdf::PdfPage;
+use crate::model_types::{CasterData, SpellRow};
 use crate::pdf_form::{Mark, Shape};
 
 const COL_GAP: f32 = 10.0;
@@ -28,17 +25,6 @@ const STRIP_GAP: f32 = 8.0;
 
 fn fid(caster: usize, level: usize, row: usize, part: &str) -> String {
     format!("legacy.{caster}.{level}.{row}.{part}")
-}
-
-/// Top of the level columns.
-fn columns_top(g: &Grid, k: f32) -> f32 {
-    g.body_top + HEADING_H * k + HEADING_GAP + STRIP_H * k + STRIP_GAP
-}
-
-/// Height of the level columns (above the note line).
-pub(crate) fn columns_avail(g: &Grid, compact: bool) -> f32 {
-    let k = if compact { super::grid::COMPACT_K } else { 1.0 };
-    g.body_bottom - NOTE_H - columns_top(g, k)
 }
 
 fn strip(c: &mut Canvas, x: f32, y: f32, w: f32, caster: &CasterData) {
@@ -59,10 +45,9 @@ fn strip(c: &mut Canvas, x: f32, y: f32, w: f32, caster: &CasterData) {
         ("SPELL ATTACK", known(format!("{:+}", caster.attack))),
     ];
     let cw = (w - 3.0 * CELL_GAP) / 4.0;
-    let tint = c.pal.tint;
     for (i, (label, value)) in cells.iter().enumerate() {
         let cx = x + i as f32 * (cw + CELL_GAP);
-        c.card((cx, y, cw, STRIP_H * k), 3.0, tint);
+        c.card((cx, y, cw, STRIP_H * k), 3.0, None);
         c.label(cx + cw / 2.0, y + 8.5 * k, Align::Center, label);
         let t = Txt::new(11.0 * k, Style::SerifBold, c.pal.ink)
             .align(Align::Center)
@@ -83,9 +68,9 @@ fn level_header(c: &mut Canvas, (x, y, w): (f32, f32, f32), seg: Seg, slots: Opt
     c.hline(x, x + w, y + LEVEL_H - 1.5, c.pal.ink2, 0.6);
 }
 
-fn pip(row: Option<&SpellRow>) -> (Shape, bool) {
+fn pip(row: Option<&SpellRow>, caster: &CasterData) -> (Shape, bool) {
     match row {
-        Some(r) => super::page_spells::pip_shape(r),
+        Some(r) => super::page_spells::pip_shape(r, caster),
         None => (Shape::Circle, false),
     }
 }
@@ -94,9 +79,9 @@ fn spell_row(
     c: &mut Canvas,
     (x, y, w, h): Rect,
     (n, level, index): (usize, usize, usize),
-    row: Option<&SpellRow>,
+    (row, caster): (Option<&SpellRow>, &CasterData),
 ) {
-    let (shape, checked) = pip(row);
+    let (shape, checked) = pip(row, caster);
     c.check(
         &fid(n, level, index, "prep"),
         "Prepared",
@@ -117,25 +102,6 @@ fn spell_row(
         &t,
     );
     c.hline(x + PIP + 3.0, x + w, y + h, c.pal.rule, 0.5);
-}
-
-fn page(
-    data: &SheetData,
-    opts: &LayoutOptions,
-    g: &Grid,
-    n: usize,
-    caster: &CasterData,
-    include_unprepared: bool,
-) -> PdfPage {
-    let mut c = Canvas::new(Palette::new(opts.ink), opts.compact, g.w - MARGIN_X);
-    chrome::furniture(&mut c, g, opts);
-    chrome::header(&mut c, g, data);
-    let area = (MARGIN_X, g.body_top, g.content_w(), g.body_bottom);
-    caster_block(&mut c, area, (n, caster), include_unprepared);
-    PdfPage {
-        ops: c.ops,
-        struct_parents: None,
-    }
 }
 
 /// Room the basic layout of `caster` needs to print every spell: heading, strip, note and the
@@ -178,7 +144,7 @@ pub(crate) fn caster_block(
             cy += LEVEL_H;
             for i in seg.first..seg.first + seg.count {
                 let row = p.by[level].get(i).copied();
-                spell_row(c, (cx, cy, colw, p.row_h), (n, level, i + 1), row);
+                spell_row(c, (cx, cy, colw, p.row_h), (n, level, i + 1), (row, caster));
                 cy += p.row_h;
             }
         }
@@ -188,19 +154,4 @@ pub(crate) fn caster_block(
         let t = Txt::new(6.6, Style::SansItalic, c.pal.ink).align(Align::End);
         c.put(x + w, bottom - 2.0, &t, &note);
     }
-}
-
-/// One basic page per caster (none for a non-caster).
-pub(crate) fn build(
-    data: &SheetData,
-    opts: &LayoutOptions,
-    include_unprepared: bool,
-    g: &Grid,
-) -> Vec<PdfPage> {
-    data.spellcasting
-        .casters
-        .iter()
-        .enumerate()
-        .map(|(i, caster)| page(data, opts, g, i + 1, caster, include_unprepared))
-        .collect()
 }

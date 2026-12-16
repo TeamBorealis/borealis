@@ -56,8 +56,14 @@ fn the_companion_block_holds_the_companion_portrait() {
     for pair in [fx::wizard_2014(), fx::wizard_2024()] {
         let mut d = data(&pair);
         assert!(companion_frames(&compose_with(&d, &borealis(&d))).is_empty());
-        // A portrait alone prints the companion page, as today.
+        // A portrait alone adds no companion page (character-sheet.md §5)...
         d.extras.has_companion_portrait = true;
+        assert!(companion_frames(&compose_with(&d, &borealis(&d))).is_empty());
+        // ...with a stat block, the portrait goes in its frame in the companion block.
+        d.extras.companion = Some(crate::CompanionSheet {
+            creature: "Wolf".into(),
+            ..crate::CompanionSheet::default()
+        });
         let c = compose_with(&d, &borealis(&d));
         let frames = companion_frames(&c);
         assert_eq!(frames.len(), 1, "{frames:?}");

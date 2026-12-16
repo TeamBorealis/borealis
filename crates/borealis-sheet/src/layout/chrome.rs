@@ -118,7 +118,7 @@ const IDENT_SIZE: f32 = 9.0;
 /// Smallest size of the identity line before its longest values are cut with an ellipsis.
 const IDENT_MIN: f32 = 7.0;
 
-/// Which identity value a composed page cuts first when the line is too long: the origin feat,
+/// Which identity value is cut first when the line is too long: the origin feat,
 /// alignment, lineage and subclass before the background, the species and, last, the class.
 fn cut_rank(fid: &str) -> u8 {
     match fid {
@@ -132,9 +132,9 @@ fn cut_rank(fid: &str) -> u8 {
     }
 }
 
-/// Field values of `items`, cut with an ellipsis until the line fits `max` at `size`: the
-/// longest first, or (`by_rank`) by [`cut_rank`].
-fn fitted_values(items: &[Seq<'_>], size: f32, max: f32, by_rank: bool) -> Vec<String> {
+/// Field values of `items`, cut with an ellipsis until the line fits `max` at `size`, in
+/// [`cut_rank`] order (the longest first within a rank).
+fn fitted_values(items: &[Seq<'_>], size: f32, max: f32) -> Vec<String> {
     let mut values: Vec<String> = items
         .iter()
         .map(|i| match i {
@@ -166,17 +166,10 @@ fn fitted_values(items: &[Seq<'_>], size: f32, max: f32, by_rank: bool) -> Vec<S
                 }
                 _ => None,
             });
-        // Composed pages cut the least telling value first (the class and level last);
-        // today's pages cut the longest.
-        let longest = if by_rank {
-            candidates
-                .min_by(|a, b| a.2.cmp(&b.2).then(b.1.total_cmp(&a.1)))
-                .map(|(k, w, _)| (k, w))
-        } else {
-            candidates
-                .max_by(|a, b| a.1.total_cmp(&b.1))
-                .map(|(k, w, _)| (k, w))
-        };
+        // The least telling value goes first (the class and level last).
+        let longest = candidates
+            .min_by(|a, b| a.2.cmp(&b.2).then(b.1.total_cmp(&a.1)))
+            .map(|(k, w, _)| (k, w));
         let Some((k, w)) = longest else { break };
         let Seq::Field(_, _, _, st) = items[k] else {
             break;
@@ -197,19 +190,15 @@ fn fitted_values(items: &[Seq<'_>], size: f32, max: f32, by_rank: bool) -> Vec<S
 /// runs past `max` (into the meta cells).
 fn inline(c: &mut Canvas, x: f32, base: f32, max: f32, size: f32, items: &[Seq<'_>]) {
     let natural = seq_width(items, size);
-    // Composed pages shrink a hair inside the room: a size scaled to the exact width can
-    // measure a rounding over it and cut the last value.
-    let room = if c.uncut {
-        max - super::grid::FIT_SLACK
-    } else {
-        max
-    };
+    // Shrink a hair inside the room: a size scaled to the exact width can measure a rounding
+    // over it and cut the last value.
+    let room = max - super::grid::FIT_SLACK;
     let size = if natural > max {
         (size * room / natural).max(IDENT_MIN)
     } else {
         size
     };
-    let values = fitted_values(items, size, max, c.uncut);
+    let values = fitted_values(items, size, max);
     let mut cx = x;
     for (item, value) in items.iter().zip(&values) {
         match item {
@@ -409,9 +398,8 @@ pub(crate) fn header(c: &mut Canvas, g: &Grid, d: &SheetData) {
     // The line stops short of the meta cells (level, XP, player, rules) on its right.
     let ident_max =
         (left_limit - IDENT_GAP - MARGIN_X - HEADER_INSET).min(g.content_w() - 2.0 * HEADER_INSET);
-    // Composed pages drop the word "background" (a label) first, before the line shrinks or
-    // any value is cut.
-    if c.uncut && seq_width(&items, IDENT_SIZE) > ident_max {
+    // The word "background" (a label) goes first, before the line shrinks or any value is cut.
+    if seq_width(&items, IDENT_SIZE) > ident_max {
         items.retain(|i| !matches!(i, Seq::Fixed(BACKGROUND_WORD, _)));
     }
     inline(
@@ -439,7 +427,7 @@ pub(crate) fn footers(pages: &mut [PdfPage], g: &Grid, d: &SheetData, ink: bool)
         ""
     };
     for (n, page) in pages.iter_mut().enumerate() {
-        let mut c = Canvas::new(super::grid::Palette::new(ink), false, g.w);
+        let mut c = Canvas::new(super::grid::Palette::new(ink), g.w);
         let col = c.pal.ink2;
         let base = g.h - 40.0;
         let t = Txt::new(6.4, Style::Sans, col);

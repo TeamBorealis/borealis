@@ -47,11 +47,6 @@ impl SlotIds {
     }
 }
 
-/// Height of a slot table with its heading.
-pub(crate) fn slots_height(k: f32) -> f32 {
-    (HEADING_H + SLOT_H) * k + SLOT_GAP
-}
-
 /// The cast strip of a caster; returns its height.
 pub(crate) fn strip(
     c: &mut Canvas,
@@ -184,8 +179,7 @@ pub(crate) fn slot_table(
         let total = slots[level - 1].max(0);
         let cx = x + (level - 1) as f32 * (cw + gap);
         let active = total > 0;
-        let fill = c.pal.tint.filter(|_| active);
-        c.card((cx, top, cw, ch), 3.0, fill);
+        c.card((cx, top, cw, ch), 3.0, None);
         let col = if active { c.pal.ink } else { c.pal.rule };
         let lt = Txt::new(c.s(8.4), Style::SerifBold, col);
         c.put(cx + 5.0, top + c.s(11.0), &lt, &level.to_string());

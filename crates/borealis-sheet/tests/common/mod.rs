@@ -224,3 +224,72 @@ pub fn dragonborn_2014(ancestry: &str) -> (Character, CharacterSnapshot) {
     s = pick(&e, &s, "Racial Trait", ancestry);
     wrap("Vyth Embercrest", s, &e)
 }
+
+/// The `<g data-field>` groups of an HTML sheet for field `id` (also `id@N` and `id.N`, the
+/// per-page and dedupe suffixes), each group's markup.
+pub fn html_fields<'a>(html: &'a str, id: &str) -> Vec<&'a str> {
+    let open = "<g data-field=\"";
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(i) = html[at..].find(open) {
+        let start = at + i;
+        let name_start = start + open.len();
+        let name_end = name_start + html[name_start..].find('"').unwrap_or(0);
+        let name = &html[name_start..name_end];
+        let rest = name.strip_prefix(id);
+        let matches = match rest {
+            Some("") => true,
+            Some(r) => {
+                (r.starts_with('@') || r.starts_with('.'))
+                    && r[1..]
+                        .chars()
+                        .all(|c| c.is_ascii_digit() || c == '@' || c == '.')
+            }
+            None => false,
+        };
+        let end = name_end + html[name_end..].find("</g>").map_or(0, |e| e + 4);
+        if matches {
+            out.push(&html[start..end]);
+        }
+        at = end.max(name_end);
+    }
+    out
+}
+
+/// The text a field group shows: its `<text>` runs joined with spaces, entities decoded.
+pub fn group_text(group: &str) -> String {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Some(i) = group[at..].find("<text ") {
+        let s = at + i;
+        let body = s + group[s..].find('>').map_or(0, |e| e + 1);
+        let end = body + group[body..].find("</text>").unwrap_or(0);
+        out.push(unescape(&group[body..end]));
+        at = end;
+    }
+    out.join(" ")
+}
+
+/// The text of the first group of field `id` (empty when it is not on the sheet).
+pub fn html_field_text(html: &str, id: &str) -> String {
+    html_fields(html, id)
+        .first()
+        .map(|g| group_text(g))
+        .unwrap_or_default()
+}
+
+/// The font size of the first `<text>` run of the first group of field `id`.
+pub fn html_field_size(html: &str, id: &str) -> Option<f32> {
+    let g = *html_fields(html, id).first()?;
+    let at = g.find("font-size=\"")? + "font-size=\"".len();
+    let end = at + g[at..].find('"')?;
+    g[at..end].parse().ok()
+}
+
+fn unescape(s: &str) -> String {
+    s.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+}

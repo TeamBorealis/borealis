@@ -1,68 +1,27 @@
-//! Features and gear: 2024 page 2 (class features, species traits, feats, equipment, attunement,
-//! coins, carrying, treasure) and the 2014 Details and Inventory pages, each with its own
-//! continuation pages and the "Feature details" pages that carry the full text of features that
-//! were only summarised.
-//!
-//! Page order contract: [`FeaturePages::main`] is 2024 page 2 (+ continuation + feature details
-//! pages) or the 2014 Details page (+ continuation); [`FeaturePages::inventory`] is empty for
-//! 2024 and holds the 2014 Inventory page(s). For 2014 the caller inserts the spell pages
-//! between `main` and `inventory`.
+//! Features and gear drawers the block composer places: the feature queue (class groups,
+//! species, feats, background, the "other features" write-in), the summaries that let a
+//! features block fit (`choose_summaries`), the "Feature details" full text of summarised
+//! features, the deity row, and the gear pieces (`features_gear`).
 
 #[path = "features_flow.rs"]
 pub(crate) mod features_flow;
 #[path = "features_gear.rs"]
 pub(crate) mod features_gear;
-#[path = "features_pages.rs"]
-pub(crate) mod features_pages;
 #[path = "features_tables.rs"]
 pub(crate) mod features_tables;
-#[cfg(test)]
-#[path = "features_tests.rs"]
-mod features_tests;
 #[path = "features_text.rs"]
 pub(crate) mod features_text;
+#[cfg(test)]
+#[path = "summaries_tests.rs"]
+mod summaries_tests;
 
-use super::grid::{Align, Grid, Txt};
+use super::grid::{Align, Txt};
 use super::page_story::story_regions;
-use super::{Band, LayoutOptions};
 use crate::fonts::Style;
 use crate::model_ids as id;
 use crate::model_types::{Edition, EditionFields, FeatureGroup, SheetData};
-use crate::pdf::PdfPage;
-use features_flow::{
-    feature_piece, fill_last, height, ContMark, Cx, Feat, Piece, HEAD_H, PORTRAIT_H, PORTRAIT_W,
-};
-use features_pages::{columns, draw_marks, new_canvas, Env, Seq};
+use features_flow::{feature_piece, height, Cx, Feat, Piece};
 use std::collections::{HashSet, VecDeque};
-
-/// Pages of the features/gear family.
-#[derive(Debug, Default)]
-pub(crate) struct FeaturePages {
-    /// 2024 page 2 and its continuation and details pages; 2014 Details page and continuation.
-    pub main: Vec<PdfPage>,
-    /// 2014 Inventory page(s); empty for 2024.
-    pub inventory: Vec<PdfPage>,
-    /// "continued on page N" notes of the inventory pages (their page numbers are only known
-    /// once the spell pages are counted; see [`FeaturePages::numbered_inventory`]).
-    pub inventory_marks: Vec<ContMark>,
-}
-
-impl FeaturePages {
-    /// The inventory pages with their notes, the first printed as page `first`.
-    pub fn numbered_inventory(mut self, o: &LayoutOptions, first: u32) -> Vec<PdfPage> {
-        draw_marks(&mut self.inventory, &self.inventory_marks, o, |i| {
-            first + i as u32
-        });
-        self.inventory
-    }
-
-    /// All pages in order (main, then inventory).
-    #[cfg(test)]
-    pub fn all(mut self) -> Vec<PdfPage> {
-        self.main.append(&mut self.inventory);
-        self.main
-    }
-}
 
 /// Heading of the full-text blocks of summarised features.
 const DETAILS_TITLE: &str = "Feature details";
@@ -72,13 +31,6 @@ pub(crate) const DEITY_H: f32 = 25.0;
 const FIT_SLACK: f32 = 4.0;
 /// Minimum blank lines of the "Other features" write-in area.
 const OTHER_MIN_LINES: usize = 5;
-
-/// Where a portrait goes on the 2014 Details page.
-pub(crate) fn details_portrait_rect(g: &Grid, compact: bool) -> super::grid::Rect {
-    let k = if compact { super::grid::COMPACT_K } else { 1.0 };
-    let (x, _) = columns(g)[1];
-    (x, g.body_top + HEAD_H * k, PORTRAIT_W, PORTRAIT_H)
-}
 
 /// The class a class or subclass feature is listed under.
 fn class_key(d: &SheetData, i: usize) -> Option<String> {
@@ -259,10 +211,6 @@ pub(crate) fn feature_queue(
         .collect()
 }
 
-pub(crate) fn queue_height(q: &VecDeque<Piece>, k: f32, w: f32) -> f32 {
-    q.iter().map(|p| height(p, k, w)).sum()
-}
-
 /// Heights of the feature queue's pieces, measured once: a fixed piece's, and each feature's
 /// pieces both in full and as a summary.
 enum EntryHeights {
@@ -373,91 +321,6 @@ pub(crate) fn detail_queue(
     q
 }
 
-/// Build the features and gear pages. `first_page_no` is the printed number of the first page
-/// returned (used for the "full text on page N" notes).
-/// `band` is page 1's 2014 band (the personality text that goes on on the Details page).
-pub(crate) fn build(
-    data: &SheetData,
-    opts: &LayoutOptions,
-    grid: &Grid,
-    first_page_no: u32,
-    band: Option<&Band>,
-) -> FeaturePages {
-    build_with_limits(data, opts, grid, first_page_no, band).0
-}
-
-/// [`build`] plus the width limit of every text op, per page (main pages, then inventory).
-pub(crate) fn build_with_limits(
-    data: &SheetData,
-    opts: &LayoutOptions,
-    grid: &Grid,
-    first_page_no: u32,
-    band: Option<&Band>,
-) -> (FeaturePages, Vec<Vec<(usize, f32)>>) {
-    let env = Env {
-        d: data,
-        o: opts,
-        g: grid,
-    };
-    match data.edition {
-        Edition::Dnd2024 => build_2024(&env, first_page_no),
-        Edition::Dnd2014 => build_2014(&env, first_page_no, band),
-    }
-}
-
-fn build_2024(env: &Env, first_page_no: u32) -> (FeaturePages, Vec<Vec<(usize, f32)>>) {
-    let (d, g) = (env.d, env.g);
-    let k = if env.o.compact {
-        super::grid::COMPACT_K
-    } else {
-        1.0
-    };
-    let [a, b] = columns(g);
-    let mut seq = Seq::default();
-    let (mut c, top) = new_canvas(env, None);
-    let y0 = top + DEITY_H * k;
-    let summarised = choose_summaries(d, k, a.1, g.body_bottom - y0);
-    let mut left = feature_queue(d, &summarised, (k, a.1));
-    let right;
-    {
-        let mut cx = Cx {
-            c: &mut c,
-            ids: &mut seq.ids,
-            d,
-            ordinal: 1,
-            page_idx: 0,
-            refs: &mut seq.refs,
-            landed: &mut seq.landed,
-        };
-        deity_row(&mut cx, (a.0, top, a.1));
-        let marks = &mut seq.marks;
-        fill_last(&mut cx, &mut left, (a.0, y0, a.1), g.body_bottom, marks);
-        right = features_gear::column_2024(&mut cx, (b.0, top, b.1), g.body_bottom, marks);
-    }
-    seq.push(c);
-    // The full-text blocks join the shorter column's queue, so they use the room left on the
-    // continuation pages instead of starting a page of their own.
-    let mut right = right;
-    let shorter = if queue_height(&left, k, a.1) <= queue_height(&right, k, b.1) {
-        &mut left
-    } else {
-        &mut right
-    };
-    shorter.extend(detail_queue(d, &summarised, (k, a.1)));
-    let cont = "Features & gear (continued)";
-    seq.flow_pages(env, 1, (cont, cont), left, right);
-    seq.resolve_refs(env, |i| first_page_no + i as u32);
-    seq.resolve_marks(env.o, |i| first_page_no + i as u32);
-    (
-        FeaturePages {
-            main: seq.pages,
-            inventory: Vec::new(),
-            inventory_marks: Vec::new(),
-        },
-        seq.limits,
-    )
-}
-
 pub(crate) fn deity_row(cx: &mut Cx, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
     cx.c.label(x + 1.0, y + 5.0, Align::Start, "DEITY");
@@ -472,80 +335,4 @@ pub(crate) fn deity_row(cx: &mut Cx, (x, y, w): (f32, f32, f32)) {
         &value,
         &t,
     );
-}
-
-fn build_2014(
-    env: &Env,
-    first_page_no: u32,
-    band: Option<&Band>,
-) -> (FeaturePages, Vec<Vec<(usize, f32)>>) {
-    let (d, g) = (env.d, env.g);
-    let [a, b] = columns(g);
-    // Details page.
-    let mut details = Seq::default();
-    let (mut c, top) = new_canvas(env, None);
-    let k = if env.o.compact {
-        super::grid::COMPACT_K
-    } else {
-        1.0
-    };
-    let mut left = feature_queue(d, &HashSet::new(), (k, a.1));
-    let mut right = story_regions::details_2014(d, band);
-    {
-        let mut cx = Cx {
-            c: &mut c,
-            ids: &mut details.ids,
-            d,
-            ordinal: 1,
-            page_idx: 0,
-            refs: &mut details.refs,
-            landed: &mut details.landed,
-        };
-        let marks = &mut details.marks;
-        fill_last(&mut cx, &mut left, (a.0, top, a.1), g.body_bottom, marks);
-        fill_last(&mut cx, &mut right, (b.0, top, b.1), g.body_bottom, marks);
-    }
-    details.push(c);
-    let cont = "Details (continued)";
-    details.flow_pages(env, 1, (cont, cont), left, right);
-    details.resolve_marks(env.o, |i| first_page_no + i as u32);
-    // Inventory page.
-    let mut inv = Seq::default();
-    let (mut c, top) = new_canvas(env, None);
-    let head = format!("{} lb carried", features_flow::trim_num(d.gear.weight));
-    let (mut eq, mut side);
-    {
-        let mut cx = Cx {
-            c: &mut c,
-            ids: &mut inv.ids,
-            d,
-            ordinal: 1,
-            page_idx: 0,
-            refs: &mut inv.refs,
-            landed: &mut inv.landed,
-        };
-        eq = features_gear::equipment_queue(&cx, 0, "Equipment", Some(head));
-        let marks = &mut inv.marks;
-        // Rows that do not fit go on in the right column (no "continued on page" note here).
-        let y = features_flow::fill(&mut cx, &mut eq, (a.0, top, a.1), g.body_bottom);
-        if eq.is_empty() {
-            features_flow::blank_rows(cx.c, (a.0, y, a.1), g.body_bottom);
-        }
-        let rows = std::mem::take(&mut eq);
-        side = features_gear::side_2014(&mut cx, (b.0, top, b.1), g.body_bottom, marks, rows);
-    }
-    inv.push(c);
-    features_gear::continue_equipment(&mut side);
-    let cont = "Inventory (continued)";
-    inv.flow_pages(env, 1, (cont, cont), eq, side);
-    let mut limits = details.limits;
-    limits.extend(inv.limits);
-    (
-        FeaturePages {
-            main: details.pages,
-            inventory: inv.pages,
-            inventory_marks: inv.marks,
-        },
-        limits,
-    )
 }

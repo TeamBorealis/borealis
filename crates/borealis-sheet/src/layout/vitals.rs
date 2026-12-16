@@ -240,9 +240,6 @@ pub(crate) fn vitals(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) 
 /// shrink to the text floor (spec §7 rule 11).
 fn hd_label(c: &Canvas, (dx, ry): (f32, f32), value: &str) -> (Txt, (f32, f32, f32, f32)) {
     let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink2);
-    if !c.uncut {
-        return (tt, (dx + 7.0, ry, 21.0, 8.0));
-    }
     let w = HD_LABEL_W;
     let room = w - 2.0 * FIELD_PAD - 0.1;
     let size = fit_size(tt.style, value, tt.size, TEXT_FLOOR_PT, room);
@@ -258,11 +255,7 @@ const LABEL_PAD: f32 = 3.0;
 fn cell(c: &mut Canvas, (x, y, w): (f32, f32, f32), label: &str) {
     c.card((x, y, w, STRIP_H), 4.0, Some(c.pal.paper));
     // Composed pages switch a label that would touch the card to its short form ("PROF.").
-    let label = if c.uncut {
-        crate::compose::labels::fit_label(label, LABEL_SIZE * c.k, w - 2.0 * LABEL_PAD)
-    } else {
-        label.to_string()
-    };
+    let label = crate::compose::labels::fit_label(label, LABEL_SIZE * c.k, w - 2.0 * LABEL_PAD);
     c.label(x + w / 2.0, y + 8.5, Align::Center, &label);
 }
 

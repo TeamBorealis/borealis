@@ -1,8 +1,8 @@
 //! Sheet layouts (#87, spec `specs/sheet-layout-editor/spec.md`): the layout file model, the block
 //! catalogue, validation of untrusted files, grid maths and the built-in layouts.
 //!
-//! This is milestone M1. Nothing renders from it yet; the block engine (M2) composes pages from it.
-//! It ships behind the hidden switch until the 1.6 release (S8, S9).
+//! Every sheet is composed from a layout ([`crate::compose`]); the app's default is the built-in
+//! Borealis layout for the character's edition.
 
 mod builtin;
 mod catalogue;

@@ -3,6 +3,8 @@
 //! Aurora-format content: a known caster whose feature grants spells without `prepared="true"`
 //! (the JSON shape the XML converter writes). SRD 5.2.1: the Fiend Patron's spells.
 
+mod common;
+
 use borealis_character::Character;
 use borealis_content::{ContentFile, ContentStoreBuilder, PackOrigin, Ruleset};
 use borealis_engine::commands;
@@ -92,16 +94,41 @@ fn character(e: &Engine, picks: &[(&str, &str)], levels: u32) -> (Character, Cha
     (c, snap)
 }
 
-/// The pip state printed in front of the row named `name` (the nearest pip before it).
+/// The pip printed in the row named `name`: `ex` for the filled always-prepared diamond, `on`
+/// for a filled prepared circle, `off` for an empty one.
 fn pip_before(html: &str, name: &str) -> String {
-    let at = html
-        .find(&format!(">{name}<"))
-        .unwrap_or_else(|| panic!("{name} not on the sheet"));
-    let start = html[..at]
-        .rfind("class=\"pip")
-        .expect("a pip before the row");
-    let rest = &html[start + "class=\"pip".len()..];
-    rest[..rest.find('"').unwrap()].trim().to_string()
+    let open = "<g data-field=\"";
+    let mut at = 0;
+    while let Some(i) = html[at..].find(open) {
+        let start = at + i + open.len();
+        let id = &html[start..start + html[start..].find('"').unwrap()];
+        at = start;
+        let Some(row) = id.strip_suffix(".name") else {
+            continue;
+        };
+        let groups = common::html_fields(html, id);
+        if !groups.iter().any(|g| common::group_text(g) == name) {
+            continue;
+        }
+        let prep = format!("{row}.prep");
+        let pip = common::html_fields(html, &prep)
+            .first()
+            .copied()
+            .unwrap_or_else(|| panic!("{prep}: no pip in {name}'s row"));
+        let filled = pip.contains("<svg x=");
+        // A circle is drawn with curves; the diamond with straight lines only.
+        let diamond = !pip
+            .split(" d=\"")
+            .skip(1)
+            .any(|d| d[..d.find('"').unwrap_or(0)].contains('C'));
+        return match (diamond, filled) {
+            (true, true) => "ex",
+            (false, true) => "on",
+            _ => "off",
+        }
+        .to_string();
+    }
+    panic!("{name} not on the sheet")
 }
 
 fn sheets(c: &Character, snap: &CharacterSnapshot) -> [String; 2] {

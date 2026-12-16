@@ -1,24 +1,41 @@
-//! The look of composed pages: the general design at 45 is today's page op for op, a class
+//! The look of composed pages: the general design at 45 is the plain chrome op for op, a class
 //! design swaps in its pieces and accent, Classic is black on white without art.
 
 use super::{finish, tint_card_outlines, Look};
 use crate::design::{self, accent_rgb, card_outline_rgb};
 use crate::layout::grid::Palette;
-use crate::layout::{build_document, LayoutOptions};
 use crate::model_fixtures::{wizard_2014, wizard_2024};
 use crate::model_types::SpellFactsMap;
 use crate::pdf::{PageOp, PdfPage};
+use crate::sheet_layout::{builtin_for, LayoutEdition, BOREALIS_ID};
 use crate::Paper;
 
+/// The Borealis layout's pages with the plain chrome (no design applied).
 fn today(ink: bool, y2024: bool) -> Vec<PdfPage> {
-    let pair = if y2024 { wizard_2024() } else { wizard_2014() };
-    let data = crate::sheet_data(&pair.0, &pair.1, &SpellFactsMap::new());
-    let opts = LayoutOptions {
-        paper: Paper::Letter,
-        ink,
-        ..LayoutOptions::default()
+    let (pair, edition) = if y2024 {
+        (wizard_2024(), LayoutEdition::Y2024)
+    } else {
+        (wizard_2014(), LayoutEdition::Y2014)
     };
-    build_document(&data, &opts).pages
+    let data = crate::sheet_data(&pair.0, &pair.1, &SpellFactsMap::new());
+    let o = crate::SheetOptions {
+        paper: Paper::Letter,
+        theme: if ink {
+            crate::SheetTheme::Ink
+        } else {
+            crate::SheetTheme::Colour
+        },
+        ..crate::SheetOptions::default()
+    };
+    let layout = builtin_for(BOREALIS_ID, edition).expect("borealis");
+    let opts = crate::compose::ComposeOptions {
+        lopts: crate::sheet_render::layout_options(&o),
+        pages: o.pages,
+        include_unprepared: o.include_non_prepared_spells,
+        legacy_spellcasting: o.legacy_spellcasting,
+        art: None,
+    };
+    crate::compose::compose(&data, &layout, &opts).pages
 }
 
 fn wizard() -> &'static design::ResolvedDesign {

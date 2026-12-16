@@ -1,6 +1,8 @@
 //! Sheet rendering against a real engine snapshot: level-5 Hill Dwarf Life Cleric from the
 //! bundled `core` + `srd-5.1` packs.
 
+mod common;
+
 use borealis_character::{Character, Portrait};
 use borealis_content::{ContentStore, ContentStoreBuilder};
 use borealis_engine::commands::{self, slot_key};
@@ -126,14 +128,7 @@ fn html_contains_the_computed_values() {
     assert!(!html.contains("<Stonehand>"));
     assert!(html.contains("Cleric 5"), "class line");
     assert!(html.contains("Hill Dwarf"));
-    let field = |id: &str, v: &str| {
-        let at = html
-            .find(&format!("data-field=\"{id}\""))
-            .unwrap_or_else(|| panic!("{id}"));
-        let tail = &html[at..];
-        let open = tail.find('>').unwrap() + 1;
-        tail[open..].starts_with(&format!("{v}<"))
-    };
+    let field = |id: &str, v: &str| common::html_field_text(&html, id) == v;
     assert!(field("prof.bonus", &format!("+{}", snap.proficiency_bonus)));
     assert!(field("hp.max", &snap.hit_points.to_string()), "HP");
     let wis = snap.ability("wisdom").unwrap();
@@ -146,23 +141,10 @@ fn html_contains_the_computed_values() {
     assert!(html.contains("Raised in the temple of Moradin."));
     // 2014 sheet: character, details, spellcasting (two pages for the cleric's list, as the
     // PDF splits it, B-146), inventory; the preview has as many pages as the PDF.
-    let kinds: Vec<&str> = html
-        .split("data-page=\"")
-        .skip(1)
-        .map(|s| &s[..s.find('"').unwrap()])
-        .collect();
-    assert_eq!(
-        kinds,
-        [
-            "character",
-            "details",
-            "spellcasting",
-            "spellcasting",
-            "inventory"
-        ]
-    );
+    let pages = html.matches("<section class=\"page ").count();
+    assert_eq!(pages, 5);
     let pdf = render_pdf(&c, &snap, &flat()).unwrap();
-    assert_eq!(kinds.len(), count_pages(&pdf), "the PDF's pages");
+    assert_eq!(pages, count_pages(&pdf), "the PDF's pages");
 }
 
 #[test]
@@ -179,7 +161,10 @@ fn page_selection_compact_and_empty_selection() {
     };
     // Core = page 1 and the 2014 Details pages.
     let html = render_html(&c, &snap, &only_core).unwrap();
-    assert!(html.contains("data-page=\"character\"") && !html.contains("data-page=\"inventory\""));
+    assert!(html.contains("data-field=\"abil.wis.score\""), "page 1");
+    // Page 1 and the Details page only; with no Inventory page to point at, page 1's equipment
+    // block shows the gear in full.
+    assert_eq!(html.matches("<section class=\"page ").count(), 2);
     let none = SheetOptions {
         pages: PageSelection {
             core: false,
@@ -197,13 +182,6 @@ fn page_selection_compact_and_empty_selection() {
         render_pdf(&c, &snap, &none),
         Err(SheetError::NoPages)
     ));
-    let compact = SheetOptions {
-        compact: true,
-        ..flat()
-    };
-    assert!(render_html(&c, &snap, &compact)
-        .unwrap()
-        .contains("<body class=\"sheet compact\""));
     let a4 = SheetOptions {
         paper: Paper::A4,
         ..flat()
@@ -270,7 +248,6 @@ fn pdf_respects_paper_pages_and_compact() {
             inventory: false,
             story: false,
         },
-        compact: true,
         ..flat()
     };
     let one = render_pdf(&c, &snap, &core).unwrap();
@@ -301,7 +278,7 @@ fn portrait_is_embedded_as_data_uri_and_pdf_xobject() {
         data_base64: encode(jpeg),
     });
     let html = render_html(&c, &snap, &flat()).unwrap();
-    assert!(html.contains("src=\"data:image/jpeg;base64,/9j/"));
+    assert!(html.contains("href=\"data:image/jpeg;base64,/9j/"));
     let pdf = render_pdf(&c, &snap, &flat()).unwrap();
     let text = String::from_utf8_lossy(&pdf);
     assert!(text.contains("/Subtype /Image") && text.contains("/DCTDecode"));
@@ -809,16 +786,17 @@ fn html_with(f: impl FnOnce(&mut SheetOptions)) -> String {
 }
 
 #[test]
-fn swap_ability_positions_puts_the_modifier_in_the_big_slot() {
+fn swap_ability_positions_swaps_the_big_number_and_the_circle() {
     let normal = html_with(|_| {});
     let swapped = html_with(|o| o.swap_ability_positions = true);
-    let mod_in = |h: &str, class: &str| {
-        h.contains(&format!(
-            "class=\"{class}\"><span class=\"fv \" data-field=\"abil.str.mod\""
-        ))
+    // The big box sets its number larger than the circle; as printed since 1.0 the modifier is
+    // the big number, and swapping puts the score there.
+    let mod_big = |h: &str| {
+        let size = |id: &str| common::html_field_size(h, id).expect(id);
+        size("abil.str.mod") > size("abil.str.score")
     };
-    assert!(mod_in(&normal, "mod") && !mod_in(&normal, "score"));
-    assert!(mod_in(&swapped, "score") && !mod_in(&swapped, "mod"));
+    assert!(mod_big(&normal), "the modifier is the big number");
+    assert!(!mod_big(&swapped), "swapped: the score is the big number");
 }
 
 #[test]

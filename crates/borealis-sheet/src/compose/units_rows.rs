@@ -104,9 +104,9 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         }),
         Unit::ClassicSpell {
             caster: n, index, ..
-        } => match caster(d, *n).and_then(|k| spell_row(k, *index)) {
-            Some(row) => c.group("TR", |c| {
-                classic_more::spell(c, rect, (*n, *index), row, &sfx)
+        } => match caster(d, *n).and_then(|k| spell_row(k, *index).map(|r| (k, r))) {
+            Some((k, row)) => c.group("TR", |c| {
+                classic_more::spell(c, rect, (*n, *index), (row, k), &sfx)
             }),
             None => 0.0,
         },

@@ -11,10 +11,12 @@ import { framePreviewHtml } from "../pages/sheet/previewFrame";
 // but it still lays the zoomed text out at its tiny size, with other line breaks than the page has at print size. The
 // preview must draw the printed page scaled as a whole, like the PDF: in WebKit at phone width every text box sits where
 // the same preview at desktop width puts it, relative to the page.
+// Since 1.6 (#87) the preview is the PDF's own pages (an SVG per page from the block composer); the samples are the
+// composed renderer's fixtures, and the text measured is the SVG's.
 // Needs Playwright's WebKit (`npx playwright install webkit`; CI installs it before the UI tests).
 
-const FIXTURES = resolve(__dirname, "../../../e2e/fixtures/sheet-preview");
-const SAMPLES = ["2014-letter.html", "2024-a4-long.html"];
+const FIXTURES = resolve(__dirname, "../../../e2e/fixtures/sheet-composed");
+const SAMPLES = ["borealis-2014-letter.html", "borealis-2024-a4.html"];
 /** Largest allowed difference of a text box (position or size), in page widths: under a CSS pixel at print size. */
 const TOLERANCE = 0.001;
 const HOST = '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -48,7 +50,7 @@ async function textBoxes(html: string, options: BrowserContextOptions): Promise<
       const walk = doc.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const text = (n.textContent ?? "").trim();
-        if (!text || n.parentElement?.closest("svg,.sr")) continue;
+        if (!text || n.parentElement?.closest(".sr")) continue;
         const range = doc.createRange();
         range.selectNodeContents(n);
         const b = range.getBoundingClientRect();

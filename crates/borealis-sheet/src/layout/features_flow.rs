@@ -12,7 +12,6 @@ use crate::pdf::PageOp;
 use crate::pdf_draw::{Paint, Path};
 use crate::pdf_form::{FieldKind, FormField, TextField};
 use crate::sheet_layout::TEXT_FLOOR_PT;
-use std::collections::VecDeque;
 
 pub(crate) const HEAD_H: f32 = 17.5;
 pub(crate) const BLOCK_GAP: f32 = 5.0;
@@ -26,8 +25,6 @@ pub(crate) const COLHEAD_H: f32 = 11.0;
 pub(crate) const PORTRAIT_W: f32 = 84.0;
 pub(crate) const PORTRAIT_H: f32 = 108.0;
 const EPS: f32 = 0.01;
-/// Space between the last equipment row and a following block.
-pub(crate) const AFTER_TABLE: f32 = 6.0;
 /// Room kept at a column bottom for the "continued on page N" note.
 pub(crate) const MARK_H: f32 = 9.0;
 /// Size of the "continued on page N" note.
@@ -98,15 +95,6 @@ pub(crate) enum Piece {
     Appearance(AppKind),
     /// A table of a feature description (drawn below the feature's text).
     Table(TablePiece),
-}
-
-/// Where a "continued on page N" note goes: the block above it goes on on the page after
-/// `page` (filled in once page numbers are known).
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct ContMark {
-    pub page: usize,
-    pub x_right: f32,
-    pub base: f32,
 }
 
 /// Where "see the details page" notes go (filled in once page numbers are known).
@@ -347,8 +335,7 @@ pub(crate) fn feature_piece(d: &SheetData, i: usize, summary: bool) -> Feat {
 /// The type and width of a feature's name. The name keeps up to 62% of the row while it fits
 /// there at the legible size; a longer name (a narrow column) takes the room the tag and pips
 /// leave and shrinks to the text floor rather than being cut (spec §7 rule 11).
-/// Today's pages (`uncut` false) keep the 62% cap and let the field cut the name.
-fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb, uncut: bool) -> (Txt, f32) {
+fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb) -> (Txt, f32) {
     let t = Txt::new(8.2 * k, Style::SansBold, ink);
     let natural = text_width(t.style, &f.name, t.size) + 3.0;
     let nw = natural.min(w * 0.62);
@@ -357,7 +344,7 @@ fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb, uncut: boo
         let size = fit_size(t.style, &f.name, t.size, min, room - slack);
         (text_width(t.style, &f.name, size) <= room).then_some(size)
     };
-    if !uncut || fits(nw - 2.0 * FIELD_PAD, t.size.min(LEGIBLE_MIN), 0.0).is_some() {
+    if fits(nw - 2.0 * FIELD_PAD, t.size.min(LEGIBLE_MIN), 0.0).is_some() {
         return (t, nw);
     }
     let tag = if f.tag.is_empty() {
@@ -394,7 +381,7 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
     } else if f.after_table {
         y_text = y;
     } else {
-        let (t, nw) = name_cell(f, (k, w), ink, cx.c.uncut);
+        let (t, nw) = name_cell(f, (k, w), ink);
         if f.detail {
             cx.landed.push((f.n, cx.page_idx));
             cx.c.put(x, y + 8.2 * k, &t.within(nw), &f.name);
@@ -410,11 +397,10 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
             );
         }
         let mut cur = x + nw + 4.0;
-        // Composed pages drop the level tag (optional, spec §7 rule 11) when it would run past
-        // the column with the use pips after it.
+        // The level tag (optional, spec §7 rule 11) is dropped when it would run past the column
+        // with the use pips after it.
         let tag_room = x + w - cur - f.pips as f32 * 6.4;
-        let tag_fits =
-            !cx.c.uncut || tracked_width(Style::SansBold, &f.tag, 5.2 * k) <= tag_room - TAG_EDGE;
+        let tag_fits = tracked_width(Style::SansBold, &f.tag, 5.2 * k) <= tag_room - TAG_EDGE;
         if !f.tag.is_empty() && tag_fits {
             let tw = cx.c.label_in(
                 cur,
@@ -652,7 +638,7 @@ fn draw_appearance(cx: &mut Cx, kind: AppKind, (x, y, w): (f32, f32, f32)) {
         cx.c.label(cxp + 1.0, cyp + 5.0, Align::Start, label);
         let r = (cxp, cyp + 7.0, cw, 15.0);
         if fid.is_empty() {
-            cx.c.card(r, 2.5, cx.c.pal.tint);
+            cx.c.card(r, 2.5, None);
             cx.c.put(cxp + 3.0, cyp + 17.6, &t.within(cw - 6.0), value);
         } else {
             let fid = cx.ids.make(fid, cx.ordinal);
@@ -677,97 +663,4 @@ pub(crate) fn draw(cx: &mut Cx, p: &Piece, (x, y, w): (f32, f32, f32), h: f32) {
         Piece::Appearance(kind) => draw_appearance(cx, *kind, (x, y, w)),
         Piece::Table(t) => tables::draw(cx.c, t, (x, y, w)),
     }
-}
-
-/// Height of the whole queue in one column of width `w` (gaps after table rows included).
-fn queue_h(q: &VecDeque<Piece>, k: f32, w: f32) -> f32 {
-    let mut h = 0.0;
-    let mut after_row = false;
-    for p in q {
-        let is_row = matches!(p, Piece::EquipRow(_));
-        if after_row && !is_row {
-            h += AFTER_TABLE * k;
-        }
-        after_row = is_row;
-        h += height(p, k, w);
-    }
-    h
-}
-
-/// [`fill`] for the last column a queue gets on its page: when the queue will not fit, room is
-/// kept at the bottom for a "continued on page N" note, recorded in `marks`.
-pub(crate) fn fill_last(
-    cx: &mut Cx,
-    q: &mut VecDeque<Piece>,
-    (x, y0, w): (f32, f32, f32),
-    bottom: f32,
-    marks: &mut Vec<ContMark>,
-) -> f32 {
-    let k = cx.c.k;
-    if queue_h(q, k, w) <= bottom - y0 + EPS {
-        return fill(cx, q, (x, y0, w), bottom);
-    }
-    let y = fill(cx, q, (x, y0, w), bottom - MARK_H * k);
-    if !q.is_empty() {
-        marks.push(ContMark {
-            page: cx.page_idx,
-            x_right: x + w,
-            base: bottom - 1.5 * k,
-        });
-    }
-    y
-}
-
-/// Pour pieces from the front of `q` into the column `(x, y0, w)` down to `bottom`. Returns the
-/// y below the last piece. Stops at the first piece that does not fit (it stays in `q`).
-pub(crate) fn fill(
-    cx: &mut Cx,
-    q: &mut VecDeque<Piece>,
-    (x, y0, w): (f32, f32, f32),
-    bottom: f32,
-) -> f32 {
-    let k = cx.c.k;
-    let mut y = y0;
-    let mut after_row = false;
-    while let Some(p) = q.pop_front() {
-        let is_row = matches!(p, Piece::EquipRow(_));
-        if after_row && !is_row && y > y0 + EPS {
-            y += AFTER_TABLE * k;
-        }
-        after_row = is_row;
-        let h = height(&p, k, w);
-        let room = bottom - y;
-        let keeps_next = matches!(p, Piece::Heading { .. } | Piece::EquipHead { .. });
-        let need = h + if keeps_next {
-            q.front().map_or(0.0, |n| min_h(n, k, w))
-        } else {
-            0.0
-        };
-        let at_top = y <= y0 + EPS;
-        if need <= room + EPS {
-            let grow = matches!(&p, Piece::Region(r) if r.fill) && q.is_empty();
-            let h = if grow { room.max(h) } else { h };
-            draw(cx, &p, (x, y, w), h);
-            y += h;
-            continue;
-        }
-        if min_h(&p, k, w) <= room + EPS || at_top {
-            if let Some((head, tail)) = split(&p, k, w, room) {
-                let hh = height(&head, k, w);
-                draw(cx, &head, (x, y, w), hh);
-                y += hh;
-                q.push_front(tail);
-                break;
-            }
-        }
-        if at_top {
-            draw(cx, &p, (x, y, w), h);
-            y += h;
-            continue;
-        }
-        q.push_front(p);
-        break;
-    }
-    cx.c.close_table();
-    y
 }

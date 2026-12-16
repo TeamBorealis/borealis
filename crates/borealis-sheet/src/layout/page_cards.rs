@@ -346,12 +346,7 @@ pub(crate) fn build(
     opts: &LayoutOptions,
     g: &Grid,
 ) -> Vec<PdfPage> {
-    let k = if opts.compact {
-        super::grid::COMPACT_K
-    } else {
-        1.0
-    };
-    let (_, cw, ch) = grid_geometry(g, k);
+    let (_, cw, ch) = grid_geometry(g, 1.0);
     paginate(pages, (cw, ch))
         .iter()
         .enumerate()
@@ -366,7 +361,7 @@ fn build_page(
     g: &Grid,
     page: usize,
 ) -> PdfPage {
-    let mut c = Canvas::new(Palette::new(opts.ink), opts.compact, g.w - MARGIN_X);
+    let mut c = Canvas::new(Palette::new(opts.ink), g.w - MARGIN_X);
     chrome::furniture(&mut c, g, opts);
     chrome::header(&mut c, g, data);
     c.heading(MARGIN_X, g.body_top, g.content_w(), "Cards", None);

@@ -14,7 +14,6 @@ pub(crate) const ROW_H: f32 = 13.0;
 pub(crate) const LEVEL_H: f32 = 12.5;
 const LEGEND_H: f32 = 11.0;
 const COLHEAD_H: f32 = 11.0;
-const HEADING_H: f32 = 17.5;
 /// Fixed column widths: pip, level, name, time, range, markers, source (effect takes the rest).
 const W_PIP: f32 = 14.0;
 const W_LV: f32 = 13.0;
@@ -57,11 +56,6 @@ fn cols(x: f32, w: f32) -> Cols {
     }
 }
 
-/// Height of the table heading, legend and column header.
-pub(crate) fn intro_height(k: f32) -> f32 {
-    (HEADING_H + LEGEND_H + COLHEAD_H) * k
-}
-
 /// "1st", "2nd", "3rd", "4th"...
 pub(crate) fn ordinal(n: u32) -> String {
     let suffix = match (n % 100, n % 10) {
@@ -74,12 +68,14 @@ pub(crate) fn ordinal(n: u32) -> String {
     format!("{n}{suffix}")
 }
 
-pub(in crate::layout) fn pip_shape(r: &SpellRow) -> (Shape, bool) {
-    // Cantrips are always available: the filled diamond, never the hollow "not prepared" circle.
+/// The prepared mark of a spell row: the filled diamond for always-prepared spells and
+/// cantrips; else a circle, filled when the spell is prepared or its caster knows its spells
+/// without preparing them (#39). Aurora's "Other Spells" stay unmarked.
+pub(in crate::layout) fn pip_shape(r: &SpellRow, c: &CasterData) -> (Shape, bool) {
     if r.always_prepared || r.level == 0 {
         (Shape::Diamond, true)
     } else {
-        (Shape::Circle, r.prepared)
+        (Shape::Circle, r.prepared || (!c.prepares && !c.other))
     }
 }
 
@@ -174,10 +170,10 @@ pub(crate) fn level_header(
         y,
         w,
         h: LEVEL_H,
-        fill: c.pal.tint,
-        // On white paper the band is outlined instead of tinted (S14).
-        stroke: c.pal.tint.is_none().then_some(c.pal.rule),
-        width: if c.pal.tint.is_none() { 0.6 } else { 0.0 },
+        fill: None,
+        // White paper: the band is outlined, never tinted (S14).
+        stroke: Some(c.pal.rule),
+        width: 0.6,
     });
     let title = if level == 0 {
         "Cantrips".to_string()
@@ -258,7 +254,7 @@ pub(crate) fn row(
     let (n, r) = ids;
     let k = cols(x, w);
     let fid = |part: &str| format!("{}{sfx}", id::spell_row(n, r, part));
-    let (shape, checked) = pip_shape(row);
+    let (shape, checked) = pip_shape(row, caster);
     let ps = (k.pip.0 + (W_PIP - PIP) / 2.0, y + (ROW_H - PIP) / 2.0, PIP);
     c.check(
         &fid("prep"),

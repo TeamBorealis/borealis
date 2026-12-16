@@ -8,7 +8,7 @@ use crate::pdf_form::FieldKind;
 use crate::sheet_layout::{
     builtin_for, Block, LayoutEdition, LayoutPage, PageRole, PrintRule, BOREALIS_ID,
 };
-use crate::sheet_render::{assemble, layout_options, Pictures};
+use crate::sheet_render::layout_options;
 use crate::SheetOptions;
 use serde_json::{json, Map};
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,15 +44,6 @@ pub(super) fn borealis(d: &SheetData) -> Layout {
     builtin_for(BOREALIS_ID, ed).expect("built-in layout")
 }
 
-/// The fixed-page renderer's pages (no cards, no pictures).
-pub(super) fn old_pages(d: &SheetData, o: &SheetOptions) -> Vec<PdfPage> {
-    let pics = Pictures {
-        portrait: None,
-        companion: None,
-    };
-    assemble(d, o, &[], pics).expect("renders").0
-}
-
 /// The composer's pages with footers.
 pub(super) fn new_pages(d: &SheetData, o: &SheetOptions, layout: &Layout) -> Composed {
     let mut c = compose(d, layout, &compose_opts(o));
@@ -73,7 +64,7 @@ pub(super) fn base_name(name: &str) -> String {
 }
 
 /// What a set of pages shows: valued fields, field families and words.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Shown {
     /// Distinct values of each valued field, in page order.
     pub fields: BTreeMap<String, Vec<String>>,
@@ -290,24 +281,33 @@ fn allowed(diff: &str) -> bool {
         || diff == "word \"properties\" missing"
 }
 
-/// The built-in Borealis layouts print what today's fixed pages print: the same pages, the same
+/// What 1.5's fixed pages printed, per fixture and paper (`parity_1_5.json`, recorded from the
+/// fixed pages just before they were retired at the 1.6 freeze). It holds 1.5's pages, fields and
+/// words with one deliberate 1.6 change the fixed pages had taken by then: attack ranges in one
+/// unit ("120 feet" is "120 ft.", a melee weapon's "5 ft." reach is not printed).
+fn references() -> BTreeMap<String, Reference> {
+    serde_json::from_str(include_str!("parity_1_5.json")).expect("parity reference")
+}
+
+/// The built-in Borealis layouts print what 1.5's fixed pages printed: the same pages, the same
 /// field ids and values, the same words (navigation notes and the page-1 previews aside).
 #[test]
 fn borealis_layouts_match_the_fixed_pages() {
+    let refs = references();
     let mut failures = Vec::new();
     for (name, d) in fixtures() {
         for paper in [crate::Paper::Letter, crate::Paper::A4] {
             let o = SheetOptions { paper, ..options() };
-            let old = old_pages(&d, &o);
+            let old = &refs[&format!("{name} {paper:?}")];
             let new = new_pages(&d, &o, &borealis(&d));
-            if old.len() != new.pages.len() {
+            if old.pages != new.pages.len() {
                 failures.push(format!(
                     "{name} {paper:?}: {} pages, the composer prints {}",
-                    old.len(),
+                    old.pages,
                     new.pages.len()
                 ));
             }
-            for diff in differences(&shown(&old), &shown(&new.pages)) {
+            for diff in differences(&old.shown, &shown(&new.pages)) {
                 if !allowed(&diff) {
                     failures.push(format!("{name} {paper:?}: {diff}"));
                 }
@@ -317,18 +317,26 @@ fn borealis_layouts_match_the_fixed_pages() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// What 1.5's fixed pages printed for one fixture and paper: the parity guard's reference.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub(super) struct Reference {
+    pub pages: usize,
+    pub shown: Shown,
+}
+
 /// Prints what differs per fixture; run with `--ignored --nocapture` while tuning layouts.
 #[test]
 #[ignore = "diagnostic"]
 fn explore_parity() {
+    let refs = references();
     for (name, d) in fixtures() {
         for paper in [crate::Paper::Letter, crate::Paper::A4] {
             let o = SheetOptions { paper, ..options() };
-            let old = old_pages(&d, &o);
+            let old = &refs[&format!("{name} {paper:?}")];
             let new = new_pages(&d, &o, &borealis(&d));
             println!(
-                "== {name} {paper:?}: old {} pages, new {} pages",
-                old.len(),
+                "== {name} {paper:?}: 1.5 {} pages, now {} pages",
+                old.pages,
                 new.pages.len()
             );
             for b in &new.blocks {
@@ -344,7 +352,7 @@ fn explore_parity() {
                     b.warnings
                 );
             }
-            for diff in differences(&shown(&old), &shown(&new.pages)) {
+            for diff in differences(&old.shown, &shown(&new.pages)) {
                 println!("   {diff}");
             }
         }
