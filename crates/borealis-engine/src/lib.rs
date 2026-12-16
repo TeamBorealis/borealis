@@ -72,6 +72,7 @@ mod derive;
 mod features;
 mod retrain;
 pub mod text;
+pub mod text_free_cast;
 
 #[cfg(test)]
 mod engine_reuse_tests;

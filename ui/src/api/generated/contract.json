@@ -12058,6 +12058,59 @@
     }
    }
   },
+  "PlayFreeCast": {
+   "k": "object",
+   "props": {
+    "alsoWithSlots": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "castLevel": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "recharge": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "source": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spell": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "uses": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "usesRule": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "PlayHitDice": {
    "k": "object",
    "props": {
@@ -12455,10 +12508,8 @@
      "t": {
       "k": "array",
       "t": {
-       "k": "record",
-       "t": {
-        "k": "any"
-       }
+       "k": "ref",
+       "name": "PlayFreeCast"
       }
      }
     },

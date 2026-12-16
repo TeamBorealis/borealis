@@ -3,6 +3,24 @@ import type { CharacterSnapshot } from "./character";
 
 export interface Speeds { walk: number; fly: number; climb: number; swim: number; burrow: number }
 
+/**
+ * A spell cast without a slot a limited number of times (`grant_spell.free_cast`, or the text of an Aurora-format species'
+ * or feat's grant, #117). Its uses are the resource `free_cast:<source>:<spell>`.
+ */
+export interface PlayFreeCast {
+  spell: string;
+  name: string;
+  /** Uses per recharge; null when a table the engine does not resolve sets them (then there is no pool). */
+  uses: number | null;
+  usesRule: string;
+  recharge: string;
+  /** The spell can be cast with spell slots as well. */
+  alsoWithSlots: boolean;
+  castLevel?: number;
+  /** The element that grants it. */
+  source: string;
+}
+
 /** A limited-use pool (Rage, Focus Points, Channel Divinity, ...). */
 export interface PlayResource {
   id: string;
@@ -231,7 +249,7 @@ export interface PlayState {
   equipmentPackages: PlayEquipmentPackage[];
   compatibility: PlayCompatibility;
   features: PlayFeature[];
-  freeCasts: Record<string, unknown>[];
+  freeCasts: PlayFreeCast[];
   saveDcs: Record<string, unknown>[];
   /** Spell slots per level that has slots (the multiclass table when multiclassed); back on a long rest. */
   spellSlots: PlaySlotUse[];

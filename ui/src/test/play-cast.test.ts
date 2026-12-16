@@ -50,3 +50,32 @@ describe("cast choices", () => {
     expect(castChoices(familiar, play([], [1, 1, 1])).map(choiceLabel)).toEqual(["Without a slot", "As a ritual (no slot)"]);
   });
 });
+
+// GitHub #117: a species' lineage spell is cast once per Long Rest without a slot (its free cast, a resource pool), or
+// with a slot when the feature allows it.
+describe("free casts", () => {
+  const pool = "free_cast:SYN_TRAIT:s";
+  const withFreeCast = (left: number, alsoWithSlots: boolean, slots: [number, number, number][] = []) => ({
+    ...play(slots),
+    freeCasts: [{ spell: "s", name: "Spell", uses: 1, usesRule: "1", recharge: "long_rest", alsoWithSlots, source: "SYN_TRAIT" }],
+    resources: [{ id: pool, name: "Spell (free cast)", max: 1, current: left, source: "Synth Trait", recharge: ["long_rest"], shortRestRegain: null, longRestRegainAll: true }],
+  }) as unknown as PlayState;
+
+  it("offers the free cast first and a tap spends it, then the slots", () => {
+    const p = withFreeCast(1, true, [[1, 2, 0]]);
+    const choices = castChoices(spell(1), p);
+    expect(choices.map(choiceLabel)).toEqual(["Free cast (1 left)", "Level 1 slot (2 left)"]);
+    expect(defaultChoice(spell(1), choices)).toEqual({ kind: "freeCast", poolId: pool, left: 1 });
+  });
+
+  it("a spent free cast leaves the slots", () => {
+    expect(castChoices(spell(1), withFreeCast(0, true, [[1, 2, 0]])).map(choiceLabel)).toEqual(["Level 1 slot (2 left)"]);
+  });
+
+  it("an Other Spells spell takes slots only when its free cast allows them, and never a ritual", () => {
+    const ritual = spell(1, true);
+    expect(castChoices(ritual, withFreeCast(1, false, [[1, 2, 0]]), true).map(choiceLabel)).toEqual(["Free cast (1 left)"]);
+    expect(castChoices(ritual, withFreeCast(0, false, [[1, 2, 0]]), true)).toEqual([]);
+    expect(castChoices(ritual, withFreeCast(0, true, [[1, 2, 0]]), true).map(choiceLabel)).toEqual(["Level 1 slot (2 left)"]);
+  });
+});

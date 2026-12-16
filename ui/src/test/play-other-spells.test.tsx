@@ -1,7 +1,16 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { ClassSpellcasting, PlayState, SpellEntry } from "../api/contract";
 import { CasterCard } from "../pages/play/SpellsPanel";
+
+const spendResource = vi.fn(async () => ({}));
+vi.mock("../pages/play/playQueue", () => ({
+  usePlayMutate: () => async (fn: (api: unknown, characterId: string) => Promise<unknown>) => {
+    await fn({ spendResource }, "c1");
+    return true;
+  },
+}));
+vi.mock("../components", async (orig) => ({ ...(await orig<object>()), useToast: () => ({ push: () => undefined }) }));
 
 /**
  * Spells Aurora-format content grants with no spellcasting name (an invocation's spell, a race's innate spells) form one
@@ -44,5 +53,19 @@ describe("Play: Other Spells", () => {
     expect(screen.getAllByText("(Wizard)")).toHaveLength(2);
     expect(screen.queryByText("Spell attack")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Cast Find Familiar/ })).toBeNull();
+  });
+
+  it("casts a spell its feature gives a free cast, spending that use (#117)", () => {
+    const withFreeCast = {
+      ...play,
+      freeCasts: [{ spell: "ID_T_FIRE", name: "Faerie Fire", uses: 1, usesRule: "1", recharge: "long_rest", alsoWithSlots: true, source: "ID_T_TRAIT" }],
+      resources: [{ id: "free_cast:ID_T_TRAIT:ID_T_FIRE", name: "Faerie Fire (free cast)", max: 1, current: 1, source: "Gloom Elf", recharge: ["long_rest"], shortRestRegain: null, longRestRegainAll: true }],
+    } as unknown as PlayState;
+    render(<CasterCard c={block} play={withFreeCast} selectedId={null} onSelect={() => undefined} />);
+    const cast = screen.getByRole("button", { name: "Cast Faerie Fire, free cast" });
+    fireEvent.click(cast);
+    expect(spendResource).toHaveBeenCalledWith({ characterId: "c1", resourceId: "free_cast:ID_T_TRAIT:ID_T_FIRE", uses: 1 });
+    // the cantrip is cast at will: no button
+    expect(screen.queryByRole("button", { name: /^Cast Dancing Lights/ })).toBeNull();
   });
 });

@@ -2,7 +2,7 @@ import type { CharacterSnapshot, ClassSpellcasting, PlayState, SpellEntry } from
 import { AddedMark, EmptyState, useToast } from "../../components";
 import { Expander } from "../../components/controls";
 import { Tag } from "../ai/Panes";
-import { type CastChoice, castChoices, choiceLabel, defaultChoice } from "./cast";
+import { type CastChoice, castChoices, choiceLabel, defaultChoice, otherSpellCastable } from "./cast";
 import { ElementDescription } from "./PlaySplit";
 import { usePlayMutate } from "./playQueue";
 import { D20Button, PressButton } from "./rolls/RollButton";
@@ -18,23 +18,27 @@ function useCast(play: PlayState) {
     // a refused spend (the slot went in the meantime) shows the host's error and casts nothing
     const spent = choice.kind === "slot"
       ? await run((api, characterId) => api.spendSpellSlot({ characterId, level: choice.level, pact: choice.pact }))
-      : true;
+      : choice.kind === "freeCast"
+        ? await run((api, characterId) => api.spendResource({ characterId, resourceId: choice.poolId, uses: 1 }))
+        : true;
     if (!spent) return;
     const concentrates = spell.concentration && play.concentrationSpells.some((c) => c.id === spell.id);
     if (concentrates) await run((api, characterId) => api.setConcentration({ characterId, spellId: spell.id }));
-    const how = choice.kind === "free" ? "without a slot" : choice.kind === "ritual" ? "as a ritual" : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
+    const how = choice.kind === "free" ? "without a slot" : choice.kind === "freeCast" ? "with its free cast" : choice.kind === "ritual" ? "as a ritual"
+      : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
     const ended = concentrates && play.concentration && play.concentration.id !== spell.id ? ` ${play.concentration.name} ends.` : "";
     toast.push(`Cast ${spell.name} ${how}.${concentrates ? ` Concentrating on ${spell.name}.` : ""}${ended}`);
   };
 }
 
-function CastButton({ spell, play }: { spell: SpellEntry; play: PlayState }) {
+function CastButton({ spell, play, other }: { spell: SpellEntry; play: PlayState; other: boolean }) {
   const cast = useCast(play);
-  const choices = castChoices(spell, play);
+  const choices = castChoices(spell, play, other);
   const preferred = defaultChoice(spell, choices);
   const what = preferred ? choiceLabel(preferred).replace(/ \(\d+ left\)$/, "").toLowerCase() : "choose a slot";
+  const none = other ? "no free cast or slot left" : "no slots left";
   return (
-    <PressButton icon={false} disabled={choices.length === 0} label={choices.length === 0 ? `Cast ${spell.name}: no slots left` : `Cast ${spell.name}, ${what}`}
+    <PressButton icon={false} disabled={choices.length === 0} label={choices.length === 0 ? `Cast ${spell.name}: ${none}` : `Cast ${spell.name}, ${what}`}
       menuLabel={`Cast ${spell.name}`} items={choices.map((c) => ({ label: choiceLabel(c), run: () => void cast(spell, c) }))}
       onTap={(openMenu) => (preferred ? void cast(spell, preferred) : openMenu())}>
       Cast
@@ -56,18 +60,20 @@ function PrepMark({ spell }: { spell: SpellEntry }) {
   );
 }
 
-function SpellRow({ spell, play, selected, onSelect, castable }: { spell: SpellEntry; play: PlayState; selected: boolean; onSelect: (id: string) => void; castable: boolean }) {
+function SpellRow({ spell, play, selected, onSelect, other }: { spell: SpellEntry; play: PlayState; selected: boolean; onSelect: (id: string) => void; other: boolean }) {
+  // an Other Spells spell is cast only through its feature: without a slot or with its free cast (#117)
+  const castable = !other || otherSpellCastable(spell, play);
   return (
     <li className={`v5-line pr-line ${selected ? "is-selected" : ""}`}>
       {/* Other Spells are never prepared (Aurora lists them unprepared): no mark column */}
-      {castable && <PrepMark spell={spell} />}
+      {!other && <PrepMark spell={spell} />}
       <button type="button" className="v5-row grow pr-name" aria-current={selected} aria-label={`${spell.name}, description`} onClick={() => onSelect(spell.id)}>
         <span className="grow">{spell.name}{spell.grantedFrom && <> <span className="meta">({spell.grantedFrom})</span></>}{spell.added && <> <AddedMark /></>}</span>
         {spell.concentration && <Tag title="Concentration">C</Tag>}
         {spell.ritual && <Tag title="Ritual">R</Tag>}
         <span className="meta">{spell.casting?.castingTime ?? ""}</span>
       </button>
-      {castable && spell.level > 0 && <span className="v5-ctrls pr-rolls"><CastButton spell={spell} play={play} /></span>}
+      {castable && spell.level > 0 && <span className="v5-ctrls pr-rolls"><CastButton spell={spell} play={play} other={other} /></span>}
     </li>
   );
 }
@@ -80,7 +86,8 @@ function slotNote(level: number, play: PlayState): string {
 
 /**
  * One block's ready spells. Aurora's "Other Spells" (`c.other`: spells granted with no spellcasting name) show where each
- * came from and have no Cast button: they are cast at will, as rituals or with the feature's own uses, not a class slot.
+ * came from. They have no class slot: Cast shows only for one its feature casts without a slot or with a limited free
+ * cast (a species' lineage spell, #117), spending that use, and its slots only when the feature allows them.
  */
 export function CasterCard({ c, play, selectedId, onSelect }: { c: ClassSpellcasting; play: PlayState; selectedId: string | null; onSelect: (id: string) => void }) {
   const ready = c.spells.filter((x) => x.ready);
@@ -101,7 +108,7 @@ export function CasterCard({ c, play, selectedId, onSelect }: { c: ClassSpellcas
         <div key={lvl}>
           <div className="v5-group pr-level">{levelName(lvl)}{!c.other && lvl > 0 && slotNote(lvl, play) ? <span className="pr-level-slots"> · {slotNote(lvl, play)}</span> : null}</div>
           <ul className="v5-list" aria-label={`${c.className} ${levelName(lvl).toLowerCase()}`}>
-            {ready.filter((x) => x.level === lvl).map((x) => <SpellRow key={x.id} spell={x} play={play} selected={x.id === selectedId} onSelect={onSelect} castable={!c.other} />)}
+            {ready.filter((x) => x.level === lvl).map((x) => <SpellRow key={x.id} spell={x} play={play} selected={x.id === selectedId} onSelect={onSelect} other={Boolean(c.other)} />)}
           </ul>
         </div>
       ))}

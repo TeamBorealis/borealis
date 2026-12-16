@@ -200,6 +200,15 @@ pub fn free_casts(graph: &Graph<'_>, prof: i32, mods: &[i32; 6]) -> Vec<FreeCast
                     continue;
                 };
                 let Some(raw) = g.extra.attributes.get(X_FREE_CAST) else {
+                    // #117: an Aurora-format species' or feat's spell says its free cast in text
+                    if let Some(t) = crate::text_free_cast::for_grant(graph, parent, g, n) {
+                        let rule = FreeCastRule {
+                            v: &t.free_cast,
+                            also_with_slots: t.also_with_slots,
+                            cast_level: None,
+                        };
+                        out.push(snapshot(graph, n, parent, &rule, prof, mods));
+                    }
                     continue;
                 };
                 let Ok(v) = serde_json::from_str::<Value>(raw) else {
@@ -226,22 +235,52 @@ pub fn free_casts(graph: &Graph<'_>, prof: i32, mods: &[i32; 6]) -> Vec<FreeCast
             }
             _ => continue,
         };
-        let (uses, uses_rule) = match free_cast_uses(&v, prof, mods) {
-            (None, rule) => (table_uses(graph, parent, &v), rule),
-            known => known,
-        };
-        out.push(FreeCastSnapshot {
-            spell: n.e.el.id.clone(),
-            name: n.e.el.name.clone(),
-            uses,
-            uses_rule,
-            recharge: text(&v, "recharge"),
-            also_with_slots,
-            cast_level,
-            source: graph.nodes[parent].e.el.id.clone(),
-        });
+        out.push(snapshot(
+            graph,
+            n,
+            parent,
+            &FreeCastRule {
+                v: &v,
+                also_with_slots,
+                cast_level,
+            },
+            prof,
+            mods,
+        ));
     }
     out
+}
+
+/// A free cast as authored (`free_cast` object, `also_with_slots`, `cast_level`).
+struct FreeCastRule<'a> {
+    v: &'a Value,
+    also_with_slots: bool,
+    cast_level: Option<u32>,
+}
+
+/// The free cast of spell node `n` granted by `parent`.
+fn snapshot(
+    graph: &Graph<'_>,
+    n: &crate::graph::Node<'_>,
+    parent: usize,
+    rule: &FreeCastRule<'_>,
+    prof: i32,
+    mods: &[i32; 6],
+) -> FreeCastSnapshot {
+    let (uses, uses_rule) = match free_cast_uses(rule.v, prof, mods) {
+        (None, r) => (table_uses(graph, parent, rule.v), r),
+        known => known,
+    };
+    FreeCastSnapshot {
+        spell: n.e.el.id.clone(),
+        name: n.e.el.name.clone(),
+        uses,
+        uses_rule,
+        recharge: text(rule.v, "recharge"),
+        also_with_slots: rule.also_with_slots,
+        cast_level: rule.cast_level,
+        source: graph.nodes[parent].e.el.id.clone(),
+    }
 }
 
 /// Id of the use pool of one free cast (`free_cast:<granting element>:<spell>`).

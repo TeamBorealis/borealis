@@ -13,6 +13,7 @@ use borealis_lib::dto::{
     AbilityMethodDto, CharacterSnapshot, NewCharacterRequest, OptionsPatch, Ruleset,
 };
 use borealis_lib::state::{AppPaths, AppState};
+use serde_json::Value;
 use std::path::PathBuf;
 
 const PACK_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -76,6 +77,9 @@ const PACK_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 const SPECIES: &str = "ID_TEST_RACE_GLIMMERFOLK";
 const SAGE: &str = "ID_2024_BACKGROUND_SAGE";
 const FIGHTER: &str = "ID_2024_CLASS_FIGHTER";
+const LONGSTRIDER: &str = "ID_2024_SPELL_LONGSTRIDER";
+const FREE_CAST_POOL: &str =
+    "free_cast:ID_TEST_RACIAL_TRAIT_MOSS_GLIMMER_WISDOM:ID_2024_SPELL_LONGSTRIDER";
 
 fn app() -> (tempfile::TempDir, AppState) {
     borealis_engine::invariants::enable_for_thread();
@@ -207,4 +211,48 @@ fn the_species_description_lists_only_what_a_2024_character_gets() {
     ] {
         assert!(!names.contains(&hidden), "{hidden} in {names:?}");
     }
+}
+
+fn free_cast(s: &CharacterSnapshot) -> Option<Value> {
+    let casts = serde_json::to_value(&s.play.free_casts).expect("json");
+    casts
+        .as_array()?
+        .iter()
+        .find(|c| c["spell"] == LONGSTRIDER)
+        .cloned()
+}
+
+fn pool(s: &CharacterSnapshot) -> Option<Value> {
+    let res = serde_json::to_value(&s.play.resources).expect("json");
+    res.as_array()?
+        .iter()
+        .find(|r| r["id"] == FREE_CAST_POOL)
+        .cloned()
+}
+
+#[test]
+fn a_lineage_spell_gets_its_free_cast_per_long_rest() {
+    // #117: the level 3 lineage spell was listed under Other Spells with no Cast and no tracked
+    // free cast; the "once per Long Rest" lives only in the trait's text.
+    let (_d, app) = app();
+    let s = glimmer_fighter(&app, 2);
+    assert!(free_cast(&s).is_none(), "not before level 3");
+    let s = glimmer_fighter(&app, 3);
+    let fc = free_cast(&s).unwrap_or_else(|| panic!("{}", s.play.free_casts));
+    assert_eq!(fc["uses"], 1, "{fc}");
+    assert_eq!(fc["recharge"], "long_rest", "{fc}");
+    assert_eq!(fc["alsoWithSlots"], true, "{fc}");
+    // the cantrip is cast at will: no free cast
+    let casts = serde_json::to_value(&s.play.free_casts).expect("json");
+    assert_eq!(casts.as_array().map(Vec::len), Some(1), "{casts}");
+    let p = pool(&s).unwrap_or_else(|| panic!("{}", s.play.resources));
+    assert_eq!(p["max"], 1);
+    assert_eq!(p["current"], 1);
+    // spent by a cast, back after a Long Rest
+    let s = app.spend_resource(&s.id, FREE_CAST_POOL, 1).expect("spend");
+    assert_eq!(pool(&s).expect("pool")["current"], 0);
+    let s = app.short_rest(&s.id).expect("short rest");
+    assert_eq!(pool(&s).expect("pool")["current"], 0, "not on a Short Rest");
+    let s = app.long_rest(&s.id).expect("long rest");
+    assert_eq!(pool(&s).expect("pool")["current"], 1);
 }
