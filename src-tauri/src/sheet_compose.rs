@@ -4,8 +4,8 @@
 
 use borealis_sheet::sheet_layout::Layout;
 use borealis_sheet::{
-    adapt_swap, compose_preview, nearest_neighbour, ComposedPreview, Direction, PageKind, Paper,
-    SheetInput, SheetLook, SheetOptions, SheetTheme, SwapOutcome,
+    adapt_swap, better_arrangement, compose_preview, nearest_neighbour, ComposedPreview, Direction,
+    PageKind, Paper, SheetInput, SheetLook, SheetOptions, SheetTheme, SwapOutcome,
 };
 use serde::{Deserialize, Serialize};
 
@@ -160,6 +160,35 @@ impl AppState {
             };
             adapt_swap(layout, pair.page, pair.a, pair.b, &input)
                 .map_err(|e| ApiError::invalid(format!("Cannot swap: {e}.")))
+        })
+    }
+
+    /// The arrangement block `block` of designed page `page` fits better for this character, by
+    /// the swap's own measure (§11.2.3, §11.2.8): the arrangement menu marks it. `None` when the
+    /// block fits as it is or its arrangement is already the best.
+    ///
+    /// # Errors
+    /// `not_found` when the character is not open; `invalid_argument` for an unknown page or block.
+    pub fn better_arrangement(
+        &self,
+        character_id: &str,
+        layout: &Layout,
+        look: &SheetLookDto,
+        view: PreviewView,
+        (page, block): (usize, &str),
+    ) -> ApiResult<Option<String>> {
+        let options = view_options(self, view)?;
+        let look = look.look();
+        self.with_sheet(character_id, |character, snapshot, content| {
+            let input = SheetInput {
+                character,
+                snapshot,
+                options: &options,
+                content,
+                look: &look,
+            };
+            better_arrangement(layout, page, block, &input)
+                .map_err(|e| ApiError::invalid(format!("Cannot measure the block: {e}.")))
         })
     }
 }

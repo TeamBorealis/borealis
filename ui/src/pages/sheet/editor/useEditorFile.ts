@@ -4,7 +4,7 @@
  * menu or a file dropped on the editor) and the Classic switch, each asking about unsaved changes first. The editor always
  * edits the layout in use, so a saved copy or an imported layout is put in use too.
  */
-import { type ChangeEvent, type DragEvent, Fragment, createElement, useCallback, useEffect, useRef, useState } from "react";
+import { type DragEvent, Fragment, createElement, useCallback, useEffect, useState } from "react";
 import type { LayoutImportResult } from "../../../api/contract";
 import { useConfirm } from "../../../components";
 import { downloadBase64 } from "../../../lib/files";
@@ -28,7 +28,6 @@ export interface FileDeps {
 export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
   const api = useApi();
   const confirm = useConfirm();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [naming, setNaming] = useState<{ initial: string; resolve(n: string | null): void } | null>(null);
   const summary = look.list?.layouts.find((l) => l.id === doc.sourceId) ?? null;
   const builtin = summary?.builtin ?? doc.sourceId?.startsWith("builtin:") ?? false;
@@ -130,7 +129,17 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     const n = r.unplaced.length;
     say(`Imported ${r.layout.name}.${n ? ` ${n} ${n === 1 ? "block waits" : "blocks wait"} in Add block, under From the imported file.` : ""}`);
   }, [doc, look, say]);
-  const { start, dialogs: importDialogs } = useLayoutImport(imported);
+  const { start, startRead, dialogs: importDialogs } = useLayoutImport(imported);
+  /** ⋯ > Import...: the backend's open panel, in the folder Export... uses (the last layout folder, else Documents). */
+  const pickImport = useCallback(async () => {
+    try {
+      const [picked] = await api.pickPath({ purpose: "layout-file" });
+      if (!picked) return; // the dialog was cancelled
+      const [file] = await api.takePickedFiles({ purpose: "layout-file", tokens: [picked.token] });
+      if (!file || !(await settle())) return;
+      await startRead(file.contentBase64, file.fileName);
+    } catch (e) { report(e); }
+  }, [api, report, settle, startRead]);
 
   const importFile = useCallback(async (file: File | undefined) => {
     if (!file || !(await settle())) return;
@@ -138,11 +147,6 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
   }, [settle, start]);
   // Layout files dropped on the desktop app (native drop) or opened with Borealis open here while the editor shows.
   useEffect(() => claimLayoutFiles((f) => void importFile(f)), [importFile]);
-  const onImportFile = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    void importFile(f);
-  }, [importFile]);
   const onDragOver = useCallback((e: DragEvent<HTMLElement>) => {
     if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
   }, []);
@@ -170,5 +174,5 @@ export function useEditorFile({ doc, look, say, toast, onClose }: FileDeps) {
     naming && createElement(NameDialog, { initial: naming.initial, onDone: (n: string | null) => { naming.resolve(n); setNaming(null); } }),
   );
 
-  return { fileRef, builtin, save, settle, pick, done, discard, exportFile, onImportFile, onDragOver, onDrop, classic, dialogs };
+  return { builtin, save, settle, pick, done, discard, exportFile, pickImport, onDragOver, onDrop, classic, dialogs };
 }

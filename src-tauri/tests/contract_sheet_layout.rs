@@ -144,6 +144,17 @@ fn the_engines_preview_and_swap_match_the_ui_types() {
     };
     let swap = app.adapt_swap(&id, &l, &look, view, pair).expect("swap");
     check(&c, "SwapOutcome", &swap);
+    // The arrangement menu's "fits better" (§11.2.8) uses the swap's measure: after a swap both
+    // blocks are on their best arrangement, so nothing is marked.
+    for block in ["p1-attacks", "p1-skills"] {
+        let better = app
+            .better_arrangement(&id, &swap.layout, &look, view, (0, block))
+            .expect("better");
+        assert_eq!(better, None, "{block}");
+    }
+    assert!(app
+        .better_arrangement(&id, &l, &look, view, (0, "nope"))
+        .is_err());
 }
 
 /// The web mock's block catalogue (`ui/src/api/generated/sheet-catalogue.json`, read by

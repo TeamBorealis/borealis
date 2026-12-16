@@ -99,8 +99,10 @@
 .le-h-e { right: calc(-8px / var(--le-scale, 1)); top: calc(50% - 4.5px / var(--le-scale, 1)); cursor: ew-resize; }
 .le-h-s { bottom: calc(-8px / var(--le-scale, 1)); left: calc(50% - 4.5px / var(--le-scale, 1)); cursor: ns-resize; }
 .le-h-se { right: calc(-8px / var(--le-scale, 1)); bottom: calc(-8px / var(--le-scale, 1)); cursor: nwse-resize; }
-.le-chip-cont { position: absolute; right: calc(4px / var(--le-scale, 1)); bottom: calc(4px / var(--le-scale, 1)); z-index: 4; display: inline-flex; align-items: center; gap: calc(2px / var(--le-scale, 1)); padding: calc(1px / var(--le-scale, 1)) calc(5px / var(--le-scale, 1)) calc(1px / var(--le-scale, 1)) calc(3px / var(--le-scale, 1)); background: #242425; color: #e6e6e6; font: 600 calc(10.5px / var(--le-scale, 1))/1.2 "Selawik", "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 3px #0006; pointer-events: none; }
-.le-chip-cont .le-i { width: calc(11px / var(--le-scale, 1)); height: calc(11px / var(--le-scale, 1)); }
+/* the ↪ chip sits in the page margin beside its block (chips.ts), never over sheet text: its size follows the zoom, but
+   never more than CHIP_MAX_W_PT x CHIP_MAX_H_PT on the page, so it always fits the 42 pt margin */
+.le-chip-cont { --le-cu: min(calc(1px / var(--le-scale, 1)), 1.2px); position: absolute; z-index: 4; display: inline-flex; align-items: center; box-sizing: border-box; max-width: 34pt; max-height: 13pt; overflow: hidden; gap: calc(2 * var(--le-cu)); padding: var(--le-cu) calc(5 * var(--le-cu)) var(--le-cu) calc(3 * var(--le-cu)); background: #242425; color: #e6e6e6; font: 600 calc(10.5 * var(--le-cu))/1.2 "Selawik", "Segoe UI", system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px #0006; pointer-events: none; }
+.le-chip-cont .le-i { flex: none; width: calc(11 * var(--le-cu)); height: calc(11 * var(--le-cu)); }
 .le-ghost { position: absolute; z-index: 7; border: 1.3pt dashed var(--gold); background: #b3800014; pointer-events: none; display: grid; place-items: center; padding: 4pt; text-align: center; color: #5c4200; }
 .le-ghost.swap { background: #b3800026; }
 .le-ghost.swap2 { border-color: #2f6b8f; background: #2f6b8f22; color: #1d4a66; }
@@ -117,7 +119,7 @@
 .le-barb[aria-expanded="true"] { background: var(--le-btn-on); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .le-barb:hover { background: #2c2c2d; } }
 .le-bar-sep { width: 1px; height: 16px; background: #333; }
-.le-more { position: absolute; left: calc(100% + 5px); top: -1px; z-index: 9; width: 272px; padding: 8px 12px 12px; background: var(--le-pop); border: 1px solid var(--le-pop-line); box-shadow: 0 6px 18px rgb(0 0 0 / 45%); color: var(--le-body); white-space: normal; cursor: default; }
+.le-more { position: absolute; left: calc(100% + 5px); top: -1px; z-index: 9; box-sizing: border-box; width: 298px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px 12px; background: var(--le-pop); border: 1px solid var(--le-pop-line); box-shadow: 0 6px 18px rgb(0 0 0 / 45%); color: var(--le-body); white-space: normal; cursor: default; }
 .le-more.flip { left: -1px; top: calc(100% + 5px); }
 .le-mh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .le-mh b { font-size: 12px; font-weight: 600; color: var(--le-text); }
@@ -138,10 +140,12 @@
 .le-sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #bbb; transition: left .12s; }
 .le-sw[aria-checked="true"] { background: #7a5a10; }
 .le-sw[aria-checked="true"]::after { left: 18px; background: var(--gold); }
-.le-tiles { display: flex; gap: 6px; }
-.le-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 56px; padding: 4px 0 3px; background: #1e1e1f; border: 1px solid #333; border-radius: 0; font-size: 10.5px; color: var(--le-body); cursor: pointer; }
+/* a frame tile is exactly the box it draws (its accessibility frame is that box, so a click at its centre lands on it):
+   fixed size, nothing positioned or overflowing outside it */
+.le-tiles { display: flex; align-items: flex-start; gap: 6px; height: 48px; }
+.le-tile { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; contain: layout paint; gap: 3px; width: 56px; height: 48px; min-height: 0; padding: 4px 0 3px; line-height: 13px; background: #1e1e1f; border: 1px solid #333; border-radius: 0; font-size: 10.5px; color: var(--le-body); cursor: pointer; }
 .le-tile[aria-pressed="true"] { border-color: var(--le-muted); background: #2a2a2b; color: #fff; }
-.le-fpic { position: relative; width: 34px; height: 22px; background: #f4f4f2; }
+.le-fpic { position: relative; display: block; flex: none; overflow: hidden; width: 34px; height: 22px; background: #f4f4f2; }
 .le-fpic b { position: absolute; left: 4px; right: 4px; top: 4px; bottom: 4px; }
 .le-fpic.open b { bottom: auto; border-top: 2px solid #555; }
 .le-fpic.open b::after { content: ""; position: absolute; left: 0; right: 0; top: 5px; border-top: 1px solid #aaa; }

@@ -10,9 +10,14 @@ interface Pending { bytes: string; fileName: string; existing: string }
 
 /**
  * Import a `.sheet-layout.json` (§10): validated by the backend, the report shown, and "Replace" or "Keep both" asked
- * when a layout with the same id is already here. Returns `start(file)` and the dialogs to render.
+ * when a layout with the same id is already here. Returns `start(file)`, `startRead` for a file the backend read, and the dialogs to render.
  */
-export function useLayoutImport(onDone: (r: LayoutImportResult) => void): { start: (file: File) => Promise<void>; dialogs: ReactNode } {
+export function useLayoutImport(onDone: (r: LayoutImportResult) => void): {
+  start: (file: File) => Promise<void>;
+  /** A file already read (a native pick): its contents as base64. */
+  startRead: (bytesBase64: string, fileName: string) => Promise<void>;
+  dialogs: ReactNode;
+} {
   const api = useApi();
   const toast = useToast();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -50,5 +55,5 @@ export function useLayoutImport(onDone: (r: LayoutImportResult) => void): { star
       )}
     </>
   );
-  return { start, dialogs };
+  return { start, startRead: run, dialogs };
 }

@@ -54,7 +54,7 @@ import { referenceRows, spellListNames, wordRows } from "./homebrew-check";
 import { SKILL_NAME_PICKER } from "./homebrew-skills";
 import { MOCK_LAYOUT_CATALOGUE } from "./sheet-catalogue";
 import { listMockDesigns, mockDesignInfo, MOCK_DESIGNS } from "./sheet-designs";
-import { mockAdaptSwap, mockComposePreview, mockNearestNeighbour } from "./sheet-engine-mock";
+import { mockAdaptSwap, mockBetterArrangement, mockComposePreview, mockNearestNeighbour } from "./sheet-engine-mock";
 import { leavesOut, MockSheetLayouts } from "./sheet-layouts";
 
 export interface MockApiOptions {
@@ -792,6 +792,7 @@ export class MockApi implements Api {
     return mockComposePreview(layout, paper, mockDesignInfo(look.design, snap.level.classes, look.artAmount, false, ink), leavesOut(layout));
   }
   async adaptSwap({ characterId, layout, page, a, b }: Parameters<Api["adaptSwap"]>[0]) { await this.tick(); this.get(characterId); return mockAdaptSwap(layout, page, a, b); }
+  async betterArrangement({ characterId, layout, page, block }: Parameters<Api["betterArrangement"]>[0]) { await this.tick(); this.get(characterId); return mockBetterArrangement(layout, page, block); }
   async nearestNeighbour({ layout, page, block, direction }: Parameters<Api["nearestNeighbour"]>[0]) { await this.tick(); return mockNearestNeighbour(layout, page, block, direction); }
 
   /* ---------- settings ---------- */

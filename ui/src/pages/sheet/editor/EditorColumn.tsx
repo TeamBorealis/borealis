@@ -3,10 +3,10 @@
  * the ⋯ menu beside it), Classic, design and art amount; then Add block, undo, redo and Done; then one quiet status line.
  * The whole column is the drop target that removes a dragged block.
  */
-import { type ChangeEvent, type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import type { LayoutCatalogue, SheetLayout, UnplacedBlockInfo } from "../../../api/contract";
 import { type LookPanelEditor, SheetLookPanel } from "../SheetLookPanel";
-import { LAYOUT_FILE_ACCEPT, type SheetLookState } from "../pickers";
+import type { SheetLookState } from "../pickers";
 import { AddBlockList } from "./AddBlockList";
 import { CheckIcon, DotsIcon, PlusIcon, RedoIcon, UndoIcon } from "./icons";
 import { type MenuEntry, PopupMenu } from "./PopupMenu";
@@ -24,8 +24,6 @@ export interface EditorColumnProps {
   status: string | null;
   /** "Drop here to remove <name>" while a block is dragged over the column. */
   deleteHint: string | null;
-  fileRef: RefObject<HTMLInputElement>;
-  onImportFile(e: ChangeEvent<HTMLInputElement>): void;
   onUndo(): void;
   onRedo(): void;
   onDone(): void;
@@ -64,7 +62,6 @@ export function EditorColumn(p: EditorColumnProps) {
         {p.adding && <AddBlockList {...p.add} onClose={(back) => { p.onAdding(false); if (back) p.addRef.current?.focus(); }} />}
       </div>
       <p className="le-status" role="status">{p.status ?? ""}</p>
-      <input ref={p.fileRef} type="file" accept={LAYOUT_FILE_ACCEPT} hidden aria-label="Import a layout file" onChange={p.onImportFile} />
       {p.children}
     </aside>
   );

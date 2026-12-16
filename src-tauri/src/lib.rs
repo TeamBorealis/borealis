@@ -150,6 +150,7 @@ pub mod import_service;
 #[cfg(ai_cli)]
 pub mod import_sources;
 pub mod item_categories;
+pub mod layout_folder;
 pub mod levels_api;
 pub mod library;
 pub mod links;
@@ -486,6 +487,7 @@ pub fn run() {
             commands_sheet_layout::design_info,
             commands_sheet_layout::compose_preview,
             commands_sheet_layout::adapt_swap,
+            commands_sheet_layout::better_arrangement,
             commands_sheet_layout::nearest_neighbour,
             commands_gear::search_compendium,
             commands_gear::get_element,

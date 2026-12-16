@@ -119,6 +119,7 @@ import type {
   SheetShare,
   SheetPaper,
   AdaptSwapRequest,
+  BetterArrangementRequest,
   ComposedPreview,
   ComposePreviewRequest,
   DesignInfo,
@@ -447,6 +448,9 @@ export interface ApiMethods {
   composePreview(args: ComposePreviewRequest): Promise<ComposedPreview>;
   /** Swap two blocks of one page (§11.2): rectangles exchanged exactly, each block adapted for this character. */
   adaptSwap(args: AdaptSwapRequest): Promise<SwapOutcome>;
+  /** The arrangement the block fits better in, by the swap's own measure (§11.2.3, §11.2.8): the arrangement menu marks it.
+   * Null when the block fits at its base size or its arrangement is already the best. */
+  betterArrangement(args: BetterArrangementRequest): Promise<string | null>;
   /** The block Alt+arrow swaps with (§11.2.7): nearest gap, then largest overlap, then reading order; null when none. */
   nearestNeighbour(args: { layout: SheetLayout; page: number; block: string; direction: SwapDirection }): Promise<string | null>;
 
@@ -888,6 +892,7 @@ export const COMMANDS = {
   designInfo: "design_info",
   composePreview: "compose_preview",
   adaptSwap: "adapt_swap",
+  betterArrangement: "better_arrangement",
   nearestNeighbour: "nearest_neighbour",
   searchCompendium: "search_compendium",
   getElement: "get_element",

@@ -48,6 +48,8 @@ pub enum PickPurpose {
     /// A file dropped on the window from the OS. Minted only by the native drag-drop handler
     /// (`picked_files::grant_drop`), never by `pick_path`.
     DroppedFile,
+    /// A sheet layout file for the layout editor's Import… (#87; read once with `take_picked_files`).
+    LayoutFile,
     /// A `.borealis` bundle to preview and apply (File > Open bundle, a drop on the window, or the
     /// OS "open with"). It is opened by path in the backend, never read into the webview.
     BundleFile,
@@ -243,6 +245,7 @@ mod tests {
             PickPurpose::PortraitLibraryDir,
             PickPurpose::VaultDir,
             PickPurpose::VaultAttachment,
+            PickPurpose::LayoutFile,
         ]
         .iter()
         .map(|p| {
@@ -265,7 +268,8 @@ mod tests {
                 "bundle-file",
                 "portrait-library-dir",
                 "vault-dir",
-                "vault-attachment"
+                "vault-attachment",
+                "layout-file"
             ]
         );
     }

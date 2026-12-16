@@ -224,7 +224,7 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
   const menuActions: LayoutMenuActions = {
     saveAs: () => void file.save(true), layoutSettings: () => setDialog("layout"),
     addPage: pages.add, duplicatePage: pages.duplicate, movePage: pages.move, removePage: () => void pages.remove(), pageSettings: () => setDialog("page"),
-    importFile: () => file.fileRef.current?.click(), exportFile: () => void file.exportFile(),
+    importFile: () => void file.pickImport(), exportFile: () => void file.exportFile(),
     paper: setPaper, zoom: setZoom, ink: setInk, shortcuts: () => setDialog("keys"), discard: file.discard,
   };
   const pageCount = layout?.pages.length ?? 1;
@@ -238,7 +238,7 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
     <div className="v4-sheet le-root" onKeyDown={onRootKey} onDragOver={file.onDragOver} onDrop={file.onDrop} data-dirty={doc.dirty || undefined}>
       <EditorColumn
         columnRef={columnRef} look={look} error={doc.error} canUndo={doc.canUndo} canRedo={doc.canRedo}
-        status={statusLine(preview, missing)} deleteHint={deleteHint} fileRef={file.fileRef} onImportFile={file.onImportFile}
+        status={statusLine(preview, missing)} deleteHint={deleteHint}
         onUndo={undo} onRedo={redo} onDone={() => void file.done()}
         adding={adding} addRef={addRef} onAdding={(open) => { if (open) doc.view({ selected: null }); setAdding(open); }}
         panel={{
@@ -261,7 +261,8 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
           onArtLoad={() => painted("pagePainted")} held={heldArt}
           bar={sel && (
             <BlockBar key={sel.id} layout={layout} block={sel} cat={cat} report={reports.get(sel.id)} rect={rects.get(sel.id) ?? cellRectPt(geometry, sel)} scale={scale} barRef={barRef}
-              onChange={(p, m) => acts.patch(sel.id, p, m)} onRemove={() => acts.remove(sel.id)} onBack={() => focusBlock(els.pageRef.current, sel.id)} />
+              onChange={(p, m) => acts.patch(sel.id, p, m)} onRemove={() => acts.remove(sel.id)} onBack={() => focusBlock(els.pageRef.current, sel.id)}
+              measureBetter={() => doc.better(page, sel.id)} />
           )}
         />
       ) : (

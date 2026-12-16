@@ -225,6 +225,45 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     await expect(live(ctx)).toHaveText('Arrangement: 2 columns.');
   });
 
+  test('More opened from a block at the foot of the page stays in the window; its frame tiles are the boxes they draw', async (ctx) => {
+    await openEditor(ctx);
+    // Equipment ends on the last row of page 1 (the sheet-layouts tutorial opened More from Attacks there).
+    await ctx.screen.getByRole('group', /^Equipment, column 9, row 53/).tap();
+    const bar = ctx.screen.getByRole('toolbar', 'Equipment');
+    await bar.getByRole('button', 'More options for Equipment').tap();
+    const more = ctx.screen.getByRole('group', 'More options for Equipment');
+    await expect(more).toBeVisible();
+    let box = '';
+    for (let i = 0; i < 30; i++) {
+      box = await ctx.browser.evaluate((_: null) => {
+        const p = document.querySelector<HTMLElement>('.le-more')!;
+        const r = p.getBoundingClientRect();
+        const inside = r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+        // Whatever does not fit scrolls inside: the last row ("When empty") is reachable.
+        const reachable = p.scrollHeight <= p.clientHeight + 1 || getComputedStyle(p).overflowY === 'auto';
+        return inside && reachable ? 'inside' : `${Math.round(r.top)}..${Math.round(r.bottom)} of ${window.innerHeight}`;
+      }, null);
+      if (box === 'inside') break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expectEqual('More stays inside the window', 'inside', box);
+    await expect(more.getByRole('group', 'When empty')).toBeVisible();
+    const tiles = await ctx.browser.evaluate((_: null) => {
+      const out: string[] = [];
+      for (const t of document.querySelectorAll<HTMLElement>('.le-more .le-tile')) {
+        t.scrollIntoView({ block: 'nearest' });
+        const r = t.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const ok = r.height >= 30 && r.height <= 60 && r.width <= 60 && !!hit && t.contains(hit);
+        if (!ok) out.push(`${t.textContent}: ${Math.round(r.width)} x ${Math.round(r.height)}, centre hits ${hit?.className ?? 'nothing'}`);
+      }
+      return out.join('; ');
+    }, null);
+    expectEqual('every frame tile is the box it draws, and its centre is on it', '', tiles);
+    await more.getByRole('button', 'Card').tap();
+    await expect(more.getByRole('button', 'Card')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('Compact: a block whose edge moved is outlined where it printed, not at its cells (§7 rule 12)', async (ctx) => {
     await openEditor(ctx);
     await ctx.screen.getByRole('button', /^Layout \(all characters\)/).tap();

@@ -173,6 +173,31 @@ describe("#87 layout editor: the block's bar and More", () => {
     await waitFor(() => expect(panel.getByRole("button", { name: "Leave blank" }).getAttribute("aria-pressed")).toBe("true"));
   });
 
+  it("the arrangement menu marks the engine's measured better fit for the block (§11.2.8)", async () => {
+    const { api, user, id } = await openEditor();
+    const cat = await api.layoutCatalogue();
+    const skills = cat.kinds.find((k) => k.id === "skills")!;
+    const other = skills.arrangements[skills.arrangements.length - 1]!;
+    const better = vi.spyOn(api, "betterArrangement").mockResolvedValue(other.id);
+    await user.click(block(/^Skills,/));
+    const bar = within(screen.getByRole("toolbar", { name: "Skills" }));
+    await waitFor(() => expect(better).toHaveBeenCalledWith(expect.objectContaining({ characterId: id, page: 0, block: expect.any(String) })));
+    await user.click(bar.getByRole("button", { name: /^Arrangement: / }));
+    const items = within(screen.getByRole("menu", { name: "Arrangement" })).getAllByRole("menuitemradio");
+    expect(items[0]?.textContent).toContain(`${other.name} (fits better)`);
+    expect(items.filter((i) => i.textContent?.includes("(fits better)"))).toHaveLength(1);
+  });
+
+  it("the arrangement menu marks nothing when the engine finds no better fit", async () => {
+    const { api, user } = await openEditor();
+    vi.spyOn(api, "betterArrangement").mockResolvedValue(null);
+    await user.click(block(/^Skills,/));
+    const bar = within(screen.getByRole("toolbar", { name: "Skills" }));
+    await user.click(bar.getByRole("button", { name: /^Arrangement: / }));
+    const items = within(screen.getByRole("menu", { name: "Arrangement" })).getAllByRole("menuitemradio");
+    expect(items.some((i) => i.textContent?.includes("(fits better)"))).toBe(false);
+  });
+
   it("picks an arrangement from the bar, announced; the bin removes the block", async () => {
     const { user } = await openEditor();
     await user.click(block(/^Skills,/));
@@ -337,6 +362,26 @@ describe("#87 layout editor: saving", () => {
     await said("Exported Borealis.sheet-layout.json.");
     expect(document.body.textContent).not.toContain("/Users/");
     expect(document.body.textContent).not.toContain("Documents");
+  });
+
+  it("Import... opens the layout-file picker (in the layout folder) and opens the picked file", async () => {
+    const { api, user } = await openEditor();
+    const blank = await api.readLayout({ layoutId: "builtin:blank" });
+    api.picks.contents.set("/home/me/Documents/Table Night.sheet-layout.json", btoa(JSON.stringify({ ...blank, id: "table-night", name: "Table Night" })));
+    const pick = vi.spyOn(api, "pickPath");
+    await menu(user, "Import...");
+    await said("Imported Table Night.");
+    expect(pick).toHaveBeenCalledWith({ purpose: "layout-file" });
+    expect(screen.queryByLabelText("Import a layout file")).toBeNull();
+  });
+
+  it("a cancelled Import... changes nothing", async () => {
+    const { api, user } = await openEditor();
+    api.picks.next = null;
+    const take = vi.spyOn(api, "takePickedFiles");
+    await menu(user, "Import...");
+    await waitFor(() => expect(api.picks.next).toBeUndefined());
+    expect(take).not.toHaveBeenCalled();
   });
 
   it("a layout file the OS drops on the desktop app opens in the open editor and is put in use", async () => {

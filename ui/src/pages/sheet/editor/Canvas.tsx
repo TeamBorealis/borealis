@@ -2,6 +2,9 @@ import { type KeyboardEvent, type ReactNode, useMemo } from "react";
 import type { BlockReport, LayoutCatalogue, LayoutPage } from "../../../api/contract";
 import { framePageArt } from "../previewFrame";
 import { BlockView } from "./BlockView";
+import { chipSpots, type ChipSpot } from "./chips";
+import { ContinuesIcon } from "./icons";
+import { continuesOn } from "./previewPages";
 import { cellRectPt, readingOrder, type PaperGeometry } from "./geometry";
 import { gapLine, type StackPage } from "./pageStack";
 import type { PtRect } from "./printedRects";
@@ -49,6 +52,16 @@ function GhostView({ g, geometry }: { g: Ghost; geometry: PaperGeometry }) {
   );
 }
 
+/** A ↪ chip in the page margin beside its block (`chips.ts`): the page the block continues on. */
+function ContinuesChip({ block, page, spot, width }: { block: string; page: number; spot: ChipSpot; width: number }) {
+  const at = spot.side === "left" ? { right: `${width - spot.edge}pt` } : { left: `${spot.edge}pt` };
+  return (
+    <span className={`le-chip-cont ${spot.side}`} data-continues={page} data-block={block} aria-hidden="true" style={{ top: `${spot.top}pt`, ...at }}>
+      <ContinuesIcon />{page}
+    </span>
+  );
+}
+
 /** The engine's HTML of a page, drawn under the block outlines; `onLoad` once it is drawn. */
 function PageArt({ html, onLoad }: { html: string; onLoad?: () => void }) {
   const doc = useMemo(() => (html ? framePageArt(html) : ""), [html]);
@@ -77,6 +90,18 @@ export function Canvas(p: CanvasProps) {
   const html = p.stack.html;
   const gap = gapLine(p.stack);
   const cls = ["le-page", p.classic && "classic", p.ink && "ink", cont && "cont"].filter(Boolean).join(" ");
+  const blocks = p.page?.blocks;
+  const chips = useMemo(() => {
+    const pages = new Map<string, number>();
+    const rects = new Map<string, PtRect>();
+    for (const b of cont ? [] : blocks ?? []) {
+      const n = continuesOn(p.reports.get(b.id));
+      if (n === null) continue;
+      pages.set(b.id, n);
+      rects.set(b.id, p.rects.get(b.id) ?? cellRectPt(g, b));
+    }
+    return [...chipSpots(rects, g)].map(([id, spot]) => ({ id, spot, page: pages.get(id) ?? 0 }));
+  }, [blocks, cont, g, p.reports, p.rects]);
   const style = { width: `${g.width}pt`, height: `${g.height}pt`, transform: `scale(${p.scale})`, ["--le-accent" as string]: p.accent, ["--le-scale" as string]: String(p.scale) };
   return (
     <div className="le-sheet" data-page={p.stack.index} data-kind={p.stack.kind} data-key={p.stack.key}>
@@ -110,6 +135,7 @@ export function Canvas(p: CanvasProps) {
               onFocus={(id) => { if (p.selected !== id) p.onSelect(id); }}
             />
           ))}
+          {chips.map((c) => <ContinuesChip key={c.id} block={c.id} page={c.page} spot={c.spot} width={g.width} />)}
           {p.ghosts.map((x) => <GhostView key={x.key} g={x} geometry={g} />)}
           {p.held ? <HeldArt html={p.held.html} onLoad={p.held.onLoad} /> : null}
         </div>

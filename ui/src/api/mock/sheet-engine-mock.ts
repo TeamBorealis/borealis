@@ -1,11 +1,11 @@
 // MOCK of the sheet engine's editor seams (#87, spec §11.2, §13) for the web mock and vitest only. The app calls the real
-// engine (`borealis_sheet::compose_preview`, `adapt_swap`, `nearest_neighbour`); the browser cannot run Rust, so this
+// engine (`borealis_sheet::compose_preview`, `adapt_swap`, `better_arrangement`, `nearest_neighbour`); the browser cannot run Rust, so this
 // file returns the engine's shapes from the grid and the catalogue's comfortable sizes alone. It measures no text:
 // - a block is "overflowing" when its rectangle has less than half the area its arrangement is comfortable at
 //   (flow blocks continue on a continuation page, whole blocks print in full there); everything else "fits";
 // - a swap exchanges the two rectangles exactly and picks each block's arrangement by the last rules of §11.2.3 only
 //   (the layout's family, the comfortable size that misses the rectangle by the fewest cells, the current one, catalogue
-//   order);
+//   order); the arrangement menu's "fits better" is that pick for a block under its comfortable size;
 // - flexible edges (`"flex": true`, spec §7 rule 12): where one flexible block sits right above another with the same
 //   columns, the edge between them moves by whole rows so a block under its comfortable height takes the rows the other
 //   has over its own (the engine measures text and also moves edges between groups of blocks); the report's `rect` is
@@ -147,6 +147,16 @@ export function mockAdaptSwap(layout: SheetLayout, page: number, a: string, b: s
   const sa = describe(na, arrangementOf(ba), layout.text.base);
   const sb = describe(nb, arrangementOf(bb), layout.text.base);
   return { layout: next, blocks: [sa, sb], toast: `Swapped ${sa.name} (${sa.detail}) and ${sb.name} (${sb.detail}).` };
+}
+
+/** The arrangement a block below its comfortable size fits better in (§11.2.8): the swap's pick, when it is another. */
+export function mockBetterArrangement(layout: SheetLayout, page: number, block: string): string | null {
+  const b = layout.pages[page]?.blocks.find((x) => x.id === block);
+  if (!b) throw apiError("invalid_argument", "Cannot measure the block: the page has no such block.");
+  const a = arrangementInfo(b);
+  if (!a || shortfall(a, b.w, b.h) === 0) return null;
+  const best = adapt(b, layout.style === "classic");
+  return best === arrangementOf(b) ? null : best;
 }
 
 /** The engine's Alt+arrow neighbour (§11.2.7): nearest gap, then largest overlap, then reading order (top, start). */

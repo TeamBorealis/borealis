@@ -313,6 +313,21 @@
     "name": "CharacterSnapshot"
    }
   },
+  "better_arrangement": {
+   "args": {
+    "block": false,
+    "characterId": false,
+    "ink": false,
+    "layout": false,
+    "look": false,
+    "page": false,
+    "paper": false
+   },
+   "method": "betterArrangement",
+   "response": {
+    "k": "prim"
+   }
+  },
   "bundle_accept": {
    "args": {
     "bundleId": false

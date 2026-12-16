@@ -24,6 +24,9 @@ pub const DROP_EXTENSIONS: &[&str] = &["xml", "index", "zip", "json", "dnd5e"];
 pub const BUNDLE_EXTENSION: &str = "borealis";
 /// What the "Load Character" panel may return.
 pub const CHARACTER_EXTENSIONS: &[&str] = &["dnd5e", "json"];
+
+/// What the layout editor's Import… reads (`*.sheet-layout.json`, or any `.json` a user renamed).
+pub const LAYOUT_EXTENSIONS: &[&str] = &["json"];
 /// Most bytes one `take_picked_files` call reads in total.
 pub const MAX_READ_BYTES: u64 = MAX_PACK_BYTES as u64;
 
@@ -54,6 +57,7 @@ pub fn readable_extensions(purpose: PickPurpose) -> Option<&'static [&'static st
     match purpose {
         PickPurpose::DroppedFile => Some(DROP_EXTENSIONS),
         PickPurpose::CharacterFile => Some(CHARACTER_EXTENSIONS),
+        PickPurpose::LayoutFile => Some(LAYOUT_EXTENSIONS),
         _ => None,
     }
 }
@@ -344,6 +348,31 @@ mod tests {
         assert!(take_picked_files(&picks, PickPurpose::CharacterFile, &[empty_t]).is_err());
         let read = take_picked_files(&picks, PickPurpose::CharacterFile, &[hero_t]).unwrap();
         assert_eq!(read[0].file_name, "h.dnd5e");
+    }
+
+    #[test]
+    fn layout_picks_read_json_only_and_only_as_layout_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let picks = PickedPaths::default();
+        let [layout, other] = <[PathBuf; 2]>::try_from(files(
+            dir.path(),
+            &["Table Night.sheet-layout.json", "hero.dnd5e"],
+        ))
+        .unwrap();
+        let grant = |p: &PathBuf| {
+            picks
+                .grant(p.clone(), PickPurpose::LayoutFile)
+                .unwrap()
+                .token
+        };
+        assert!(take_picked_files(&picks, PickPurpose::LayoutFile, &[grant(&other)]).is_err());
+        let t = grant(&layout);
+        assert!(
+            take_picked_files(&picks, PickPurpose::CharacterFile, std::slice::from_ref(&t))
+                .is_err()
+        );
+        let read = take_picked_files(&picks, PickPurpose::LayoutFile, &[t]).unwrap();
+        assert_eq!(read[0].file_name, "Table Night.sheet-layout.json");
     }
 
     #[test]

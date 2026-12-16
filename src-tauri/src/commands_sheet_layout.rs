@@ -90,13 +90,18 @@ fn save_layout_file(
     file_name: String,
     bytes: &[u8],
 ) -> ApiResult<ExportResult> {
+    use tauri::Manager;
     use tauri_plugin_dialog::DialogExt;
-    let picked = app
+    let mut dialog = app
         .dialog()
         .file()
         .add_filter("Sheet layout", &["json"])
-        .set_file_name(&file_name)
-        .blocking_save_file();
+        .set_file_name(&file_name);
+    // The same folder Import… opens in: the last layout folder, else Documents.
+    if let Some(dir) = crate::layout_folder::next_dir(app.path().document_dir().ok()) {
+        dialog = dialog.set_directory(dir);
+    }
+    let picked = dialog.blocking_save_file();
     let mut result = ExportResult {
         file_name,
         mime: LAYOUT_MIME.into(),
@@ -110,6 +115,7 @@ fn save_layout_file(
         .into_path()
         .map_err(|_| ApiError::invalid("That location cannot be used."))?;
     std::fs::write(&path, bytes).map_err(|e| ApiError::io("save the layout", e))?;
+    crate::layout_folder::remember(&path);
     // The name the user kept or typed in the dialog, for the UI's message (it never shows the path).
     if let Some(saved) = path.file_name() {
         result.file_name = saved.to_string_lossy().into_owned();
@@ -245,6 +251,29 @@ pub fn adapt_swap(
         &look,
         PreviewView { paper, ink },
         pair,
+    )
+}
+
+/// The arrangement the selected block fits better in (§11.2.8), by the swap's measure; null when
+/// it fits as it is or its arrangement is already the best.
+#[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
+pub fn better_arrangement(
+    state: S<'_>,
+    character_id: String,
+    layout: Layout,
+    look: SheetLookDto,
+    paper: SheetPaperSetting,
+    ink: bool,
+    page: usize,
+    block: String,
+) -> ApiResult<Option<String>> {
+    state.better_arrangement(
+        &character_id,
+        &layout,
+        &look,
+        PreviewView { paper, ink },
+        (page, &block),
     )
 }
 

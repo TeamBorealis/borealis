@@ -1,8 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { BlockReport, LayoutBlock, LayoutCatalogue } from "../../../api/contract";
-import { ContinuesIcon } from "./icons";
 import { arrangementName, arrangementOf, frameOf, kindName, kindOf, titleOf } from "./layoutOps";
-import { continuesOn, goesOnHere } from "./previewPages";
+import { goesOnHere } from "./previewPages";
 import type { PtRect } from "./printedRects";
 
 export interface BlockViewProps {
@@ -34,8 +33,8 @@ export function badgesOf(report: BlockReport | undefined, baseSize: number): { t
 }
 
 /**
- * One block on the page: its frame and title from the layout (until the engine's page is drawn under it), a ↪ chip when it
- * continues on another page, and when selected the three resize handles. Its name says the badges and the engine's warnings
+ * One block on the page: its frame and title from the layout (until the engine's page is drawn under it) and when selected
+ * the three resize handles (its ↪ chip is drawn in the page margin, `chips.ts`). Its name says the badges and the engine's warnings
  * (§15); nothing shows on hover.
  */
 export function BlockView(p: BlockViewProps) {
@@ -47,7 +46,6 @@ export function BlockView(p: BlockViewProps) {
   const arr = arrangementOf(cat, b);
   const known = !!kindOf(cat, b.kind);
   const badges = badgesOf(p.report, p.baseSize);
-  const cont = continuesOn(p.report);
   const cls = ["le-blk", `fr-${frame}`, p.selected && "sel", p.dragging && "dragging", p.swapping && "swapping", p.overlayOnly && "overlay", !known && "unknown"].filter(Boolean).join(" ");
   // The badges and the engine's warnings are in the name (and More), never in a hover tooltip.
   const notes = [...badges.map((x) => x.text.replace(/[⤵→]/g, "")), ...(p.report?.warnings ?? []).map((w) => w.replace(/\.$/, ""))];
@@ -77,7 +75,6 @@ export function BlockView(p: BlockViewProps) {
         <span className="le-h le-h-s" data-h="s" aria-hidden="true" />
         <span className="le-h le-h-se" data-h="se" aria-hidden="true" />
       </>}
-      {cont !== null && <span className="le-chip-cont" data-continues={cont} aria-hidden="true"><ContinuesIcon />{cont}</span>}
     </div>
   );
 }

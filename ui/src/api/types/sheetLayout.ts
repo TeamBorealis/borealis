@@ -358,3 +358,9 @@ export interface AdaptSwapRequest extends ComposePreviewRequest {
   a: string;
   b: string;
 }
+
+/** Block `block` of designed page `page`: which arrangement fits it better (§11.2.8). */
+export interface BetterArrangementRequest extends ComposePreviewRequest {
+  page: number;
+  block: string;
+}

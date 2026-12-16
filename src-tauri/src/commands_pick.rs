@@ -34,11 +34,27 @@ pub fn pick_path(
 ) -> ApiResult<Vec<PickedPathDto>> {
     let start = start_dir
         .map(|d| PathBuf::from(d.trim()))
-        .filter(|d| d.is_absolute() && d.is_dir());
-    native_pick(&app, purpose, start)?
+        .filter(|d| d.is_absolute() && d.is_dir())
+        .or_else(|| default_start(&app, purpose));
+    let picked = native_pick(&app, purpose, start)?;
+    if purpose == PickPurpose::LayoutFile {
+        if let Some(first) = picked.first() {
+            crate::layout_folder::remember(first);
+        }
+    }
+    picked
         .into_iter()
         .map(|path| state.picked.grant(path, purpose))
         .collect()
+}
+
+/// Where a dialog opens when the UI names no folder: a layout file where the last one was exported
+/// or picked, else Documents (#87); every other pick where the OS last pointed.
+fn default_start(app: &AppHandle, purpose: PickPurpose) -> Option<PathBuf> {
+    use tauri::Manager;
+    (purpose == PickPurpose::LayoutFile)
+        .then(|| crate::layout_folder::next_dir(app.path().document_dir().ok()))
+        .flatten()
 }
 
 /// Read and consume `character-file` or `dropped-file` picks. The webview gets file names and
@@ -109,6 +125,11 @@ fn native_pick(
             .blocking_pick_files()
             .unwrap_or_default(),
         PickPurpose::AiOverride => dialog.blocking_pick_file().into_iter().collect(),
+        PickPurpose::LayoutFile => dialog
+            .add_filter("Sheet layout", crate::picked_files::LAYOUT_EXTENSIONS)
+            .blocking_pick_file()
+            .into_iter()
+            .collect(),
         PickPurpose::BundleFile => dialog
             .add_filter("Borealis bundles", &[crate::picked_files::BUNDLE_EXTENSION])
             .blocking_pick_file()

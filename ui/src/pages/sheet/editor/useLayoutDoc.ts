@@ -51,6 +51,8 @@ export interface LayoutDoc {
   setUnplaced(u: UnplacedBlockInfo[]): void;
   /** Drop `a` on `b` (§11.2): the engine's swap for this character and look. */
   swap(page: number, a: string, b: string): Promise<SwapOutcome | null>;
+  /** The arrangement a block fits better in (§11.2.8), measured by the engine as a swap would; null when none. */
+  better(page: number, block: string): Promise<string | null>;
   /** The block Alt+arrow swaps with (§11.2.7), from the engine; null when none. */
   neighbour(page: number, block: string, direction: SwapDirection): Promise<string | null>;
 }
@@ -146,6 +148,15 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
       return null;
     }
   }, [api, characterId, layout, design, artAmount, paper, ink]);
+  // Asked for the selected block only, so a failure (a layout the engine has not caught up with) is no error to show.
+  const better = useCallback(async (page: number, block: string) => {
+    if (!layout) return null;
+    try {
+      return await api.betterArrangement({ characterId, layout, look: { design, artAmount }, paper, ink, page, block });
+    } catch {
+      return null;
+    }
+  }, [api, characterId, layout, design, artAmount, paper, ink]);
   const neighbour = useCallback(async (page: number, block: string, direction: SwapDirection) => {
     if (!layout) return null;
     try {
@@ -161,6 +172,6 @@ export function useLayoutDoc(characterId: string, look: DocLook): LayoutDoc {
     dirty: !!layout && layoutKey(layout) !== savedKey,
     load, adopt, commit, view, undo: doUndo, redo: doRedo,
     canUndo: !!history && canUndo(history), canRedo: !!history && canRedo(history),
-    markSaved, discard, setUnplaced, swap, neighbour,
+    markSaved, discard, setUnplaced, swap, better, neighbour,
   };
 }

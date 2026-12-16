@@ -13,13 +13,14 @@ const MOCK_PICKS: Record<PickPurpose, string> = {
   "vault-dir": "/home/me/Documents/Campaign vault",
   "vault-attachment": "/home/me/Pictures/sketch.png",
   "character-file": "/home/me/Documents/Mira.dnd5e",
+  "layout-file": "/home/me/Documents/Table Night.sheet-layout.json",
   "dropped-file": "",
   "bundle-file": "/home/me/Documents/Mira.borealis",
 };
 
 /** Mirrors `picked_files.rs`: what a drop may carry and what each purpose may read. */
 const DROP_EXT = ["xml", "index", "zip", "json", "dnd5e"];
-const READABLE: Partial<Record<PickPurpose, string[]>> = { "dropped-file": DROP_EXT, "character-file": ["dnd5e", "json"] };
+const READABLE: Partial<Record<PickPurpose, string[]>> = { "dropped-file": DROP_EXT, "character-file": ["dnd5e", "json"], "layout-file": ["json"] };
 const ext = (name: string) => name.toLowerCase().split(".").slice(1).pop() ?? "";
 const baseName = (path: string) => path.split("/").pop() ?? path;
 

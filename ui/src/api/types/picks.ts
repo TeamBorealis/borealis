@@ -11,6 +11,8 @@ export type PickPurpose = "import-file" | "5etools-folder" | "content-folder" | 
   /** A file the notes view copies into the vault's attachment folder (`vaultAttach`). */
   | "vault-attachment"
   | "character-file"
+  /** A sheet layout file for the layout editor's Import… (opens in the last layout folder, else Documents). */
+  | "layout-file"
   /** A `.borealis` bundle for `bundleOpen` (opened by path in the backend, never read into the webview). */
   | "bundle-file"
   /** Minted only by the backend's native drag-drop handler; `pickPath` refuses it. */

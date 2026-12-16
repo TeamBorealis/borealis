@@ -114,6 +114,15 @@ describe('#87 layout editor file actions (web mock)', { tags: ['sheet-layouts'] 
     for (let i = 0; i < 52; i++) await ctx.browser.keyboard.press('Shift+ArrowUp');
     for (let i = 0; i < 10; i++) await ctx.browser.keyboard.press('Shift+ArrowLeft');
     await expect(ctx.browser.locator('.le-chip-cont')).toHaveText(/^\d+$/);
+    // The chip sits in the page margin: it covers no block (every text a block prints lies inside its box).
+    const covered = await ctx.browser.evaluate((_: null) => {
+      const chip = document.querySelector<HTMLElement>('.le-chip-cont')!.getBoundingClientRect();
+      const page = document.querySelector<HTMLElement>('.le-chip-cont')!.closest('.le-page')!;
+      return [...page.querySelectorAll<HTMLElement>('.le-blk')]
+        .filter((b) => { const r = b.getBoundingClientRect(); return chip.left < r.right && r.left < chip.right && chip.top < r.bottom && r.top < chip.bottom; })
+        .map((b) => b.getAttribute('aria-label') ?? '').join('; ');
+    }, null);
+    expectEqual('the chip covers no block', '', covered);
     await expect(ctx.browser.locator('.le-status')).toHaveText(/continues? on pages? \d+/);
     await expect(ctx.screen.getByRole('navigation', 'Pages').getByRole('button', /continues page \d+ \(automatic, read-only\)/)).toBeVisible();
   });
