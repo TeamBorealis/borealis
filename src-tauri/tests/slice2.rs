@@ -700,7 +700,7 @@ fn sheet_preview_and_pdf_export_produce_real_documents() {
         .expect("pdf");
     assert_eq!(
         (pdf.file_name.as_str(), pdf.mime),
-        ("Test_Hero.pdf", "application/pdf")
+        ("Test Hero.pdf", "application/pdf")
     );
     assert!(pdf.bytes.starts_with(b"%PDF-"));
     assert!(pdf.bytes.len() > 5_000, "{} bytes", pdf.bytes.len());
