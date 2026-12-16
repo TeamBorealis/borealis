@@ -34,6 +34,8 @@ mod swap_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_bands;
+#[cfg(test)]
 mod tests_compact;
 #[cfg(test)]
 mod tests_m5;

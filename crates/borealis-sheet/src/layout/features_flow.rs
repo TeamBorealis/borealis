@@ -465,7 +465,10 @@ fn draw_region(cx: &mut Cx, r: &Region, (x, y, w): (f32, f32, f32), h: f32) {
 fn draw_equip_head(cx: &mut Cx, title: &str, hint: Option<&str>, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
     let top = piece_heading(cx.c, (x, y, w), title, hint);
-    let lb = top + 5.0 * k;
+    // The rule closes the head where the first row starts (the head is COLHEAD_H tall), so the
+    // first row has the same room under it as every row under the one above.
+    let rule = top + COLHEAD_H * k;
+    let lb = rule - LABEL_OVER_RULE * k;
     cx.c.open_table();
     cx.c.header_row(|c| {
         c.label(x + 1.0, lb, Align::Start, "EQ.");
@@ -477,8 +480,11 @@ fn draw_equip_head(cx: &mut Cx, title: &str, hint: Option<&str>, (x, y, w): (f32
             c.label(x + w - 2.0, lb, Align::End, "LB");
         }
     });
-    cx.c.hline(x, x + w, top + 8.5 * k, cx.c.pal.ink, 0.9);
+    cx.c.hline(x, x + w, rule, cx.c.pal.ink, 0.9);
 }
+
+/// How far the equipment column labels' baseline sits above the head's rule.
+const LABEL_OVER_RULE: f32 = 3.5;
 
 /// One equipment row as a `TR` of the open equipment table (a table is opened when the column
 /// starts with rows only).

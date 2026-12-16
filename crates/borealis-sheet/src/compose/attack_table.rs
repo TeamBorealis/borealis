@@ -1,6 +1,8 @@
 //! The full attack table of composed pages: name, hit / DC, damage, range and (2024) mastery,
-//! each under its own column label. Every cell's first line sits on the row's one baseline; the
-//! notes (properties, off-hand damage, a cantrip's class) are a second line under the range.
+//! each under its own column label. Every row is its own band between two rules: the same top
+//! padding, then its lines, then the same bottom padding. Every cell's first line sits on the
+//! row's one baseline; the notes (properties, off-hand damage, a cantrip's class) are a second
+//! line under the range, and the row grows by that line only.
 //! Labels take their short forms when a column is narrow, and values shrink to fit their own
 //! column, so no cell runs into the next.
 
@@ -27,10 +29,11 @@ const COL_GAP: f32 = 4.0;
 const MASTERY_MAX_W: f32 = 64.0;
 /// Size of the range, notes and mastery values.
 const SMALL_PT: f32 = 6.0;
-/// Baseline of a one-line row below its top: the row's middle.
-const ONE_LINE_BASE: f32 = 10.5;
-/// Baselines of a row with a second line (the notes under the range).
-const TWO_LINE_BASE: (f32, f32) = (7.6, 13.7);
+/// Baseline of every row's first line below the rule over it (the head's rule for the first row).
+const FIRST_BASE: f32 = 10.5;
+/// How far the second line (the notes under the range) sits below the first: the height a row
+/// with notes grows by.
+const NOTE_PITCH: f32 = 7.0;
 /// Where the column labels sit below the head's top, and the rule under them.
 const LABEL_BASE: f32 = 6.0;
 const HEAD_RULE: f32 = 9.5;
@@ -118,11 +121,8 @@ pub(crate) fn row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: 
     };
     let cols = Cols::new(x, w, d);
     let n = i + 1;
-    let (b1, b2) = if a.notes.is_empty() {
-        (y + ONE_LINE_BASE, y + ONE_LINE_BASE)
-    } else {
-        (y + TWO_LINE_BASE.0, y + TWO_LINE_BASE.1)
-    };
+    let grow = if a.notes.is_empty() { 0.0 } else { NOTE_PITCH };
+    let (b1, b2) = (y + FIRST_BASE, y + FIRST_BASE + grow);
     // One-line cells keep the row's height; each value is set on the row's baseline.
     let cell = |cx: f32, cw: f32| (cx, y + 1.0, cw, ATTACK_ROW - 2.0);
     c.open_group("TR");
@@ -153,7 +153,7 @@ pub(crate) fn row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: 
         &dt,
     );
     small_cells(c, &cols, a, n, (b1, b2));
-    let below = y + ATTACK_ROW;
+    let below = y + ATTACK_ROW + grow;
     c.hline(x, x + w, below, c.pal.rule, 0.5);
     c.close_group();
     below

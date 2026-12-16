@@ -126,7 +126,9 @@ fn col_header(c: &mut Canvas, (x, y, w): (f32, f32, f32)) -> f32 {
         }
         c.label(k.crm.0 + k.crm.1 / 2.0, base, Align::Center, "C R M");
     });
-    let line = y + c.s(COLHEAD_H) - 1.0;
+    // The rule closes the head where the first row (a level's band) starts, so that row has the
+    // same room under it as every row under the one above.
+    let line = y + c.s(COLHEAD_H);
     c.hline(x, x + w, line, c.pal.ink, 0.9);
     c.s(COLHEAD_H)
 }
