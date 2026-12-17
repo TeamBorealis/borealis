@@ -105,6 +105,10 @@ pub mod equipment;
 pub mod error;
 pub mod extras;
 pub mod folder_access;
+// iOS: files that start the app reach the open-with queue (one scene delegate method wrapped, see the module).
+#[cfg(target_os = "ios")]
+#[allow(unsafe_code)]
+mod ios_launch_urls;
 // Mac App Store build only: NSURL security-scoped bookmarks (two Foundation calls objc2 marks unsafe).
 #[cfg(target_os = "ios")]
 #[allow(unsafe_code)]
@@ -380,7 +384,7 @@ pub fn run() {
     // Desktop: the main window reopens where it was last closed (`window_place`).
     #[cfg(desktop)]
     let builder = builder.plugin(window_place::plugin());
-    builder
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         // Semantic search device facts: tier RAM, battery / thermal / background state (S3.1).
         .plugin(semantic_device::init())
@@ -732,14 +736,17 @@ pub fn run() {
             webview_args::apply_env(&mut context);
             context
         })
-        .expect("error while building Borealis")
-        .run(|app, event| {
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            if let tauri::RunEvent::Opened { urls } = &event {
-                commands_content::handle_opened(app, urls);
-            }
-            let _ = (app, event);
-        });
+        .expect("error while building Borealis");
+    // iOS: queue the files that start the app (tao 0.37 drops them; `ios_launch_urls`).
+    #[cfg(target_os = "ios")]
+    ios_launch_urls::install();
+    app.run(|app, event| {
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if let tauri::RunEvent::Opened { urls } = &event {
+            commands_content::handle_opened(app, urls);
+        }
+        let _ = (app, event);
+    });
 }
 
 #[cfg(test)]

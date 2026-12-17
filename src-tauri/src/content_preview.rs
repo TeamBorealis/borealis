@@ -705,6 +705,14 @@ fn convert_json_single(
     })
 }
 
+/// Park the files among the URLs the OS opened Borealis with (macOS and iOS: warm opens through `RunEvent::Opened`,
+/// iOS cold starts through `ios_launch_urls`). URLs that are not `file://` are not files and are skipped.
+pub fn push_opened_urls(urls: &[tauri::Url]) {
+    for path in urls.iter().filter_map(|u| u.to_file_path().ok()) {
+        push_opened_file(&path);
+    }
+}
+
 /// Park a file the OS opened with Borealis until the UI asks for it.
 pub fn push_opened_file(path: &Path) {
     // A `.borealis` bundle is opened by path (`bundle_open`), never read into memory here.

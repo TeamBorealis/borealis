@@ -238,9 +238,7 @@ pub fn take_opened_files(app: AppHandle) -> Vec<OpenedFile> {
 /// Queue files from `RunEvent::Opened` and tell the UI.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub fn handle_opened(app: &AppHandle, urls: &[tauri::Url]) {
-    for path in urls.iter().filter_map(|u| u.to_file_path().ok()) {
-        crate::content_preview::push_opened_file(&path);
-    }
+    crate::content_preview::push_opened_urls(urls);
     let _ = app.emit(EVENT_OPEN_FILE, ());
 }
 

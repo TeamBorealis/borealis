@@ -308,3 +308,47 @@ fn sheet_layout_files_open_with_borealis() {
         "a layout file shared to Borealis"
     );
 }
+
+/// iOS cold starts (board: "a file opened with Borealis while the app is not running is dropped"): tao 0.37 reads
+/// only warm-open URLs, so `ios_launch_urls` wraps its scene connection. tao 0.38 reads the launch URLs itself; with
+/// both, every file that starts the app would be imported twice. Remove `ios_launch_urls.rs` when this fails.
+#[test]
+fn the_ios_launch_url_workaround_goes_when_tao_reads_launch_urls() {
+    let lock = include_str!("../../Cargo.lock");
+    let tao = lock
+        .split("[[package]]")
+        .find(|p| p.contains("\nname = \"tao\"\n"))
+        .expect("tao is in Cargo.lock");
+    assert!(
+        tao.contains("\nversion = \"0.37."),
+        "tao moved past 0.37: it queues iOS launch URLs itself, delete src/ios_launch_urls.rs and its install() call"
+    );
+}
+
+/// The queue the UI drains: `file://` URLs are parked with their bytes, other schemes are not files.
+#[test]
+fn opened_file_urls_are_parked_for_the_ui() {
+    // Arrange: a layout file iOS copied into the app's Inbox, and a link that is not a file.
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("Compact (one page).sheet-layout.json");
+    std::fs::write(&path, br#"{"format":"borealis-sheet-layout"}"#).expect("write");
+    let file = tauri::Url::from_file_path(&path).expect("file URL");
+    let link: tauri::Url = "https://borealisbuilder.com/x.json".parse().expect("URL");
+
+    // Act
+    crate::content_preview::push_opened_urls(&[link, file]);
+    let taken = crate::content_preview::take_opened_files();
+
+    // Assert
+    let mine: Vec<_> = taken
+        .iter()
+        .filter(|f| f.file_name == "Compact (one page).sheet-layout.json")
+        .collect();
+    assert_eq!(mine.len(), 1, "{taken:?}");
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&mine[0].content_base64)
+        .expect("base64");
+    assert_eq!(bytes, br#"{"format":"borealis-sheet-layout"}"#);
+    assert!(mine[0].refused.is_none());
+}
