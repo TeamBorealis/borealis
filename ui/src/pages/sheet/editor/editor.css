@@ -8,9 +8,12 @@
   --le-ink: #1f272b; --le-ink-2: #4e585d; --le-ink-3: #868a86;
   color-scheme: dark;
 }
-.le-root button, .le-root input, .le-root textarea { font: inherit; color: inherit; }
+.le-root button, .le-root input, .le-root textarea { font: inherit; }
+/* the colour is inherited only where a control names none of its own (no specificity: .le-barb, .le-rt, .le-x keep theirs) */
+:where(.le-root) :is(button, input, textarea) { color: inherit; }
 .le-root :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.le-root .aur-menu-item:focus-visible { outline: 0; }
+/* menu items keep the app's highlight and get the editor's 2 px gold ring inside it (§15: the highlight alone is 1.2:1) */
+.le-root .aur-menu-item:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--gold); }
 .le-i { width: 14px; height: 14px; flex: none; }
 .le-grow { flex: 1; }
 
@@ -136,7 +139,7 @@
 .le-fl { margin: 10px 0 4px; font-size: 11px; color: var(--le-muted); }
 .le-seg { display: inline-flex; border: 1px solid #3a3a3a; }
 .le-seg button { min-height: 24px; height: 24px; padding: 0 9px; background: #1e1e1f; border: 0; border-radius: 0; font-size: 11px; font-weight: 600; color: var(--le-body); cursor: pointer; }
-.le-seg button[aria-pressed="true"] { background: #3a3a3b; color: #fff; }
+.le-seg button[aria-pressed="true"] { background: #3a3a3b; color: #fff; box-shadow: inset 0 0 0 1px var(--le-muted); }
 .le-mrow { display: grid; grid-template-columns: 62px 1fr 44px; align-items: center; gap: 8px; min-height: 26px; font-size: 11.5px; }
 .le-mrow input[type="range"] { min-height: 26px; accent-color: var(--gold); }
 .le-mrow output { text-align: end; font-weight: 600; color: var(--le-text); }
@@ -213,3 +216,10 @@
 .le-stage.dark .le-ghost.bad { border-color: #f08a8a; color: #f6b3b3; background: repeating-linear-gradient(45deg, #f08a8a33 0 4pt, transparent 4pt 8pt); }
 .le-stage.dark .le-glb { background: #151a1d; box-shadow: 0 0 0 calc(1px / var(--le-scale, 1)) #6e777b; }
 .le-stage.dark .le-bar, .le-stage.dark .le-more { border-color: #6e777b; }
+
+/* The app's light theme: the left column turns white, so its own text and buttons use the theme's roles (the block bar, More,
+   Add block, the menus' dark panels and the toasts keep the dark look in both themes; the pane stays dark). */
+:root[data-theme="light"] .le-status { color: var(--text-muted); }
+:root[data-theme="light"] .le-error { color: #b42318; }
+:root[data-theme="light"] .le-menu-btn { color: var(--text-muted); }
+:root[data-theme="light"] .le-menu-btn.open, :root[data-theme="light"] .le-btns .le-add-btn.open, :root[data-theme="light"] .le-btns .le-done { background: var(--light-3); color: var(--text); }

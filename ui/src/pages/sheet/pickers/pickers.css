@@ -2,22 +2,23 @@
 .sl-label { display: block; margin: 0 0 3px; font-size: var(--fs-2xs, 10px); font-weight: 600; text-transform: uppercase; color: var(--text-secondary, var(--text-muted)); letter-spacing: .02em; }
 .sl-hint { margin: 3px 0 0; font-size: 11px; line-height: 14.5px; color: var(--text-muted); }
 .sl-design, .sl-layout { position: relative; display: inline-flex; flex-direction: column; min-width: 0; }
-.sl-pick-btn { display: inline-flex; align-items: center; gap: 7px; min-height: var(--target, 26px); height: var(--target, 26px); padding: 0 6px; background: #242425; border: 0; border-radius: 0; color: var(--text-body); font-size: 11px; font-weight: 600; cursor: pointer; max-width: 100%; }
-@media (hover: hover) and (pointer: fine) { .sl-pick-btn:hover { background: #333334; } }
+.sl-pick-btn { display: inline-flex; align-items: center; gap: 7px; min-height: var(--target, 26px); height: var(--target, 26px); padding: 0 6px; background: var(--light-2); border: 0; border-radius: 0; color: var(--text-body); font-size: 11px; font-weight: 600; cursor: pointer; max-width: 100%; }
+@media (hover: hover) and (pointer: fine) { .sl-pick-btn:hover { background: var(--light-3); } }
 .sl-pick-btn:focus-visible, .sl-pop-item:focus-visible, .sl-art input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .sl-pick-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sl-caret { margin-left: 2px; font-size: 9px; color: var(--text-muted); }
 .sl-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border: 1px solid #5a5a5a; background: transparent; }
-.sl-pop { position: absolute; top: 100%; left: 0; z-index: 50; width: 340px; max-height: 420px; overflow: auto; margin-top: 2px; padding: 4px 0; background: #1d1d1e; border: 1px solid #3a3a3b; border-radius: 0; box-shadow: 0 6px 18px rgb(0 0 0 / 45%); }
-.sl-pop-sec { padding: 8px 10px 3px; font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+/* --sl-muted: secondary text in the pop-ups, at least 4.5:1 on their background in both themes */
+.sl-pop { --sl-muted: #9d9d9d; position: absolute; top: 100%; left: 0; z-index: 50; width: 340px; max-height: 420px; overflow: auto; margin-top: 2px; padding: 4px 0; background: #1d1d1e; border: 1px solid #3a3a3b; border-radius: 0; box-shadow: 0 6px 18px rgb(0 0 0 / 45%); }
+.sl-pop-sec { padding: 8px 10px 3px; font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--sl-muted); }
 .sl-pop-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: var(--target, 26px); padding: 4px 10px; background: transparent; border: 0; border-radius: 0; color: var(--text-body); text-align: start; cursor: pointer; font: inherit; }
 .sl-pop-item.nested { padding-inline-start: 28px; }
 .sl-pop-item[aria-checked="true"], .sl-pop-item[aria-selected="true"] { background: var(--gold-soft); }
 @media (hover: hover) and (pointer: fine) { .sl-pop-item:hover { background: #2c2c2d; } }
 .sl-pop-text { display: flex; flex-direction: column; min-width: 0; }
 .sl-pop-text b { font-size: 12px; font-weight: 600; }
-.sl-pop-text small { font-size: 10.5px; color: var(--text-muted); line-height: 13px; }
-.sl-pop-foot { margin: 6px 10px 4px; font-size: 10.5px; line-height: 13px; color: var(--text-muted); }
+.sl-pop-text small { font-size: 10.5px; color: var(--sl-muted); line-height: 13px; }
+.sl-pop-foot { margin: 6px 10px 4px; font-size: 10.5px; line-height: 13px; color: var(--sl-muted); }
 .sl-badge { margin-inline-start: 6px; padding: 0 4px; font-size: 9px; font-weight: 600; text-transform: uppercase; color: #111; background: var(--gold); }
 .sl-thumb { flex: none; }
 .sl-thumb-page { fill: #ffffff; stroke: #6a6a6a; stroke-width: 8; }
@@ -33,3 +34,9 @@
 .sl-classic-art { min-height: var(--target, 26px); display: flex; align-items: center; font-size: 11px; font-weight: 600; color: var(--text-body); }
 .sl-pickwrap { position: relative; display: flex; gap: 2px; }
 .sl-dirty { margin-left: -2px; font-size: 7px; color: var(--text-muted); }
+
+/* The app's light theme: the pop-ups take the app menus' light panel (--menu-bg), and the badge's text turns white on the
+   darker light-theme gold (#111 on #8f6600 is 3.6:1). */
+:root[data-theme="light"] .sl-pop { --sl-muted: var(--text-muted); background: var(--menu-bg); border-color: var(--border-strong); box-shadow: var(--shadow-2); }
+@media (hover: hover) and (pointer: fine) { :root[data-theme="light"] .sl-pop-item:hover { background: var(--menu-select); } }
+:root[data-theme="light"] .sl-badge { color: #fff; }

@@ -204,3 +204,85 @@ describe("#87 the editor's roles and names", () => {
     expect(document.getElementById(box.getAttribute("aria-activedescendant")!)?.getAttribute("aria-selected")).toBe("true");
   }, 60_000);
 });
+
+/* ---------- 1.6 pass (specs/sheet-layout-editor/a11y-pass-1.6.md) ---------- */
+
+const sheetCss = css("../sheet.css");
+
+/** A colour token (`--name: #rrggbb`) of a theme block of tokens.css: the default (dark) root or the light theme. */
+function token(name: string, theme: "dark" | "light"): string {
+  const start = theme === "dark" ? tokensCss.indexOf(":root {") : tokensCss.indexOf(':root[data-theme="light"] {');
+  const block = tokensCss.slice(start, tokensCss.indexOf("}", start));
+  const m = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block);
+  if (!m) throw new Error(`no ${name} in the ${theme} theme`);
+  return m[1]!;
+}
+
+/** The declarations of one exact selector in a stylesheet. */
+function ruleIn(sheet: string, selector: string): string {
+  const at = sheet.split("\n").find((l) => l.startsWith(`${selector} {`));
+  if (!at) throw new Error(`no rule ${selector}`);
+  return at;
+}
+
+describe("#87 1.6 accessibility pass: the editor's own colours win, menus show the focus ring", () => {
+  it("inherits the text colour only with no specificity, so the bar, the rail and the toasts' × keep their own colours", () => {
+    // `.le-root button { color: inherit }` outranked `.le-barb` / `.le-rt`: the rail's numbers were the page's text colour,
+    // #242425 on the dark pane (1.1:1) in the light app theme, and the bar's arrangement the same on the dark bar.
+    expect(editorCss).toContain(":where(.le-root) :is(button, input, textarea) { color: inherit; }");
+    expect(editorCss).not.toMatch(/^\.le-root button[^{]*\{[^}]*color: inherit/m);
+    expect(rule(".le-barb")).toContain("color: var(--le-text)");
+    expect(rule(".le-rt")).toContain("color: var(--le-muted)");
+  });
+
+  it("rings a focused menu item in gold, at least 3:1 on the menu in both themes (the highlight alone is 1.2:1)", () => {
+    expect(rule(".le-root .aur-menu-item:focus-visible")).toContain("box-shadow: inset 0 0 0 2px var(--gold)");
+    expect(contrast(token("--gold", "dark"), VARS["--le-pop"]!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(token("--gold", "light"), token("--menu-bg", "light"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("marks the pressed choice of a segmented control with an outline at least 3:1 against the others", () => {
+    const pressed = rule('.le-seg button[aria-pressed="true"]');
+    expect(pressed).toContain("box-shadow: inset 0 0 0 1px var(--le-muted)");
+    expect(contrast(VARS["--le-muted"]!, "#1e1e1f")).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("#87 1.6 accessibility pass: the Sheet page and the editor in the app's light theme", () => {
+  const themes = ["dark", "light"] as const;
+
+  it.each(themes)("draws the Sheet page's buttons and the pickers from theme roles, text at 4.5:1 (%s)", (theme) => {
+    // Hard-coded #242425 fills under the light theme's #242425 text made them blank boxes.
+    expect(ruleIn(sheetCss, ".sh-btn")).toContain("background: var(--light-2)");
+    expect(ruleIn(pickersCss, ".sl-pick-btn")).toContain("background: var(--light-2)");
+    expect(contrast(token("--text-body", theme), token("--light-2", theme))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("--text-body", theme), token("--light-3", theme))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the pickers' secondary text at 4.5:1 on their pop-up in both themes", () => {
+    expect(ruleIn(pickersCss, ".sl-pop-sec")).toContain("color: var(--sl-muted)");
+    expect(ruleIn(pickersCss, ".sl-pop-text small")).toContain("color: var(--sl-muted)");
+    const dark = /\.sl-pop \{ --sl-muted: (#[0-9a-f]{6});[^}]*background: (#[0-9a-f]{6})/.exec(pickersCss);
+    expect(contrast(dark![1]!, dark![2]!)).toBeGreaterThanOrEqual(4.5);
+    const light = ruleIn(pickersCss, ':root[data-theme="light"] .sl-pop');
+    expect(light).toContain("--sl-muted: var(--text-muted)");
+    expect(light).toContain("background: var(--menu-bg)");
+    expect(contrast(token("--text-muted", "light"), token("--menu-bg", "light"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("--text-body", "light"), token("--menu-bg", "light"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives the In use badge white text on the light theme's gold", () => {
+    expect(ruleIn(pickersCss, ':root[data-theme="light"] .sl-badge')).toContain("color: #fff");
+    expect(contrast("#ffffff", token("--gold", "light"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#111111", token("--gold", "dark"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("draws the editor column's own text and buttons in the light theme's roles on its white column", () => {
+    const white = token("--bg", "light");
+    expect(ruleIn(editorCss, ':root[data-theme="light"] .le-status')).toContain("color: var(--text-muted)");
+    expect(contrast(token("--text-muted", "light"), white)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#b42318", white)).toBeGreaterThanOrEqual(4.5);
+    expect(editorCss).toContain(':root[data-theme="light"] .le-btns .le-done { background: var(--light-3); color: var(--text); }');
+    expect(contrast(token("--text", "light"), token("--light-3", "light"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
