@@ -27,6 +27,7 @@ import { LAYOUT_SCREEN_TITLE, LayoutDesignScreen } from "./LayoutDesignScreen";
 import { scrollBehavior } from "../../lib/motion";
 import { latestRunner } from "./pickers/latestRunner";
 import { DARK_INK_NOTE } from "../settings/SheetTab";
+import { sheetDrawKey } from "./drawKey";
 
 /** Least time between two preview redraws while the art slider is dragged (§9.9). */
 const ART_PREVIEW_GAP_MS = 60;
@@ -39,7 +40,7 @@ function Body() {
   const toast = useToast();
   const { openSettings } = useShell();
   const { snapshot } = useCharacter();
-  const { settings } = useSettings();
+  const { settings, loaded } = useSettings();
   const [preview, setPreview] = useState<SheetPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -81,8 +82,14 @@ function Body() {
     } finally { if (!quiet) setLoading(false); }
   }, [api, id, options]);
 
-  // Phones show the preview only full-screen (TV2 C11/C16), so nothing is generated until Generate Preview is tapped.
-  useEffect(() => { if (settings.sheet.autoGenerate && !phone && !editing) void generate(); }, [settings.sheet.autoGenerate, generate, revision, phone, look.version, editing]);
+  /** B-239: changes when a saved Character sheet setting changes what the sheet draws (theme, paper, layout, art...). */
+  const drawKey = useMemo(() => sheetDrawKey(settings.sheet), [settings.sheet]);
+
+  // Phones show the preview only full-screen (TV2 C11/C16), so nothing is generated until Generate Preview is tapped. It
+  // waits for the stored settings, so the defaults shown until then do not draw a preview that is at once drawn again.
+  useEffect(() => {
+    if (loaded && settings.sheet.autoGenerate && !phone && !editing) void generate();
+  }, [loaded, settings.sheet.autoGenerate, generate, revision, phone, look.version, editing, drawKey]);
 
   // §9.9: a preview on screen follows the art slider while it is dragged (only art moves, so nothing reflows); the amount
   // is kept on release, which redraws once more through look.version.
