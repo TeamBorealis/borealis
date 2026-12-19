@@ -262,6 +262,35 @@ describe('#87 layout editor canvas (web mock)', { tags: ['sheet-layouts'] }, () 
     expectEqual('every frame tile is the box it draws, and its centre is on it', '', tiles);
     await more.getByRole('button', 'Card').tap();
     await expect(more.getByRole('button', 'Card')).toHaveAttribute('aria-pressed', 'true');
+    // B-240: moved to fit, More once covered its own bar; its toggle stays in sight and closes it.
+    const covered = await ctx.browser.evaluate((_: null) => {
+      const t = document.querySelector<HTMLElement>('.le-bar button[aria-label^="More options for"]')!;
+      const r = t.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit && t.contains(hit) ? '' : `the toggle's centre shows ${hit?.className || hit?.tagName || 'nothing'}`;
+    }, null);
+    expectEqual('the More toggle is not covered by More', '', covered);
+    await bar.getByRole('button', 'More options for Equipment').tap();
+    await expect(more).toBeHidden();
+  });
+
+  test('More closes on a click outside the bar, and on Esc while the focus is not in the bar (B-240)', async (ctx) => {
+    await openEditor(ctx);
+    await ctx.screen.getByRole('group', /^Skills,/).tap();
+    const bar = ctx.screen.getByRole('toolbar', 'Skills');
+    const more = ctx.screen.getByRole('group', 'More options for Skills');
+    await bar.getByRole('button', 'More options for Skills').tap();
+    await expect(more).toBeVisible();
+    await ctx.screen.getByRole('heading', 'Edit layout').tap();
+    await expect(more).toBeHidden();
+    await expect(bar).toBeVisible();
+
+    await bar.getByRole('button', 'More options for Skills').tap();
+    await expect(more).toBeVisible();
+    await ctx.browser.evaluate((_: null) => { (document.activeElement as HTMLElement | null)?.blur(); return document.activeElement === document.body; }, null);
+    await ctx.browser.keyboard.press('Escape');
+    await expect(more).toBeHidden();
+    await expect(bar).toBeVisible();
   });
 
   test('More stays clear of the page rail and is drawn over everything under it', async (ctx) => {

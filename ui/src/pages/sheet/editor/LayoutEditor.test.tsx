@@ -173,6 +173,38 @@ describe("#87 layout editor: the block's bar and More", () => {
     await waitFor(() => expect(panel.getByRole("button", { name: "Leave blank" }).getAttribute("aria-pressed")).toBe("true"));
   });
 
+  // B-240 (real-app check 1.6): More was closed only by Esc with the focus in the bar; a click outside left it open.
+  it("More closes on its toggle, on a click outside the bar, and on Esc while the focus is not in the bar", async () => {
+    const { user } = await openEditor();
+    await user.click(block(/^Skills,/));
+    const bar = screen.getByRole("toolbar", { name: "Skills" });
+    const toggle = within(bar).getByRole("button", { name: "More options for Skills" });
+    const panel = () => screen.queryByRole("group", { name: "More options for Skills" });
+
+    await user.click(toggle);
+    expect(panel()).toBeTruthy();
+    await user.click(toggle);
+    expect(panel()).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    // A click inside the panel keeps it; one outside the bar (the left column) closes it, and the block stays selected.
+    await user.click(toggle);
+    await user.click(within(panel()!).getByRole("button", { name: "Card" }));
+    expect(panel()).toBeTruthy();
+    await user.click(within(column()).getByRole("heading", { name: "Edit layout" }));
+    expect(panel()).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Skills" })).toBeTruthy();
+
+    // WebKit leaves the focus where it was when a button is clicked: Esc from there closes More, and the focus goes to the toggle.
+    await user.click(toggle);
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    expect(document.activeElement).toBe(document.body);
+    await user.keyboard("{Escape}");
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    expect(screen.getByRole("toolbar", { name: "Skills" })).toBeTruthy();
+  });
+
   it("the arrangement menu marks the engine's measured better fit for the block (§11.2.8)", async () => {
     const { api, user, id } = await openEditor();
     const cat = await api.layoutCatalogue();

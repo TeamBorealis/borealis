@@ -1,14 +1,15 @@
 /**
  * The small bar on the selected block (§11 redesign, variant A): its arrangement, More (a disclosure whose panel opens
  * beside the bar) and remove. It is drawn over the page at screen size, above the block, or below it when the block
- * starts at the top of the page. Enter on a block puts the focus here; Esc goes back to the block.
+ * starts at the top of the page. Enter on a block puts the focus here; Esc goes back to the block. More closes on its
+ * toggle, on a click outside the bar, and on Esc wherever the focus is (B-240).
  */
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetLayout } from "../../../api/contract";
 import { BlockMore } from "./BlockMore";
 import { BinIcon, DotsIcon } from "./icons";
 import { betterArrangement } from "./inspectorState";
-import { PANEL_MARGIN_PX, placeMore, shiftAcross, visibleAcross, visibleRoom, type MorePlacement } from "./morePlacement";
+import { PANEL_MARGIN_PX, placeMore, placeOffBar, shiftAcross, visibleAcross, visibleRoom, type MorePlacement } from "./morePlacement";
 import { arrangementOf, kindName, kindOf } from "./layoutOps";
 import { PopupMenu, type MenuEntry } from "./PopupMenu";
 import type { PtRect } from "./printedRects";
@@ -101,6 +102,7 @@ export function BlockBar(p: BlockBarProps) {
   const shiftRef = useRef(0);
   const moreRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const name = kindName(cat, b.kind);
   const kind = kindOf(cat, b.kind);
   const arr = kind?.arrangements.find((a) => a.id === arrangementOf(cat, b));
@@ -111,8 +113,9 @@ export function BlockBar(p: BlockBarProps) {
 
   // More opens beside the bar; when that would leave the pane or reach the page rail it opens under the bar instead. It
   // then stays inside the visible area (morePlacement.ts): moved up, and scrolling inside when it is taller than the room;
-  // moved left to end before the rail. Measured again when its content or the window changes size (a new report adds a
-  // warning, a smaller window).
+  // moved left to end before the rail. Opened under the bar, it never moves up over the bar, so its toggle stays in reach
+  // (B-240): it goes above the bar instead when there is more room there. Measured again when its content or the window
+  // changes size (a new report adds a warning, a smaller window).
   useLayoutEffect(() => {
     if (!more) { setFlip(false); setPlace(AT_REST); liftRef.current = 0; shiftRef.current = 0; return; }
     const panel = panelRef.current;
@@ -128,7 +131,10 @@ export function BlockBar(p: BlockBarProps) {
       const { room, railLeft } = acrossOf(pane);
       const shift = shiftAcross(left, now.width, room);
       const overRail = railLeft !== null && left - shift + now.width > railLeft;
-      const next = { ...placeMore(top, panel.scrollHeight, visibleRoom(pane.getBoundingClientRect(), window.innerHeight)), shift, overRail };
+      const tall = visibleRoom(pane.getBoundingClientRect(), window.innerHeight);
+      const bar = panel.parentElement?.getBoundingClientRect();
+      const v = flip && bar ? placeOffBar(top, panel.scrollHeight, bar, tall) : placeMore(top, panel.scrollHeight, tall);
+      const next = { ...v, shift, overRail };
       liftRef.current = next.lift;
       shiftRef.current = shift;
       setPlace((cur) => (cur.lift === next.lift && cur.maxHeight === next.maxHeight && cur.shift === next.shift && cur.overRail === next.overRail ? cur : next));
@@ -140,6 +146,22 @@ export function BlockBar(p: BlockBarProps) {
     return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
   }, [more, flip]);
 
+  // B-240: a click outside the bar closes More, and so does Esc while the focus is not in the bar (WebKit does not focus a
+  // clicked button, so after a click on the toggle the focus is often still on the page). Esc inside the bar is onKey's.
+  useEffect(() => {
+    if (!more) return;
+    const away = (e: PointerEvent) => { if (!(e.target instanceof Node && rootRef.current?.contains(e.target))) setMore(false); };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      setMore(false);
+      if (!document.activeElement || document.activeElement === document.body) rootRef.current?.querySelector<HTMLButtonElement>("[data-more-toggle]")?.focus();
+    };
+    document.addEventListener("pointerdown", away, true);
+    window.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away, true); window.removeEventListener("keydown", esc); };
+  }, [more]);
+
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
@@ -149,7 +171,7 @@ export function BlockBar(p: BlockBarProps) {
   };
 
   return (
-    <div className="le-bar" role="toolbar" aria-label={name} style={{ left: `calc(${r.x * p.scale}pt - 2px)`, top }} onKeyDown={onKey}>
+    <div ref={rootRef} className="le-bar" role="toolbar" aria-label={name} style={{ left: `calc(${r.x * p.scale}pt - 2px)`, top }} onKeyDown={onKey}>
       {kind && (
         <span className="le-bar-pop">
           <button ref={p.barRef} type="button" className="le-barb" aria-expanded={menu} aria-label={`Arrangement: ${arr ? arrangementLabel(arr) : ""}`}
@@ -164,7 +186,7 @@ export function BlockBar(p: BlockBarProps) {
       )}
       {kind && <span className="le-bar-sep" aria-hidden="true" />}
       <button ref={kind ? moreRef : p.barRef} type="button" className="le-barb ico" aria-label={`More options for ${name}`} aria-expanded={more}
-        title="More options" onClick={() => setMore((m) => !m)}><DotsIcon /></button>
+        data-more-toggle title="More options" onClick={() => setMore((m) => !m)}><DotsIcon /></button>
       <span className="le-bar-sep" aria-hidden="true" />
       <button type="button" className="le-barb ico" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={p.onRemove}><BinIcon /></button>
       {more && (

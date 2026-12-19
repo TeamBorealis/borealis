@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PANEL_MARGIN_PX, placeMore, shiftAcross, visibleAcross, visibleRoom } from "./morePlacement";
+import { PANEL_MARGIN_PX, placeMore, placeOffBar, shiftAcross, visibleAcross, visibleRoom } from "./morePlacement";
 
 // The sheet-layouts tutorial: More opened from Attacks at the bottom of page 1 ran past the window's bottom edge and cut off
 // "When empty". Every placement keeps the whole panel inside the visible room.
@@ -90,6 +90,53 @@ describe("More across the pane", () => {
       expect(shift).toBeGreaterThanOrEqual(0);
       expect(left - shift + 298, `left ${left}`).toBeLessThanOrEqual(room.right - PANEL_MARGIN_PX + 1e-9);
       expect(left - shift).toBeGreaterThanOrEqual(room.left + PANEL_MARGIN_PX);
+    }
+  });
+});
+
+// B-240 (real-app check 1.6, a-more-1100.png): More opened under the bar of Attacks at 1100 pt moved up to fit and covered
+// its own bar, so the toggle that opened it could not close it. Opened under the bar it now never overlaps the bar.
+describe("More opened under its bar keeps the bar clear", () => {
+  const room = { top: 160, bottom: 990 };
+  const GAP = 5;
+  const bar = (top: number) => ({ top, bottom: top + 30 });
+  const spot = (barTop: number, height: number) => {
+    const b = bar(barTop);
+    const open = b.bottom + GAP;
+    const p = placeOffBar(open, height, b, room);
+    const top = open - p.lift;
+    return { ...p, b, top, bottom: top + (p.maxHeight ?? height) };
+  };
+
+  it("stays under the bar when it fits there", () => {
+    expect(placeOffBar(400, 300, bar(365), room)).toEqual({ lift: 0, maxHeight: null });
+  });
+
+  it("goes above the bar, the same gap away, when there is more room there (the 1100 pt case)", () => {
+    const p = spot(700, 470);
+    expect(p.maxHeight).toBeNull();
+    expect(p.bottom).toBe(p.b.top - GAP);
+    expect(p.top).toBeGreaterThanOrEqual(room.top + PANEL_MARGIN_PX);
+  });
+
+  it("scrolls inside on the roomier side when neither side has room for all of it", () => {
+    const above = spot(700, 900);
+    expect(above.maxHeight).toBe(700 - GAP - (room.top + PANEL_MARGIN_PX));
+    expect(above.top).toBe(room.top + PANEL_MARGIN_PX);
+    const under = spot(300, 900);
+    expect(under.lift).toBe(0);
+    expect(under.maxHeight).toBe(room.bottom - PANEL_MARGIN_PX - (300 + 30 + GAP));
+  });
+
+  it("for every bar position and height the panel never overlaps the bar and stays in the room", () => {
+    for (let top = room.top; top < room.bottom - 30; top += 29) {
+      for (const height of [120, 300, 470, 700, 1200]) {
+        const p = spot(top, height);
+        const label = `bar at ${top}, height ${height}`;
+        expect(p.bottom <= p.b.top || p.top >= p.b.bottom, label).toBe(true);
+        expect(p.top, label).toBeGreaterThanOrEqual(Math.min(room.top + PANEL_MARGIN_PX, p.b.bottom + GAP));
+        expect(p.bottom, label).toBeLessThanOrEqual(Math.max(room.bottom - PANEL_MARGIN_PX, p.b.bottom + GAP));
+      }
     }
   });
 });
