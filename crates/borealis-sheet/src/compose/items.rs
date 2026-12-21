@@ -99,6 +99,10 @@ impl Item {
 pub(crate) struct Dx<'a, 'e> {
     pub cx: Cx<'a>,
     pub env: &'e Env<'e>,
+    /// Room held back at this column's foot (for a "continued on page N" mark) that the next
+    /// column has: a kept-together group taller than this column's room, but not by more than
+    /// this, moves on instead of splitting here (#109).
+    pub held_back: f32,
 }
 
 /// Measured size of an item at a width.
@@ -144,6 +148,7 @@ impl Scratch {
                 landed: &mut self.landed,
             },
             env,
+            held_back: 0.0,
         }
     }
 }

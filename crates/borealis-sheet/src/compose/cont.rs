@@ -111,7 +111,15 @@ pub(crate) fn continuation_pages(run: &mut Run, p: usize, sections: Vec<Section>
                         bottom - MARK_H * k
                     };
                     let at_top = y <= top + 0.5;
+                    // The next page's first column has the room held back for the mark here (not
+                    // when every column is the last: a single column, or the full width).
+                    let held_back = if wide || ncols == 1 {
+                        0.0
+                    } else {
+                        bottom - room
+                    };
                     let poured = run.with_dx(&mut page.c, (k, ordinal), |dx| {
+                        dx.held_back = held_back;
                         pour(dx, &mut with_head, (x, y, w), room, at_top)
                     });
                     // The section heading left alone at the front (nothing placed) is dropped

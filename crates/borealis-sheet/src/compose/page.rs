@@ -148,6 +148,7 @@ impl<'e> Run<'e> {
                 landed: &mut self.landed,
             },
             env: self.env,
+            held_back: 0.0,
         };
         let r = f(&mut dx);
         dx.cx.c.k = saved;

@@ -36,6 +36,19 @@ const RIBBON_OUTSET: (f32, f32) = (18.0, 16.0);
 /// Image index placeholders, replaced by real images once a page is finished.
 pub(crate) const PORTRAIT_SLOT: usize = usize::MAX;
 pub(crate) const COMPANION_SLOT: usize = usize::MAX - 1;
+/// Most companions whose pictures a sheet places (#109): slots below [`COMPANION_SLOT`].
+const MAX_COMPANION_PICTURES: usize = 64;
+
+/// The image placeholder of the `i`-th companion's picture (the first is [`COMPANION_SLOT`]).
+pub(crate) fn companion_slot(i: usize) -> usize {
+    COMPANION_SLOT - i.min(MAX_COMPANION_PICTURES - 1)
+}
+
+/// The companion whose picture placeholder `slot` is.
+pub(crate) fn companion_of_slot(slot: usize) -> Option<usize> {
+    let i = COMPANION_SLOT.checked_sub(slot)?;
+    (slot <= COMPANION_SLOT && i < MAX_COMPANION_PICTURES).then_some(i)
+}
 /// Tallest basic spell block: a page body.
 const BASIC_MAX_H: f32 = 700.0;
 /// A column this tall is a page's (a continuation page, a full-page block): the basic rows are
@@ -149,13 +162,19 @@ pub(crate) enum Unit {
     /// A custom title over a kind that draws its own headings, or none (spec §7: every block can
     /// be renamed).
     Title(String),
-    /// The companion's portrait frame at the head of its stat block (today's companion page).
-    CompanionPortrait,
+    /// The portrait frame of the companion at this index at the head of its stat block (today's
+    /// companion page).
+    CompanionPortrait(usize),
     /// The appearance fields beside the portrait frame (the picture goes in the frame).
     Appearance(AppKind, Title),
     /// The appearance fields alone (the page has its own portrait block).
     AppearanceFields(Title),
-    CompanionScores,
+    /// The score boxes of the companion at this index.
+    CompanionScores(usize),
+    /// The next this-many items are one stat block (#109): they go into a column together, or
+    /// on to the next block or page, unless the column is fresh (a stat block taller than a
+    /// whole column still splits, so nothing is dropped). Draws nothing.
+    KeepTogether(usize),
     AtkHead(Option<String>, Atk),
     AtkRow(usize, Atk),
     UseHead(Option<String>),
@@ -219,7 +238,7 @@ impl Unit {
             Unit::NameLine(_, n) => *n,
             Unit::SpellNames { names, .. } => names.len(),
             u if u.is_head() => 0,
-            Unit::AtkNotes | Unit::ClassicCoins => 0,
+            Unit::AtkNotes | Unit::ClassicCoins | Unit::KeepTogether(_) => 0,
             _ => 1,
         }
     }
@@ -373,14 +392,14 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         }
         Unit::Portrait(companion) => {
             let h = avail.min(PORTRAIT_H.max(w * 1.3)).max(20.0);
-            portrait(c, (x, y, w, h), *companion)
+            portrait(c, (x, y, w, h), companion.then_some(0))
         }
         Unit::Title(t) => c.heading(x, y, w, t, None) - y,
-        Unit::CompanionPortrait => {
+        Unit::CompanionPortrait(i) => {
             let h = avail.clamp(20.0, PORTRAIT_H);
-            portrait(c, (x, y, w.min(PORTRAIT_W), h), true) + COMPANION_PORTRAIT_GAP
+            portrait(c, (x, y, w.min(PORTRAIT_W), h), Some(*i)) + COMPANION_PORTRAIT_GAP
         }
-        Unit::CompanionScores => companion_scores(c, d, (x, y, w), look),
+        Unit::CompanionScores(i) => companion_scores(c, d, *i, (x, y, w), look),
         _ => 0.0,
     }
 }
@@ -753,24 +772,20 @@ fn summary_equipment(
 }
 
 /// The portrait box: contained in the block, never cropped (the picture goes in once the page
-/// is finished).
-fn portrait(c: &mut Canvas, (x, y, w, h): (f32, f32, f32, f32), companion: bool) -> f32 {
+/// is finished). `companion`: the index of the companion whose picture it holds, else the
+/// character's.
+fn portrait(c: &mut Canvas, (x, y, w, h): (f32, f32, f32, f32), companion: Option<usize>) -> f32 {
     c.artifact(|c| c.card((x, y, w, h), 3.0, None));
-    let alt = if companion {
-        "Companion portrait"
-    } else {
-        "Character portrait"
+    let (alt, index) = match companion {
+        Some(i) => ("Companion portrait", companion_slot(i)),
+        None => ("Character portrait", PORTRAIT_SLOT),
     };
     c.push(PageOp::Image {
         x,
         y,
         w,
         h,
-        index: if companion {
-            COMPANION_SLOT
-        } else {
-            PORTRAIT_SLOT
-        },
+        index,
         alt,
     });
     h
@@ -779,13 +794,22 @@ fn portrait(c: &mut Canvas, (x, y, w, h): (f32, f32, f32, f32), companion: bool)
 fn companion_scores(
     c: &mut Canvas,
     d: &SheetData,
+    i: usize,
     (x, y, w): (f32, f32, f32),
     look: (bool, bool),
 ) -> f32 {
-    let Some(comp) = &d.extras.companion else {
+    let Some(comp) = d.extras.companions.get(i).and_then(|c| c.sheet.as_ref()) else {
         return 0.0;
     };
     let gap = 14.0;
     let cw = (w - gap) / 2.0;
-    score_boxes_in(c, [(x, cw), (x + cw + gap, cw)], look, comp.abilities, y) - y
+    let prefix = crate::layout::page_companion::field_prefix(i);
+    score_boxes_in(
+        c,
+        [(x, cw), (x + cw + gap, cw)],
+        look,
+        comp.abilities,
+        y,
+        &prefix,
+    ) - y
 }

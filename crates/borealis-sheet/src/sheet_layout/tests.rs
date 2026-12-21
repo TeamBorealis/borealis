@@ -183,7 +183,11 @@ fn borealis_resolves_per_edition_and_classic_is_classic() {
     assert_eq!(y24.as_deref(), Some("builtin:borealis-2024"));
     let classic = builtin_for(CLASSIC_ID, LayoutEdition::Any).expect("classic");
     assert!(is_classic(&classic));
-    assert_eq!(classic.pages.len(), 3);
+    // character, details, spells, and the companion page (#109: printed only with a companion)
+    assert_eq!(classic.pages.len(), 4);
+    let last = classic.pages.last().expect("pages");
+    assert_eq!(last.print, PrintRule::HasContent);
+    assert!(last.blocks.iter().any(|b| b.kind == "companion"));
     assert!(builtin_layouts()
         .iter()
         .filter(|l| l.id != CLASSIC_ID)
@@ -250,7 +254,13 @@ fn borealis_pages_are_edition_paired_and_compact_is_one_page() {
         assert!(last.blocks.iter().any(|b| b.kind == "companion"));
     }
     let compact = builtin_for("builtin:compact", LayoutEdition::Any).expect("compact");
-    assert_eq!(compact.pages.len(), 1);
+    // one page, and a second only for a character with a companion (#109)
+    assert_eq!(compact.pages.len(), 2);
+    assert_eq!(compact.pages[1].print, PrintRule::HasContent);
+    assert!(compact.pages[1]
+        .blocks
+        .iter()
+        .all(|b| matches!(b.kind.as_str(), "header" | "companion")));
     assert!(close(compact.text.min, 5.8));
 }
 

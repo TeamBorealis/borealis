@@ -120,15 +120,17 @@ fn default_title(env: &Env, spec: &BlockSpec) -> Option<String> {
         "attunement" => "Magic item attunement",
         "coins" => "Coins",
         "spells" => "Cantrips & spells",
-        // The creature's name ("Wolf"), as 1.5's companion page was titled.
+        // The creature's name ("Wolf"), as 1.5's companion page was titled; several companions
+        // are each headed by their own name, under "Companions" (#109).
         "companion" => {
-            return env
-                .d
-                .extras
-                .companion
-                .as_ref()
-                .map(|c| c.title())
-                .or_else(|| spec.kind.and_then(|k| k.title).map(str::to_string))
+            let mut blocks = env.d.extras.stat_blocks();
+            let first = blocks.next();
+            if blocks.next().is_some() {
+                return Some(COMPANIONS_TITLE.to_string());
+            }
+            return first
+                .map(|(_, c)| c.title())
+                .or_else(|| spec.kind.and_then(|k| k.title).map(str::to_string));
         }
         "story" => {
             return sources(spec)
@@ -281,7 +283,7 @@ pub(crate) fn has_content(env: &Env, spec: &BlockSpec) -> bool {
         "header" | "notes" => false,
         "portrait" => {
             if spec.opt_str("subject") == Some("companion") {
-                d.extras.has_companion_portrait
+                d.extras.has_companion_portrait()
             } else {
                 s.has_portrait
             }
@@ -302,7 +304,7 @@ pub(crate) fn has_content(env: &Env, spec: &BlockSpec) -> bool {
             .iter()
             .filter_map(|k| source(d, k))
             .any(|(_, _, t)| has_text(&t)),
-        "companion" => d.extras.companion.is_some(),
+        "companion" => d.extras.stat_blocks().next().is_some(),
         "spells" | "slots" => !d.spellcasting.casters.is_empty(),
         "features" => !d.features.is_empty(),
         "equipment" => !d.gear.items.is_empty(),
@@ -766,28 +768,52 @@ fn equipment_queue(env: &Env, spec: &BlockSpec, title: &Title) -> VecDeque<Item>
     q
 }
 
-/// The companion's stat block under its title (the creature's name, as 1.5's companion page
-/// was titled), with its portrait; nothing without a stat block (a portrait alone adds no page,
-/// character-sheet.md §5).
+/// Each companion's stat block under its title (the creature's name, as 1.5's companion page
+/// was titled), with its portrait, the granted companion first (#109); nothing without a stat
+/// block (a portrait alone adds no page, character-sheet.md §5). A stat block is kept together:
+/// one that does not fit the room left goes on to the next column, block or page.
 fn companion_queue(env: &Env, spec: &BlockSpec) -> VecDeque<Item> {
     let d = env.d;
+    let blocks: Vec<(usize, &crate::CompanionSheet)> = d.extras.stat_blocks().collect();
     let mut q = VecDeque::new();
-    if d.extras.companion.is_none() {
-        return q;
-    }
     let title = match content_title(spec) {
         Title::Hidden => None,
         Title::Text(t) => Some(t),
         Title::Default => default_title(env, spec),
     };
-    if let Some(t) = title {
+    let many = blocks.len() > 1;
+    // Several companions: a renamed block prints its title once, over them all.
+    if let (true, Title::Text(t)) = (many, content_title(spec)) {
         q.push_back(Item::U(Unit::Title(t)));
     }
-    q.push_back(Item::U(Unit::CompanionScores));
-    if d.extras.has_companion_portrait {
-        q.push_back(Item::U(Unit::CompanionPortrait));
+    for (n, (i, sheet)) in blocks.into_iter().enumerate() {
+        let mut one = VecDeque::new();
+        // One companion keeps 1.6.0's heading; several are each headed by their own creature.
+        let heading = if many {
+            Some(sheet.title())
+        } else {
+            title.clone()
+        };
+        if let Some(t) = heading {
+            one.push_back(Item::U(Unit::Title(t)));
+        }
+        one.push_back(Item::U(Unit::CompanionScores(i)));
+        if d.extras.companions[i].has_portrait {
+            one.push_back(Item::U(Unit::CompanionPortrait(i)));
+        }
+        let (left, right) = crate::layout::page_companion::queues(sheet, i);
+        one.extend(left.into_iter().chain(right).map(Item::P));
+        if n > 0 {
+            q.push_back(Item::F(Filler::Gap(COMPANION_GAP)));
+        }
+        q.push_back(Item::U(Unit::KeepTogether(one.len())));
+        q.extend(one);
     }
-    let (left, right) = crate::layout::page_companion::queues(d);
-    q.extend(left.into_iter().chain(right).map(Item::P));
     q
 }
+
+/// The default title of a Companion block holding several companions.
+const COMPANIONS_TITLE: &str = "Companions";
+
+/// Space between two companions' stat blocks, in points.
+const COMPANION_GAP: f32 = 10.0;

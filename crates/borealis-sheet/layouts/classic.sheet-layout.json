@@ -3,7 +3,7 @@
   "version": 1,
   "id": "builtin:classic",
   "name": "Classic",
-  "description": "The familiar dense arrangement in plain black-and-white frames: character, details, spells.",
+  "description": "The familiar dense arrangement in plain black-and-white frames: character, details, spells, and a companion page when the character has a companion.",
   "author": "Borealis",
   "createdWith": "1.6.0",
   "style": "classic",
@@ -312,6 +312,36 @@
           "arrangement": "classic",
           "frame": "classic",
           "title": "Spells"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "role": "story",
+      "print": "has-content",
+      "blocks": [
+        {
+          "id": "p4-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim",
+          "frame": "open"
+        },
+        {
+          "id": "p4-companion",
+          "kind": "companion",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 55,
+          "arrangement": "stat-block",
+          "frame": "classic",
+          "options": {
+            "columns": 2
+          }
         }
       ]
     }

@@ -5,8 +5,8 @@
 mod common;
 
 use borealis_sheet::{
-    render_html, render_pdf_with, CardKinds, CompanionSheet, Paper, SheetContent, SheetEdition,
-    SheetOptions, SheetTheme,
+    render_html, render_pdf_with, CardKinds, CompanionSheet, Paper, PrintedCompanion, SheetContent,
+    SheetEdition, SheetOptions, SheetTheme,
 };
 use lopdf::content::Content;
 use lopdf::{Document, Object};
@@ -150,14 +150,17 @@ fn colour(edition: SheetEdition, paper: Paper, fillable: bool) -> SheetOptions {
 
 fn companion() -> SheetContent {
     SheetContent {
-        companion: Some(CompanionSheet {
-            creature: "Synthetic Hound".into(),
-            name: "Zqname".into(),
-            armor_class: "13".into(),
-            hit_points: "11".into(),
-            abilities: [12, 15, 12, 3, 12, 6],
-            ..CompanionSheet::default()
-        }),
+        companions: vec![PrintedCompanion {
+            sheet: Some(CompanionSheet {
+                creature: "Synthetic Hound".into(),
+                name: "Zqname".into(),
+                armor_class: "13".into(),
+                hit_points: "11".into(),
+                abilities: [12, 15, 12, 3, 12, 6],
+                ..CompanionSheet::default()
+            }),
+            portrait: None,
+        }],
         ..SheetContent::default()
     }
 }

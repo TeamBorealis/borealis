@@ -285,14 +285,16 @@ fn kind_has_content(d: &SheetData, kind: &str) -> bool {
 const PICTURE_INSET: f32 = 2.0;
 
 /// Put the pictures into their frames (contained, centred, never cropped); a frame without a
-/// picture stays empty. Returns the images the pages now point at.
+/// picture stays empty. `companions` are the companions' pictures in order (#109). Returns the
+/// images the pages now point at.
 pub(crate) fn place_pictures(
     pages: &mut [PdfPage],
     portrait: Option<PdfImage>,
-    companion: Option<PdfImage>,
+    companions: &[Option<PdfImage>],
 ) -> Vec<PdfImage> {
     let mut images: Vec<PdfImage> = Vec::new();
-    let mut indices: [Option<usize>; 2] = [None, None];
+    // Where each source picture went in `images`: the portrait, then each companion's.
+    let mut indices: Vec<Option<usize>> = vec![None; companions.len() + 1];
     for page in pages.iter_mut() {
         let ops = std::mem::take(&mut page.ops);
         for op in ops {
@@ -308,22 +310,28 @@ pub(crate) fn place_pictures(
                 page.ops.push(op);
                 continue;
             };
-            let slot = match index {
-                units::PORTRAIT_SLOT => 0,
-                units::COMPANION_SLOT => 1,
-                _ => {
-                    page.ops.push(PageOp::Image {
-                        x,
-                        y,
-                        w,
-                        h,
-                        index,
-                        alt,
-                    });
-                    continue;
-                }
+            let slot = if index == units::PORTRAIT_SLOT {
+                0
+            } else if let Some(i) =
+                units::companion_of_slot(index).filter(|i| *i < companions.len())
+            {
+                i + 1
+            } else {
+                page.ops.push(PageOp::Image {
+                    x,
+                    y,
+                    w,
+                    h,
+                    index,
+                    alt,
+                });
+                continue;
             };
-            let img = if slot == 0 { &portrait } else { &companion };
+            let img = if slot == 0 {
+                portrait.as_ref()
+            } else {
+                companions[slot - 1].as_ref()
+            };
             let Some(img) = img else { continue };
             let at = *indices[slot].get_or_insert_with(|| {
                 images.push(img.clone());

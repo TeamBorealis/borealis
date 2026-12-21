@@ -147,7 +147,11 @@ fn build(
     let images = place_pictures(
         &mut composed.pages,
         decode(character.portrait.as_ref()),
-        decode(content.companion_portrait.as_ref()),
+        &content
+            .companions
+            .iter()
+            .map(|c| decode(c.portrait.as_ref()))
+            .collect::<Vec<_>>(),
     );
     let g = Grid::new(options.paper);
     let cards = card_model::pages(character, snapshot, options, content);

@@ -51,7 +51,13 @@ pub(crate) fn data_with_companion(
         let features = std::mem::take(&mut data.features);
         data.features = crate::feature_fold::fold_feature_upgrades(features, snapshot);
     }
-    data.extras.companion = content.companion.clone();
-    data.extras.has_companion_portrait = content.companion_portrait.is_some();
+    data.extras.companions = content
+        .companions
+        .iter()
+        .map(|c| crate::model_types::CompanionData {
+            sheet: c.sheet.clone(),
+            has_portrait: c.portrait.is_some(),
+        })
+        .collect();
     data
 }

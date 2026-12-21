@@ -5,7 +5,7 @@ mod common;
 
 use borealis_sheet::{
     render_html_with, render_pdf_with, CompanionEntry, CompanionSheet, CompanionSkillLine,
-    SheetContent, SheetOptions,
+    PrintedCompanion, SheetContent, SheetOptions,
 };
 use lopdf::Document;
 
@@ -75,7 +75,13 @@ fn all_text(pdf: &[u8]) -> String {
 
 fn content(companion: Option<CompanionSheet>) -> SheetContent {
     SheetContent {
-        companion,
+        companions: companion
+            .map(|sheet| PrintedCompanion {
+                sheet: Some(sheet),
+                portrait: None,
+            })
+            .into_iter()
+            .collect(),
         ..SheetContent::default()
     }
 }
@@ -187,11 +193,13 @@ fn synthetic_png() -> Vec<u8> {
 
 fn with_portrait(companion: Option<CompanionSheet>, bytes: &[u8]) -> SheetContent {
     SheetContent {
-        companion,
-        companion_portrait: Some(borealis_character::Portrait {
-            file_name: "companion.png".into(),
-            data_base64: base64_encode(bytes),
-        }),
+        companions: vec![PrintedCompanion {
+            sheet: companion,
+            portrait: Some(borealis_character::Portrait {
+                file_name: "companion.png".into(),
+                data_base64: base64_encode(bytes),
+            }),
+        }],
         ..SheetContent::default()
     }
 }

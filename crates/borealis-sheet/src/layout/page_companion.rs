@@ -1,28 +1,40 @@
-//! Companion block (S6): the companion creature's stat block, poured into ruled columns, and its
-//! score boxes. Printed when the app supplied a stat block (`SheetData::extras.companion`) or a
-//! portrait (`has_companion_portrait`).
+//! Companion block (S6): each companion creature's stat block, poured into ruled columns, and its
+//! score boxes. Printed for each companion the app supplied a stat block for
+//! (`SheetData::extras.companions`, #109).
 
 use crate::layout::abilities::{header_with_ids, CardIds, HEADER_CARD_H};
 use crate::layout::grid::Canvas;
 use crate::layout::page_features::features_flow::{Piece, Region};
-use crate::model_types::{AbilityData, SheetData};
+use crate::model_types::AbilityData;
 use crate::CompanionSheet;
 use std::collections::VecDeque;
 
 /// Smallest ruled area of a section, in lines.
 const MIN_LINES: usize = 2;
 
+/// Form-field prefix of the companion at index `i`: `companion` for the first (the fields 1.6.0
+/// printed), `companion2`, `companion3`... for the others (#109).
+pub(crate) fn field_prefix(i: usize) -> String {
+    if i == 0 {
+        "companion".to_string()
+    } else {
+        format!("companion{}", i + 1)
+    }
+}
+
 /// The statistics, saving throws and skills go in the left column, the creature's traits, actions and
-/// reactions in the right one.
-pub(crate) fn queues(data: &SheetData) -> (VecDeque<Piece>, VecDeque<Piece>) {
+/// reactions in the right one. `i` is the companion's index (its field names).
+pub(crate) fn queues(companion: &CompanionSheet, i: usize) -> (VecDeque<Piece>, VecDeque<Piece>) {
     let mut left = VecDeque::new();
     let mut right = VecDeque::new();
-    let Some(companion) = &data.extras.companion else {
-        return (left, right);
-    };
+    let prefix = field_prefix(i);
     for (id, title, text) in companion.regions_for(false) {
+        let field = match id.strip_prefix("companion.") {
+            Some(rest) => format!("{prefix}.{rest}"),
+            None => id.to_string(),
+        };
         let piece = Piece::Region(Region {
-            id: id.to_string(),
+            id: field,
             tip: title.to_string(),
             title: title.to_string(),
             text,
@@ -59,6 +71,7 @@ pub(crate) fn score_boxes_in(
     look: (bool, bool),
     scores: [i32; 6],
     top: f32,
+    prefix: &str,
 ) -> f32 {
     let mut y = top;
     for row in 0..3 {
@@ -76,8 +89,8 @@ pub(crate) fn score_boxes_in(
             };
             c.card((x, y, w, HEADER_CARD_H), 5.0, Some(c.pal.paper));
             let ids = CardIds {
-                score: format!("companion.{key}.score"),
-                modifier: format!("companion.{key}.mod"),
+                score: format!("{prefix}.{key}.score"),
+                modifier: format!("{prefix}.{key}.mod"),
             };
             header_with_ids(c, (x, y, w), &a, look, &ids);
         }

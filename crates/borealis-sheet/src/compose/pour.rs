@@ -65,6 +65,11 @@ fn need(dx: &Dx, item: &Item, h: f32, q: &VecDeque<Item>, w: f32, avail: f32) ->
     need
 }
 
+/// Height of the first `n` items of `q` set one under the other in width `w`.
+fn group_height(dx: &Dx, q: &VecDeque<Item>, n: usize, w: f32, room: f32) -> f32 {
+    q.iter().take(n).map(|i| size_of(dx, i, w, room).0).sum()
+}
+
 /// Close the structure group a table head opened.
 fn close_open(dx: &mut Dx, open: &mut Table) {
     if matches!(*open, Table::Attacks | Table::Uses) {
@@ -105,6 +110,18 @@ pub(crate) fn pour(
         if let Item::F(f) = &item {
             y += filler(dx, f, (x, y, w), room, at_top, q.is_empty());
             continue;
+        }
+        if let Item::U(Unit::KeepTogether(n)) = item {
+            // A group goes in whole where it fits. At a column's top, behind nothing but headings
+            // (a continuation page's "(continued from page N)"), one taller than the column goes
+            // in as it comes and splits: no later column has more room. Only room held back for
+            // a "continued" mark is room a later column has.
+            let group = group_height(dx, q, n, w, room);
+            if at_top || group <= room + EPS || (forced && group > room + dx.held_back + EPS) {
+                continue;
+            }
+            q.push_front(item);
+            break;
         }
         let is_spell_row = item.row_of() == Table::Spells;
         if !is_spell_row && !matches!(item, Item::P(_)) {

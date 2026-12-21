@@ -1,7 +1,7 @@
 //! Several companions (GitHub #13, decision U16(c)) through the real command layer: the granted
 //! companion keeps working as before, companions are added by hand with a bundled creature,
-//! renamed, given traits and bonuses, removed, saved and loaded back, and the sheet prints the
-//! first one. Every response is checked against the TS contract.
+//! renamed, given traits and bonuses, removed, saved and loaded back, and the sheet prints every
+//! one (#109). Every response is checked against the TS contract.
 
 mod contract_support;
 use borealis_lib::dto::{
@@ -249,7 +249,8 @@ fn bad_companion_input_is_refused_and_changes_nothing() {
 }
 
 #[test]
-fn the_sheet_prints_the_first_companion() {
+fn the_sheet_prints_every_companion_in_order() {
+    // #109: every companion, in the list's order (the granted one first, then the ones added)
     let app = App::new();
     let id = app.hero().id;
     app.add(&id, Some(OWL), Some("Hoot"));
@@ -258,9 +259,9 @@ fn the_sheet_prints_the_first_companion() {
         .state
         .render_sheet(&id, &SheetOptionsDto::default())
         .expect("sheet");
-    assert!(sheet.html.contains("Hoot"), "the first companion's page");
-    assert!(
-        !sheet.html.contains("Ash"),
-        "one companion page (B-21 defers more)"
-    );
+    let (hoot, ash) = (sheet.html.find("Hoot"), sheet.html.find("Ash"));
+    assert!(hoot.is_some() && ash.is_some(), "both companions print");
+    assert!(hoot < ash, "in the companion list's order");
+    // the second companion's fields have their own names
+    assert!(sheet.html.contains("companion2.stats"));
 }

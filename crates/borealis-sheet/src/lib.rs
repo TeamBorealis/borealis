@@ -243,12 +243,22 @@ pub struct SheetContent {
     pub items: std::collections::HashMap<String, CardText>,
     /// Spell facts by spell id for the typed sheet model (pass to [`sheet_data`]).
     pub spell_facts: model_types::SpellFactsMap,
-    /// The companion creature's stat block (printed as its own page when set).
-    pub companion: Option<CompanionSheet>,
-    /// The companion's portrait picture, printed in the companion block's portrait box. A portrait
-    /// without a stat block prints nothing. Same formats and failure behaviour as the character
+    /// Every companion of the character, the granted one first (GitHub #109): the Companion
+    /// block prints each one's stat block, one after another.
+    pub companions: Vec<PrintedCompanion>,
+}
+
+/// One companion the sheet prints.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PrintedCompanion {
+    /// The creature's stat block (`None` while no creature is chosen: the companion prints
+    /// nothing in the Companion block).
+    pub sheet: Option<CompanionSheet>,
+    /// The companion's picture, printed in its stat block's portrait box (the first companion's
+    /// also in a Portrait block showing the companion). A picture without a stat block prints
+    /// nothing in the Companion block. Same formats and failure behaviour as the character
     /// portrait (an unreadable picture leaves the box empty).
-    pub companion_portrait: Option<borealis_character::Portrait>,
+    pub portrait: Option<borealis_character::Portrait>,
 }
 
 /// Rendering failures.

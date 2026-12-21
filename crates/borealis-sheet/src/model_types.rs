@@ -711,10 +711,35 @@ pub struct ExtrasData {
     pub advantages: Vec<String>,
     /// Companion name.
     pub companion_name: String,
-    /// The companion's stat block, when the app supplied one (`SheetContent::companion`).
-    pub companion: Option<crate::CompanionSheet>,
-    /// A companion portrait was supplied (`SheetContent::companion_portrait`).
-    pub has_companion_portrait: bool,
+    /// Every companion the app supplied (`SheetContent::companions`), the granted one first.
+    pub companions: Vec<CompanionData>,
     /// The character has Wild Shape.
     pub has_wild_shape: bool,
+}
+
+/// One companion of the sheet (`SheetContent::companions`).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CompanionData {
+    /// Its stat block (`None`: no creature chosen, nothing in the Companion block).
+    pub sheet: Option<crate::CompanionSheet>,
+    /// A picture was supplied.
+    pub has_portrait: bool,
+}
+
+impl ExtrasData {
+    /// The companions with a stat block, each with its index in [`ExtrasData::companions`] (which
+    /// picks its picture).
+    pub fn stat_blocks(&self) -> impl Iterator<Item = (usize, &crate::CompanionSheet)> {
+        self.companions
+            .iter()
+            .enumerate()
+            .filter_map(|(i, c)| c.sheet.as_ref().map(|s| (i, s)))
+    }
+
+    /// The first companion (the granted one) has a picture: a Portrait block showing the
+    /// companion prints it.
+    #[must_use]
+    pub fn has_companion_portrait(&self) -> bool {
+        self.companions.first().is_some_and(|c| c.has_portrait)
+    }
 }

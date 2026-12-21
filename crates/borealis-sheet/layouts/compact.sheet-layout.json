@@ -3,7 +3,7 @@
   "version": 1,
   "id": "builtin:compact",
   "name": "Compact (one page)",
-  "description": "Everything on one page: the features as summaries, the spells as names by level. Text shrinks to fit; anything left over continues on an extra page.",
+  "description": "Everything on one page: the features as summaries, the spells as names by level. Text shrinks to fit; anything left over continues on an extra page. A character with a companion gets a second page for it.",
   "author": "Borealis",
   "createdWith": "1.6.0",
   "edition": "any",
@@ -216,6 +216,34 @@
           "arrangement": "strip",
           "options": {
             "flex": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "role": "story",
+      "print": "has-content",
+      "blocks": [
+        {
+          "id": "p2-header",
+          "kind": "header",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 3,
+          "arrangement": "slim"
+        },
+        {
+          "id": "p2-companion",
+          "kind": "companion",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 55,
+          "arrangement": "stat-block",
+          "options": {
+            "columns": 2
           }
         }
       ]

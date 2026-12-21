@@ -104,12 +104,10 @@ fn card_text(store: &borealis_content::ContentStore, el: &borealis_content::Elem
 fn sheet_content(
     store: &borealis_content::ContentStore,
     snap: &CharacterSnapshot,
-    companion: Option<borealis_sheet::CompanionSheet>,
-    companion_portrait: Option<borealis_character::Portrait>,
+    companions: Vec<borealis_sheet::PrintedCompanion>,
 ) -> SheetContent {
     let mut out = SheetContent {
-        companion,
-        companion_portrait,
+        companions,
         ..SheetContent::default()
     };
     let mut seen = HashSet::new();
@@ -131,17 +129,15 @@ fn sheet_content(
     out
 }
 
-/// The companion the sheet prints (the granted one, else the first added): its stat block, when a
-/// creature is chosen, and its picture (a stored picture that no longer validates is left out).
-fn printed_companion(
+/// The companions the sheet prints, the granted one first, then the ones added by hand (#109):
+/// each one's stat block, when a creature is chosen, and its picture (a stored picture that no
+/// longer validates is left out).
+fn printed_companions(
     ctx: &crate::session::Ctx<'_>,
     id: &str,
     session: &crate::state::Session,
     snap: &CharacterSnapshot,
-) -> (
-    Option<borealis_sheet::CompanionSheet>,
-    Option<borealis_character::Portrait>,
-) {
+) -> Vec<borealis_sheet::PrintedCompanion> {
     let input = crate::snapshot_map::MapInput {
         id,
         character: &session.character,
@@ -152,14 +148,16 @@ fn printed_companion(
         rolls: &session.rolls,
         warnings: &[],
     };
-    let Some(c) = crate::companion::companion(&input, snap) else {
-        return (None, None);
-    };
-    let portrait = c
-        .portrait
-        .as_deref()
-        .and_then(|url| crate::extras::portrait_from_data_url(url).ok());
-    (crate::companion::sheet_block(&c), portrait)
+    crate::companion_list::companions(&input, snap)
+        .iter()
+        .map(|c| borealis_sheet::PrintedCompanion {
+            sheet: crate::companion::sheet_block(c),
+            portrait: c
+                .portrait
+                .as_deref()
+                .and_then(|url| crate::extras::portrait_from_data_url(url).ok()),
+        })
+        .collect()
 }
 
 const PAGE_MARKER: &str = "<section class=\"page ";
@@ -216,8 +214,8 @@ impl AppState {
     ) -> ApiResult<T> {
         self.read(id, |ctx, s| {
             let snap = ctx.hub.engine.derive(&s.character.build);
-            let (companion, portrait) = printed_companion(ctx, id, s, &snap);
-            let content = sheet_content(&ctx.hub.store, &snap, companion, portrait);
+            let companions = printed_companions(ctx, id, s, &snap);
+            let content = sheet_content(&ctx.hub.store, &snap, companions);
             f(&s.character, &snap, &content)
         })
     }
