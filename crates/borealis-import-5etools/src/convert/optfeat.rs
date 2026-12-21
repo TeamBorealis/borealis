@@ -235,10 +235,47 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
         );
     }
     let helpers = spell_blocks::fill(&mut el, spells.direct, &spells.casting, own_block);
+    take_srd_rules(sh, ent, &of, &mut el);
     drain_renderer(st, &renderer, &ent.file, &of.name);
     let mut elements = vec![el];
     elements.extend(helpers);
     Conv { elements, partial }
+}
+
+/// GitHub #120: the bundled SRD option this optional feature is (same ruleset, name and type
+/// label: the SRD 5.2.1 Agonizing Blast for the 2024 one) lends it the rules of the kinds its own
+/// fields did not give it ([`crate::srd_features::missing_rules`]): 5etools states those
+/// mechanics in prose only, and the engine never takes rules from an equivalent element. The SRD
+/// id is recorded (`data.srd_option`) and the option maps to it as an equivalent, so the
+/// duplicate check treats the two as one. Deterministic, never AI (IM1).
+fn take_srd_rules(
+    sh: &Shared,
+    ent: &Ent,
+    of: &OptionalFeature,
+    el: &mut borealis_content::Element,
+) {
+    let index = sh.srd.features();
+    let Some(srd) = of
+        .feature_type
+        .iter()
+        .find_map(|code| index.option(ent.ruleset, &type_label(code), &of.name))
+    else {
+        return;
+    };
+    let lent = crate::srd_features::missing_rules(&el.rules, &srd.rules);
+    el.rules.extend(lent);
+    el.data
+        .insert("srd_option".into(), Value::String(srd.id.clone()));
+    let mut maps = borealis_content::MapsTo {
+        kind: Some(borealis_content::MapKind::Equivalent),
+        ..borealis_content::MapsTo::default()
+    };
+    match ent.ruleset {
+        borealis_content::Ruleset::Dnd2014 => maps.dnd2014 = Some(srd.id.clone()),
+        borealis_content::Ruleset::Dnd2024 => maps.dnd2024 = Some(srd.id.clone()),
+        borealis_content::Ruleset::Any => return,
+    }
+    el.maps_to = Some(maps);
 }
 
 /// What an optional feature grants by field, as feats and races state it: proficiencies,

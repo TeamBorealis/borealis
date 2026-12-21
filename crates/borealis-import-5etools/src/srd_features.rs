@@ -212,6 +212,50 @@ pub struct SrdFeatures {
     /// when every option of the tag carries stats only (SRD 5.1 Draconic Ancestor, Hunter
     /// Prey), false when one grants or chooses more (Circle of the Land Terrain's spells).
     archetype_options: BTreeMap<(Ruleset, String), bool>,
+    /// The SRD's option elements (invocations, metamagic options, fighting styles: `Option` and
+    /// `Class Feature` elements with a label tag), by `(ruleset, label, name)` normalised. A key
+    /// printed twice is ambiguous and left out.
+    option_elements: BTreeMap<(Ruleset, String, String), Option<SrdOption>>,
+}
+
+/// One SRD option element (GitHub #120): its id and rules.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SrdOption {
+    /// Element id in the SRD pack.
+    pub id: String,
+    /// The option's rules.
+    pub rules: Vec<Rule>,
+}
+
+/// What a rule does, for [`missing_rules`]: rules of one group overlap (a spell granted by a
+/// `grant` and by a `grant_spell`; a feat chosen by a `select` of feats and by `select_feat`).
+fn rule_group(rule: &Rule) -> String {
+    match rule {
+        Rule::Stat(s) => format!("stat:{}", s.name.to_lowercase()),
+        Rule::Grant(g) if g.ty.as_deref() == Some("Spell") => "spells".into(),
+        Rule::Grant(g) => format!("grant:{}", g.ty.as_deref().unwrap_or_default()),
+        Rule::Select(s) if s.ty == "Spell" => "spells".into(),
+        Rule::Select(s) => format!("select:{}", s.ty),
+        Rule::Custom(c) if c.kind == "select_feat" => "select:Feat".into(),
+        Rule::Custom(c) if c.kind.starts_with("spell") || c.kind == "grant_spell" => {
+            "spells".into()
+        }
+        Rule::Custom(c) => c.kind.clone(),
+        Rule::Unknown(_) => "unknown".into(),
+    }
+}
+
+/// The rules of `srd` of a kind `own` has none of (GitHub #120): an imported option keeps what
+/// its own fields gave it (the spells of its `additionalSpells`, its proficiencies) and takes the
+/// SRD option's mechanics that its prose alone states (Agonizing Blast's damage bonus, a
+/// metamagic option's sorcery point cost), so nothing is granted twice.
+#[must_use]
+pub fn missing_rules(own: &[Rule], srd: &[Rule]) -> Vec<Rule> {
+    let have: std::collections::BTreeSet<String> = own.iter().map(rule_group).collect();
+    srd.iter()
+        .filter(|r| !matches!(r, Rule::Unknown(_)) && !have.contains(&rule_group(r)))
+        .cloned()
+        .collect()
 }
 
 impl SrdFeatures {
@@ -263,6 +307,15 @@ impl SrdFeatures {
         self.options
             .get(&(ruleset, tag.to_string()))
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// The SRD option element `name` with the label tag `label` (`Eldritch Invocation`,
+    /// `Metamagic`), if exactly one.
+    #[must_use]
+    pub fn option(&self, ruleset: Ruleset, label: &str, name: &str) -> Option<&SrdOption> {
+        self.option_elements
+            .get(&(ruleset, normalize(label), normalize(name)))?
+            .as_ref()
     }
 
     /// [`portable`], or portable once the `Archetype Feature` selects of the SRD's own
@@ -352,6 +405,30 @@ impl SrdFeatures {
                     .entry((ruleset, tag.clone()))
                     .or_insert(true);
                 *slot = *slot && stats_only;
+            }
+        }
+        for e in file
+            .elements
+            .iter()
+            .filter(|e| e.ty == "Option" || e.ty == "Class Feature")
+        {
+            let Some(ruleset) = e.ruleset.or(file.ruleset).or(pack_ruleset) else {
+                continue;
+            };
+            for tag in e.supports.iter().filter(|t| !t.starts_with("ID_")) {
+                let option = SrdOption {
+                    id: e.id.clone(),
+                    rules: e.rules.clone(),
+                };
+                // the same element listed again (a fighting style several classes share) is one
+                self.option_elements
+                    .entry((ruleset, normalize(tag), normalize(&e.name)))
+                    .and_modify(|o| {
+                        if o.as_ref().is_some_and(|o| o.id != option.id) {
+                            *o = None;
+                        }
+                    })
+                    .or_insert(Some(option));
             }
         }
         for e in file.elements.iter().filter(|e| e.ty == "Class Feature") {
@@ -493,6 +570,24 @@ mod tests {
                 r#"[{"kind":"grant","id":"ID_PROFICIENCY_SAVINGTHROW_WISDOM","type":"Proficiency"}]"#
             )
         ));
+    }
+
+    #[test]
+    fn an_option_lends_only_the_rule_kinds_the_import_lacks() {
+        // GitHub #120: spells and feat choices count once, whichever rule form states them
+        let own = rules(
+            r#"[{"kind":"grant_spell","spell":"ID_5ET_X_SPELL","mode":"at_will_no_slot"},
+            {"kind":"select","type":"Feat","name":"F","supports":"Origin Feat"}]"#,
+        );
+        let srd = rules(
+            r#"[{"kind":"grant","id":"ID_SRD_SPELL","type":"Spell"},
+            {"kind":"select_feat","name":"F","category":"Origin"},
+            {"kind":"cantrip_damage_bonus","spell_class":"Warlock","value":"charisma:modifier"},
+            {"kind":"stat","name":"speed:swim","value":"speed"}]"#,
+        );
+        let lent = missing_rules(&own, &srd);
+        assert_eq!(lent, srd[2..].to_vec());
+        assert!(missing_rules(&srd, &srd).is_empty());
     }
 
     #[test]

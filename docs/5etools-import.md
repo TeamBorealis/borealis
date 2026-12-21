@@ -83,7 +83,7 @@ A class element embeds its synthetic multiclass id, which counts as defined.
 | `classFeature` | `Class Feature`, granted at its level | ASI features become improvement or feat selects; `data.level` |
 | `subclass` | `Archetype`, `supports` = [class id, subclass title] | domain / expanded spells, subclass casters |
 | `subclassFeature` | `Archetype Feature` | intro feature text merged into the subclass |
-| `optionalfeature` | `Class Feature` with `data.feature_types` | progressions become selects on the class or subclass |
+| `optionalfeature` | `Class Feature` (2014) or `Option` (2024) with `data.feature_types` | progressions become selects on the class or subclass; an option that is an SRD option of the same edition, type and name (Agonizing Blast, a metamagic option) takes the SRD option's rules of the kinds its own fields did not give it, records `data.srd_option` and maps to it as an equivalent (GitHub #120) |
 | `background` | `Background` + `Background Feature` | skills/tools/languages as grants or selects; characteristics as `List` selects; 2024 ability scores as `select.ability_distribution`; origin feat granted |
 | `feat` | `Feat` (+ `Feat Feature`, `Species Trait Option` for spell choices) | category in `supports` and `data.category`; level/ability prerequisites in `requirements`; `additionalSpells` as spell grants or selects |
 | `spell` | `Spell` | level, school, time, range, duration, components in setters; `supports` = class list from the spell lookup; `data.damage_inflict`, `saving_throw`, `scalingLevelDice`, `areaTags`, ... |
