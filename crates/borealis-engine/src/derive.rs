@@ -636,7 +636,7 @@ impl<'u> Evaluation<'u> {
             &mut diags,
         );
         let masteries = crate::mastery::mastery_picks(&self.graph);
-        let martial_arts = crate::play_rules::martial_arts(&self.graph);
+        let martial_arts = crate::play_rules::martial_arts(&self.graph, &self.stats);
         let attacks = gear::attacks_with(
             &gear::AttackCtx {
                 uni: self.uni,

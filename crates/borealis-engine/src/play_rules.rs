@@ -699,9 +699,30 @@ fn is_weapon_kind_prop(c: &Value, key: &str) -> bool {
     c.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// Monk Martial Arts of the character, if any.
+/// Aurora's Martial Arts stat: the sides of the Martial Arts die (`6` = `1d6`).
+pub const MARTIAL_ARTS_DICE_STAT: &str = "martial arts:dice";
+
+/// Monk Martial Arts of the character, if any: a live `martial_arts` rule (bundled and homebrew
+/// content), else the `martial arts:dice` stat that Aurora-format Martial Arts features carry
+/// instead (GitHub #125).
 #[must_use]
-pub fn martial_arts(graph: &Graph<'_>) -> Option<MartialArtsSnapshot> {
+pub fn martial_arts(graph: &Graph<'_>, stats: &StatSet) -> Option<MartialArtsSnapshot> {
+    martial_arts_rule(graph).or_else(|| martial_arts_stat(graph, stats))
+}
+
+/// Is the character wearing armour, and holding a shield?
+fn armor_and_shield(graph: &Graph<'_>) -> (bool, bool) {
+    let armor = graph
+        .equip
+        .armor
+        .as_ref()
+        .is_some_and(|a| !a.armor_kind.is_empty());
+    let shield = graph.equip.secondary.as_ref().is_some_and(|s| s.shield)
+        || graph.equip.primary.as_ref().is_some_and(|s| s.shield);
+    (armor, shield)
+}
+
+fn martial_arts_rule(graph: &Graph<'_>) -> Option<MartialArtsSnapshot> {
     for id in graph.preorder() {
         let el = &graph.nodes[id].e.el;
         for r in &el.rules {
@@ -730,13 +751,7 @@ pub fn martial_arts(graph: &Graph<'_>) -> Option<MartialArtsSnapshot> {
                 })
                 .unwrap_or_else(|| "1d6".to_string());
             let cond = c.fields.get("conditions").cloned().unwrap_or(Value::Null);
-            let armor = graph
-                .equip
-                .armor
-                .as_ref()
-                .is_some_and(|a| !a.armor_kind.is_empty());
-            let shield = graph.equip.secondary.as_ref().is_some_and(|s| s.shield)
-                || graph.equip.primary.as_ref().is_some_and(|s| s.shield);
+            let (armor, shield) = armor_and_shield(graph);
             let active = !(is_weapon_kind_prop(&cond, "no_armor") && armor)
                 && !(is_weapon_kind_prop(&cond, "no_shield") && shield);
             return Some(MartialArtsSnapshot {
@@ -750,6 +765,21 @@ pub fn martial_arts(graph: &Graph<'_>) -> Option<MartialArtsSnapshot> {
         }
     }
     None
+}
+
+/// Martial Arts from the `martial arts:dice` stat: the SRD Monk's terms (no armour, no shield,
+/// a bonus Unarmed Strike), since the stat carries only the die.
+fn martial_arts_stat(graph: &Graph<'_>, stats: &StatSet) -> Option<MartialArtsSnapshot> {
+    let sides = stats.sum(MARTIAL_ARTS_DICE_STAT);
+    if sides <= 0 {
+        return None;
+    }
+    let (armor, shield) = armor_and_shield(graph);
+    Some(MartialArtsSnapshot {
+        die: format!("1d{sides}"),
+        active: !armor && !shield,
+        bonus_unarmed_strike: true,
+    })
 }
 
 pub(crate) fn plain_text(html: &str) -> String {
