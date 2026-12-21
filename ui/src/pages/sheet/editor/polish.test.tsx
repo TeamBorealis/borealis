@@ -9,7 +9,7 @@ import { CAT, blk, makeLayout, report } from "./__fixtures__/layout";
 import { BlockMore } from "./BlockMore";
 import { BlockView } from "./BlockView";
 import { CHIP_MAX_W_PX, CHIP_MAX_W_PT } from "./chips";
-import { CHIP_ROOM_PX, FIT_PAD_X, fitScale, paneFit, PX_PER_PT, RAIL_SPACE_PX } from "./zoom";
+import { CHIP_ROOM_PX, FIT_MIN, FIT_PAD_X, fitScale, paneFit, PX_PER_PT, RAIL_SPACE_PX, ZOOM_MIN } from "./zoom";
 
 // #87 polish after the second showcase recording (spec §11 redesign): the page at Fit has no scrollbar of its own and is
 // centred in the pane, hovering a block shows nothing, and Edit layout never flashes an empty page.
@@ -49,6 +49,17 @@ describe("the page at Fit", () => {
     expect(rule(editorCss, ".le-chip-cont")).toContain(`max-width: min(${CHIP_MAX_W_PT}pt, calc(${CHIP_MAX_W_PX} * var(--le-cu)));`);
     const narrow = fitScale(700, 4000, letter);
     expect(narrow * 612 * PX_PER_PT).toBeLessThanOrEqual(700 - 2 * (FIT_PAD_X + CHIP_ROOM_PX));
+  });
+
+  test("B-241: Fit still fits a pane too narrow for a page at the smallest zoom step", () => {
+    const letter = { width: 612, height: 792 };
+    // a 1024 px window leaves the editor's pane 395 px (the rail shows): Fit used to stop at ZOOM_MIN, wider than the pane
+    for (const width of [395, 371, 300]) {
+      const fit = paneFit(width, 700, letter, true);
+      expect(fit).toBeLessThan(ZOOM_MIN);
+      expect(fit * 612 * PX_PER_PT + 2 * (FIT_PAD_X + CHIP_ROOM_PX) + RAIL_SPACE_PX).toBeLessThanOrEqual(width);
+    }
+    expect(fitScale(1, 1, letter)).toBe(FIT_MIN);
   });
 });
 

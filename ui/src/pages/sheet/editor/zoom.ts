@@ -7,6 +7,11 @@ export type Zoom = "fit" | number;
 export const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 export const ZOOM_MIN = 0.3;
 export const ZOOM_MAX = 2.5;
+/**
+ * Smallest Fit scale. Fit may go below ZOOM_MIN: a pane narrower than a page at ZOOM_MIN (a window about 1080 px wide
+ * or less) still shows the whole page, with no horizontal scrollbar (B-241). This floor only guards a pane barely laid out.
+ */
+export const FIT_MIN = 0.1;
 
 /** CSS px per pt. */
 export const PX_PER_PT = 4 / 3;
@@ -37,7 +42,7 @@ export function paneFit(widthPx: number, heightPx: number, page: { width: number
 export function fitScale(widthPx: number, heightPx: number, page: { width: number; height: number }): number {
   if (widthPx <= 0 || heightPx <= 0) return 1;
   const s = Math.min((widthPx - 2 * (FIT_PAD_X + CHIP_ROOM_PX)) / (page.width * PX_PER_PT), (heightPx - FIT_PAD_Y) / (page.height * PX_PER_PT));
-  return Math.max(ZOOM_MIN, Math.floor(s * 100) / 100);
+  return Math.max(FIT_MIN, Math.floor(s * 100) / 100);
 }
 
 /** The next step in (`dir` 1) or out (-1) from the scale shown now. */

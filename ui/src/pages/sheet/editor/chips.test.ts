@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chipBox, chipReachPx, chipSpots, gridBottom } from "./chips";
 import { cellRectPt, paperGeometry, type CellRect, type PaperGeometry } from "./geometry";
 import type { PtRect } from "./printedRects";
-import { CHIP_ROOM_PX, ZOOM_MAX, ZOOM_MIN } from "./zoom";
+import { CHIP_ROOM_PX, FIT_MIN, ZOOM_MAX } from "./zoom";
 
 // The Borealis 2024 page 1 as the sheet-layouts tutorial left it: Notes 8 x 5 at the bottom, Attacks swapped into it.
 const PAGE_1: Record<string, CellRect> = {
@@ -72,8 +72,8 @@ describe("↪ chips (never over sheet text)", () => {
     expect(box.y + box.h).toBeCloseTo(uses.y + uses.h, 5);
   });
 
-  it("the room kept beside each page holds a chip and its gap at every zoom", () => {
-    for (let scale = ZOOM_MIN; scale <= ZOOM_MAX + 1e-9; scale += 0.05) {
+  it("the room kept beside each page holds a chip and its gap at every zoom, Fit's smallest included", () => {
+    for (let scale = FIT_MIN; scale <= ZOOM_MAX + 1e-9; scale += 0.05) {
       expect(chipReachPx(scale), `at ${Math.round(scale * 100)}%`).toBeLessThanOrEqual(CHIP_ROOM_PX);
     }
   });
