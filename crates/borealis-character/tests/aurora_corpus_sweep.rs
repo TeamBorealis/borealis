@@ -904,15 +904,20 @@ fn run(label: &str, packs: &[PathBuf], ours_pack: &str, limit: usize) -> usize {
     for (el, p) in per_el {
         store_issues.record("store", &el, p);
     }
-    // rules the engine does not understand
+    // rules the engine does not understand. A custom rule of a kind the engine reads is
+    // understood: the store lends Aurora's Wild Shape features the bundled feature's
+    // `beast_forms` and `resource` rules (GitHub #98); only an unread kind or field counts.
     for e in &elements {
         let unknown: Vec<String> = e
             .rules
             .iter()
-            .filter_map(|r| match r {
-                Rule::Unknown(_) => Some("rule kind unknown".to_string()),
-                Rule::Custom(_) => Some("rule kind custom".to_string()),
-                _ => None,
+            .flat_map(|r| match r {
+                Rule::Unknown(_) => vec!["rule kind unknown".to_string()],
+                Rule::Custom(c) => borealis_content::rule_kinds::check_custom(c)
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect(),
+                _ => Vec::new(),
             })
             .collect();
         if !unknown.is_empty() {
