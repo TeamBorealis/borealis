@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import type { AddedKind, BuilderTab, RulesetProfile } from "../../api/contract";
-import { Alert, Button, TabPanel, Tabs, type TabDef } from "../../components";
+import { Alert, Button, Icon, TabPanel, Tabs, type TabDef } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useShell } from "../../components/shell/ShellContext";
 import { useApi } from "../../state/ApiContext";
@@ -51,6 +51,23 @@ function LevelsRedirect() {
   const { setLevelUpOpen } = useShell();
   useEffect(() => setLevelUpOpen(true), [setLevelUpOpen]);
   return <Navigate to="/builder/class" replace />;
+}
+
+/**
+ * Phones (LiberTea, Discord #help; user 2026-12-21): Level Up has no quick bar on a phone, so the Build tab leads with a
+ * permanent Level Up button opening the same Level Up, HP & Multiclassing flow. It turns gold while a level is due (XP
+ * reached), which replaces the desktop's "Level up available" alert there.
+ */
+function PhoneLevelUp({ due, onOpen }: { due: boolean; onOpen: () => void }) {
+  return (
+    <div className="bp-levelup">
+      <button type="button" className={`bp-levelup-btn${due ? " due" : ""}`} onClick={onOpen}>
+        <Icon name="level-up" />
+        <span className="bp-levelup-label">Level Up</span>
+        {due && <span className="bp-levelup-due">Level up available</span>}
+      </button>
+    </div>
+  );
 }
 
 function BuilderBody({ profile }: { profile: RulesetProfile | null }) {
@@ -125,9 +142,10 @@ function BuilderBody({ profile }: { profile: RulesetProfile | null }) {
     <div className="bp">
       <h1 className="sr-only">Build</h1>
       <div className="bp-left" ref={leftRef}>
-        {snapshot.level.levelUpAvailable && (
-          <Alert tone="success"><strong>Level up available.</strong> <button type="button" className="bp-linkbtn" onClick={() => setLevelUpOpen(true)}>Open Level Up</button> to advance.</Alert>
-        )}
+        {phone ? <PhoneLevelUp due={snapshot.level.levelUpAvailable} onOpen={() => setLevelUpOpen(true)} />
+          : snapshot.level.levelUpAvailable && (
+            <Alert tone="success"><strong>Level up available.</strong> <button type="button" className="bp-linkbtn" onClick={() => setLevelUpOpen(true)}>Open Level Up</button> to advance.</Alert>
+          )}
         <NoticesBanner notices={snapshot.notices}
           action={snapshot.missingContent.length > 0 && <ShowMissingContentButton onClick={() => setMissingOpen(true)} />} />
         {missingOpen && <CharacterMissingContentDialog onClose={() => setMissingOpen(false)} />}
