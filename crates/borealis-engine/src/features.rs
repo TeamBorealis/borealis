@@ -23,6 +23,12 @@ const FEATURE_TYPES: &[&str] = &[
 /// (GitHub #62).
 const FEAT_FEATURE: &str = "Feat Feature";
 
+/// 2024 optional features (invocations, metamagic, a Divine Order) in the SRD 5.2.1 content and
+/// 2024 imports. Listed only when the player chose one in a select: an Option the content grants
+/// outright is described by the feature that grants it (Cunning Strike's Poison), and a
+/// top-level Option is a character setting (Feats, Multiclassing), not a feature.
+const OPTION: &str = "Option";
+
 impl Evaluation<'_> {
     /// The provenance trace of one statistic from this evaluation (needs `trace`).
     pub(crate) fn trace_of(&self, stat: &str, diags: &[Diagnostic]) -> StatTrace {
@@ -36,7 +42,7 @@ impl Evaluation<'_> {
         for id in self.graph.preorder() {
             let node = &self.graph.nodes[id];
             let el = &node.e.el;
-            if !is_feature(el) {
+            if !is_feature(el) && !(el.ty == OPTION && self.chosen_option(id)) {
                 continue;
             }
             let summary = self.sheet_text(id);
@@ -78,6 +84,13 @@ impl Evaluation<'_> {
             out.extend(again);
         }
         (out, lines.join("\n"))
+    }
+
+    /// An Option the player chose in a select (an invocation, a Metamagic option), shown on the
+    /// sheet.
+    fn chosen_option(&self, id: NodeId) -> bool {
+        let node = &self.graph.nodes[id];
+        matches!(node.origin, Origin::Selected(_)) && shown_on_sheet(&node.e.el)
     }
 
     /// GitHub #62: a part of a feat the sheet shows (its chosen option, printed under the

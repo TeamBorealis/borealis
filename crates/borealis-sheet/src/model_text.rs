@@ -7,6 +7,10 @@ use borealis_engine::CharacterSnapshot;
 
 /// Features that are bookkeeping, not sheet content.
 const HIDDEN_FEATURES: &[&str] = &["ability score improvement"];
+/// Element type of 2024 optional features (invocations, metamagic) listed when chosen.
+pub(crate) const OPTION_TYPE: &str = "Option";
+/// Most steps from a chosen option to the feature that offered it.
+const OPTION_DEPTH: usize = 4;
 /// Longest short summary, in characters.
 const SUMMARY_MAX: usize = 180;
 /// Weapon names by category (SRD weapon table; facts used to collapse category-plus-member lists).
@@ -222,6 +226,22 @@ pub(crate) fn section_rank(g: FeatureGroup) -> u8 {
     }
 }
 
+/// The feature that places `f` on the sheet: `f` itself, or for a chosen `Option` (an
+/// invocation, a Metamagic option) the feature that offered it, so the option is listed with its
+/// class or feat. `None` for an option whose owner is not a listed feature.
+pub(crate) fn option_owner<'a>(snap: &'a CharacterSnapshot, f: &'a FeatureDetail) -> Option<&'a FeatureDetail> {
+    let mut at = f;
+    // an option may offer options of its own: follow a few steps, never round a cycle
+    for _ in 0..OPTION_DEPTH {
+        if at.ty != OPTION_TYPE {
+            return Some(at);
+        }
+        let by = at.granted_by.as_deref()?;
+        at = snap.features.iter().find(|g| g.name == by)?;
+    }
+    None
+}
+
 /// Index of the class a feature belongs to, by its granting element name.
 pub(crate) fn class_index(classes: &[ClassSnapshot], granted_by: Option<&str>) -> usize {
     let Some(g) = granted_by else { return 0 };
@@ -290,7 +310,8 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
         {
             continue;
         }
-        let group = group_of(&f.ty);
+        let anchor = option_owner(snap, f);
+        let group = anchor.map_or(FeatureGroup::Other, |a| group_of(&a.ty));
         let text = feature_text(f, &name);
         let source = f.granted_by.clone();
         if let Some(prev) = out
@@ -312,7 +333,7 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
         out.push(Keyed {
             key: (
                 section_rank(group),
-                class_index(&snap.classes, f.granted_by.as_deref()),
+                class_index(&snap.classes, anchor.and_then(|a| a.granted_by.as_deref())),
                 f.level,
                 ty_rank,
                 idx,
@@ -322,7 +343,7 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
                 name,
                 group,
                 class: matches!(group, FeatureGroup::Class | FeatureGroup::Subclass)
-                    .then(|| f.granted_by.clone())
+                    .then(|| anchor.and_then(|a| a.granted_by.clone()))
                     .flatten(),
                 level: f.level,
                 sources: source.into_iter().collect(),

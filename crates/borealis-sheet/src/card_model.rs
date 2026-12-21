@@ -45,6 +45,8 @@ const FEATURE_CARD_TYPES: &[&str] = &[
     "Archetype Feature",
     "Feat",
     "Feat Feature",
+    // a chosen invocation or Metamagic option (the engine lists only chosen ones)
+    crate::model_text::OPTION_TYPE,
 ];
 
 /// Strip tags and collapse whitespace.
@@ -291,7 +293,9 @@ fn feature_cards(snap: &CharacterSnapshot) -> Vec<Card> {
         })
         .map(|f| Card {
             title: f.sheet_name.clone().unwrap_or_else(|| f.name.clone()),
-            subtitle: f.ty.clone(),
+            // an option reads as the kind of feature that offered it ("Class Feature")
+            subtitle: crate::model_text::option_owner(snap, f)
+                .map_or_else(|| f.ty.clone(), |o| o.ty.clone()),
             body: plain(&f.description),
             left_footer: f.granted_by.clone().unwrap_or_default(),
             right_footer: f.source.clone(),
