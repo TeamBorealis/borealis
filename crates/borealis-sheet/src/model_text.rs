@@ -229,7 +229,10 @@ pub(crate) fn section_rank(g: FeatureGroup) -> u8 {
 /// The feature that places `f` on the sheet: `f` itself, or for a chosen `Option` (an
 /// invocation, a Metamagic option) the feature that offered it, so the option is listed with its
 /// class or feat. `None` for an option whose owner is not a listed feature.
-pub(crate) fn option_owner<'a>(snap: &'a CharacterSnapshot, f: &'a FeatureDetail) -> Option<&'a FeatureDetail> {
+pub(crate) fn option_owner<'a>(
+    snap: &'a CharacterSnapshot,
+    f: &'a FeatureDetail,
+) -> Option<&'a FeatureDetail> {
     let mut at = f;
     // an option may offer options of its own: follow a few steps, never round a cycle
     for _ in 0..OPTION_DEPTH {

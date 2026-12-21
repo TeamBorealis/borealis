@@ -26,9 +26,18 @@ const COMPACT_ID: &str = "builtin:compact";
 const BLANK_ID: &str = "builtin:blank";
 
 const INVOCATIONS: [(&str, &str); 3] = [
-    ("Eldritch Invocation (Warlock 1)", "ID_2024_OPTION_ELDRITCH_INVOCATION_ELDRITCH_MIND"),
-    ("Eldritch Invocation (Warlock 2)", "ID_2024_OPTION_ELDRITCH_INVOCATION_PACT_OF_THE_BLADE"),
-    ("Eldritch Invocation (Warlock 2)", "ID_2024_OPTION_ELDRITCH_INVOCATION_MISTY_VISIONS"),
+    (
+        "Eldritch Invocation (Warlock 1)",
+        "ID_2024_OPTION_ELDRITCH_INVOCATION_ELDRITCH_MIND",
+    ),
+    (
+        "Eldritch Invocation (Warlock 2)",
+        "ID_2024_OPTION_ELDRITCH_INVOCATION_PACT_OF_THE_BLADE",
+    ),
+    (
+        "Eldritch Invocation (Warlock 2)",
+        "ID_2024_OPTION_ELDRITCH_INVOCATION_MISTY_VISIONS",
+    ),
 ];
 const INVOCATION_NAMES: [&str; 3] = ["Eldritch Mind", "Pact of the Blade", "Misty Visions"];
 
@@ -104,7 +113,9 @@ fn sorcerer() -> (Character, CharacterSnapshot) {
 fn rogue() -> (Character, CharacterSnapshot) {
     let e = engine();
     let s = level_2(&e, "ID_2024_CLASS_ROGUE");
-    let s = (3..=5).fold(s, |s, _| commands::level_up_main(&e, &s, None).unwrap().state);
+    let s = (3..=5).fold(s, |s, _| {
+        commands::level_up_main(&e, &s, None).unwrap().state
+    });
     let snap = e.derive(&s);
     let mut c = Character::new("Tam Reed");
     c.build = s;
@@ -169,12 +180,18 @@ fn chosen_invocations_and_metamagic_are_class_features() {
     let (c, snap) = warlock();
     let listed = class_features(&c, &snap);
     for name in INVOCATION_NAMES {
-        assert!(listed.iter().any(|n| n == name), "{name} missing: {listed:?}");
+        assert!(
+            listed.iter().any(|n| n == name),
+            "{name} missing: {listed:?}"
+        );
     }
     let (c, snap) = sorcerer();
     let listed = class_features(&c, &snap);
     for name in METAMAGIC_NAMES {
-        assert!(listed.iter().any(|n| n == name), "{name} missing: {listed:?}");
+        assert!(
+            listed.iter().any(|n| n == name),
+            "{name} missing: {listed:?}"
+        );
     }
 }
 
@@ -205,7 +222,14 @@ fn granted_options_and_character_options_are_not_listed() {
         .map(|f| f.name)
         .collect();
     assert!(names.iter().any(|n| n == "Cunning Strike"), "{names:?}");
-    for name in ["Poison", "Trip", "Withdraw", "Feats", "Multiclassing", "Average Hit Points"] {
+    for name in [
+        "Poison",
+        "Trip",
+        "Withdraw",
+        "Feats",
+        "Multiclassing",
+        "Average Hit Points",
+    ] {
         assert!(!names.iter().any(|n| n == name), "{name} listed: {names:?}");
     }
 }
@@ -219,10 +243,9 @@ fn every_layout_prints_the_chosen_options_in_preview_and_pdf() {
         ("sorcerer", sorcerer(), &METAMAGIC_NAMES[..]),
     ] {
         for (layout_name, l) in layouts() {
-            let html = render_html_composed(&c, &snap, &options(), &content, &l, &look)
-                .expect("preview");
-            let pdf = render_pdf_composed(&c, &snap, &options(), &content, &l, &look)
-                .expect("pdf");
+            let html =
+                render_html_composed(&c, &snap, &options(), &content, &l, &look).expect("preview");
+            let pdf = render_pdf_composed(&c, &snap, &options(), &content, &l, &look).expect("pdf");
             let text = pdf_text(&pdf);
             for name in names {
                 assert!(
@@ -253,5 +276,8 @@ fn feature_cards_include_the_chosen_options() {
     let plain = pdf_text(&borealis_sheet::render_pdf(&c, &snap, &options()).expect("pdf"))
         .matches("Eldritch Mind")
         .count();
-    assert!(cards > plain, "no card for Eldritch Mind ({cards} vs {plain})");
+    assert!(
+        cards > plain,
+        "no card for Eldritch Mind ({cards} vs {plain})"
+    );
 }
