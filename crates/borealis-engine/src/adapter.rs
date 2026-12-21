@@ -81,6 +81,7 @@ impl EditionAdapter for StandardAdapter {
             (Ruleset::Dnd2014, Ruleset::Dnd2024, "Archetype" | "Archetype Feature") => to
                 .legacy_subclass_start()
                 .and_then(|start| raise_subclass_levels(el, start)),
+            (Ruleset::Dnd2014, Ruleset::Dnd2024, "Feat") => legacy_feat_as_general(el),
             _ => None,
         };
         match converted {
@@ -161,6 +162,62 @@ fn flexible_origin_increase(el: &Element, superseded_by: &[String]) -> (Element,
             .to_string(),
     ];
     (out, notes)
+}
+
+/// Supports tag of the 2024 General feats (the Ability Score Improvement feat choices).
+const GENERAL_FEAT: &str = "General Feat";
+/// Feat category tags: a feat with one of them keeps its own category.
+const FEAT_CATEGORIES: [&str; 8] = [
+    "Origin",
+    "Origin Feat",
+    "General",
+    GENERAL_FEAT,
+    "Epic Boon",
+    "Epic Boon Feat",
+    "Fighting Style",
+    "Fighting Style Feat",
+];
+/// Character level of the 2024 General feats' prerequisite.
+const GENERAL_FEAT_LEVEL: u32 = 4;
+
+/// R4 (ruleset-profile-design §7, GitHub #124, user 2026-12-21): a 2014 feat in a 2024 character
+/// is a General feat. It joins the General feat choices (Ability Score Improvement) and never an
+/// Origin one (the Human's Versatile, a background's feat), and gets the General feats' "Level
+/// 4+" prerequisite unless its own prerequisites already name a level. A feat that carries a
+/// category tag keeps it. `None` for such a feat.
+fn legacy_feat_as_general(el: &Element) -> Option<(Element, Vec<String>)> {
+    if el
+        .supports
+        .iter()
+        .any(|s| FEAT_CATEGORIES.contains(&s.as_str()))
+    {
+        return None;
+    }
+    let mut out = el.clone();
+    out.supports.push(GENERAL_FEAT.to_string());
+    let own = el.requirements.trim();
+    let names_level = own.contains("[level:") || own.contains("[character:");
+    if !names_level {
+        let level = format!("[character:{GENERAL_FEAT_LEVEL}]");
+        out.requirements = if own.is_empty() {
+            level
+        } else {
+            format!("{level}&&({own})")
+        };
+        let text = el.prerequisite.trim();
+        out.prerequisite = if text.is_empty() {
+            format!("Level {GENERAL_FEAT_LEVEL}+")
+        } else {
+            format!("Level {GENERAL_FEAT_LEVEL}+, {text}")
+        };
+    }
+    let mut note = "Feat from an older book: a General feat, offered in the General feat choices \
+                    (such as Ability Score Improvement), not in Origin feat choices"
+        .to_string();
+    if !names_level {
+        note.push_str(&format!(", from level {GENERAL_FEAT_LEVEL}"));
+    }
+    Some((out, vec![note]))
 }
 
 /// The level a rule is listed at, if it names one (`level` of a grant, select or stat; a numeric

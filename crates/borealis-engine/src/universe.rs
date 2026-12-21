@@ -705,8 +705,37 @@ fn monster_implicit_supports(el: &Element) -> Vec<String> {
     out
 }
 
+/// Feat categories as Aurora-format content names them and as the SRD packs, the 5etools-format
+/// import and the feat slots name them (GitHub #124).
+const FEAT_CATEGORY_NAMES: [(&str, &str); 4] = [
+    ("Origin", "Origin Feat"),
+    ("General", "General Feat"),
+    ("Epic Boon", "Epic Boon Feat"),
+    ("Fighting Style", "Fighting Style Feat"),
+];
+
+/// A feat's category tag in the other naming: an Aurora-format `Origin` feat also supports
+/// `Origin Feat`, so the SRD Origin feat choices offer it, and an SRD `Origin Feat` also supports
+/// `Origin`, so an Aurora-format Origin feat choice offers it (GitHub #124).
+fn feat_category_supports(el: &Element) -> Vec<String> {
+    let has = |tag: &str| el.supports.iter().any(|s| s == tag);
+    FEAT_CATEGORY_NAMES
+        .iter()
+        .filter_map(|(short, long)| {
+            if has(short) && !has(long) {
+                Some((*long).to_string())
+            } else if has(long) && !has(short) {
+                Some((*short).to_string())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 fn implicit_supports(el: &Element) -> Vec<String> {
     match el.ty.as_str() {
+        "Feat" => feat_category_supports(el),
         "Spell" => spell_implicit_supports(el),
         "Companion" => companion_implicit_supports(el),
         "Monster" => monster_implicit_supports(el),
