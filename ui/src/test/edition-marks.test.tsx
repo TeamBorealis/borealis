@@ -83,7 +83,8 @@ describe("builder picker edition marks", () => {
   it("marks only other-edition rows (' (2014)' after the source) and tags only converted rows", async () => {
     renderPicker(ROWS);
     const list = await screen.findByRole("list", { name: "Subclass options" });
-    const items = within(list).getAllByRole("listitem");
+    // The list renders empty before its rows arrive, so wait for the rows (a race on a loaded machine).
+    const items = await within(list).findAllByRole("listitem");
     const byName = (n: string) => items.find((li) => li.textContent?.includes(n))!;
     expect(byName("Tidewarden").querySelector(".ed-mark")).toBeNull();
     expect(byName("Tidewarden").querySelector(".ed-tag")).toBeNull();
