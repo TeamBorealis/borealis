@@ -308,7 +308,9 @@ fn imported_options_take_the_rules_of_the_srd_option_they_are() {
         "ID_2024_OPTION_ELDRITCH_INVOCATION_PACT_OF_THE_CHAIN",
         Ruleset::Dnd2024,
     );
-    let familiar = element(&result, "Spell", "Find Familiar", "XPHB").id.clone();
+    let familiar = element(&result, "Spell", "Find Familiar", "XPHB")
+        .id
+        .clone();
     let spells: Vec<&str> = chain
         .rules
         .iter()
