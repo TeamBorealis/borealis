@@ -433,7 +433,7 @@ class Bridge:
         for release in releases:
             if not release.get("published_at") or release["published_at"] < since:
                 continue
-            window = bridge.release_window(releases, release["tag_name"])
+            window = bridge.release_window(releases, release["tag_name"], self.tag_dates(releases))
             if window is None:
                 continue
             tag = release["tag_name"]
@@ -446,6 +446,22 @@ class Bridge:
             for number in sorted(covered):
                 self.announce_release(covered[number], release)
 
+    def tag_dates(self, releases):
+        """Tag -> ISO time of its commit for the published stable releases; a tag that can't be read is left out
+        (its window bound falls back to the publish time)."""
+        if getattr(self, "_tag_dates", None) is None:
+            self._tag_dates = {}
+            for release in releases:
+                if release.get("draft") or release.get("prerelease") or not release.get("published_at"):
+                    continue
+                tag = release["tag_name"]
+                try:
+                    commit = self.github("GET", f"/repos/{self.repo}/commits/{tag}")
+                    self._tag_dates[tag] = commit["commit"]["committer"]["date"]
+                except Exception as err:  # noqa: BLE001 - the publish time is a safe fallback
+                    print(f"tag date of {tag}: {type(err).__name__}; using its publish time")
+        return self._tag_dates
+
     def announce_release(self, issue, release):
         thread_id = bridge.thread_of(issue["body"])
         tag = release["tag_name"]
@@ -454,7 +470,7 @@ class Bridge:
             poster_id = thread.get("owner_id")
             kind = bridge.FORUMS[thread["parent_id"]]["kind"]
             text = bridge.release_message(tag, release["html_url"], kind, poster_id)
-            if text in self.bot_messages(thread_id):
+            if bridge.already_released(self.bot_messages(thread_id)):
                 return
             tags = None
             if issue["state"] == "open":

@@ -183,6 +183,15 @@ class ReleaseWindowTest(unittest.TestCase):
         self.assertIsNone(bridge.release_window(self.RELEASES, "v1.3.0"))
         self.assertIsNone(bridge.release_window(self.RELEASES, "models-x"))
 
+    def test_window_runs_from_tag_to_tag(self):
+        dates = {"v1.2.1": "2026-11-01T22:00:00Z", "v1.2.0": "2026-10-25T22:00:00Z"}
+        self.assertEqual(bridge.release_window(self.RELEASES, "v1.2.1", dates),
+                         ("2026-10-25T22:00:00Z", "2026-11-01T22:00:00Z"))
+
+    def test_missing_tag_date_falls_back_to_publish_time(self):
+        self.assertEqual(bridge.release_window(self.RELEASES, "v1.2.1", {"v1.2.1": "2026-11-01T22:00:00Z"}),
+                         ("2026-10-28T19:53:06Z", "2026-11-01T22:00:00Z"))
+
     def test_released_issues(self):
         issues = [
             {"number": 1, "state_reason": "completed", "closed_at": "2026-10-30T00:00:00Z"},
@@ -321,6 +330,31 @@ class ReportBackTest(unittest.TestCase):
         quiet(fake.report_releases, {"77": closed_issue("completed")}, "2026-10-29T00:00:00Z")
         posts = [c[3]["content"] for c in fake.calls if c[1] == "POST"]
         self.assertEqual(posts, ["🚀 Released in v1.2.1: https://github.com/o/r/releases/tag/v1.2.1"])
+
+    def test_a_post_gets_one_release_reply(self):
+        routes = self.routes([{"author": {"id": "bot"}, "content": "🚀 Released in v1.2.0: u"}])
+        routes[("GET", "/repos/o/r/releases")] = [
+            {"tag_name": "v1.2.1", "draft": False, "prerelease": False, "published_at": "2026-11-02T10:00:00Z",
+             "html_url": "https://github.com/o/r/releases/tag/v1.2.1"},
+            {"tag_name": "v1.2.0", "draft": False, "prerelease": False, "published_at": "2026-10-28T19:53:06Z",
+             "html_url": "u"},
+        ]
+        fake = FakeBridge(False, routes)
+        quiet(fake.report_releases, {"77": closed_issue("completed")}, "2026-10-29T00:00:00Z")
+        self.assertEqual([c for c in fake.calls if c[1] == "POST"], [])
+
+    def test_fix_closed_after_the_freeze_waits_for_the_next_release(self):
+        routes = self.routes([])
+        routes[("GET", "/repos/o/r/releases")] = [
+            {"tag_name": "v1.2.1", "draft": False, "prerelease": False, "published_at": "2026-11-02T10:00:00Z",
+             "html_url": "https://github.com/o/r/releases/tag/v1.2.1"},
+            {"tag_name": "v1.2.0", "draft": False, "prerelease": False, "published_at": "2026-10-28T19:53:06Z",
+             "html_url": "u"},
+        ]
+        routes[("GET", "/repos/o/r/commits/v1.2.1")] = {"commit": {"committer": {"date": "2026-10-29T22:00:00Z"}}}
+        fake = FakeBridge(False, routes)
+        quiet(fake.report_releases, {"77": closed_issue("completed", "2026-10-31T00:00:00Z")}, "2026-10-29T00:00:00Z")
+        self.assertEqual([c for c in fake.calls if c[1] == "POST"], [])
         calls = len(fake.calls)
         quiet(fake.report_releases, {"77": closed_issue("completed")}, "2026-10-29T00:00:00Z")
         self.assertEqual(len(fake.calls), calls)

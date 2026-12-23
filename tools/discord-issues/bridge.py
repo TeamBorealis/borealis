@@ -264,19 +264,34 @@ def close_plan(kind, state_reason, url, poster_id=None):
     return None
 
 
+RELEASED_PREFIX = "🚀 Released in "
+
+
 def release_message(tag, url, kind=None, poster_id=None):
-    return _with_thanks(f"🚀 Released in {tag}: {url}", kind, poster_id)
+    return _with_thanks(f"{RELEASED_PREFIX}{tag}: {url}", kind, poster_id)
 
 
-def release_window(releases, tag):
-    """(start, end) ISO times: from the previous published release to this one. None for drafts/pre-releases."""
+def already_released(bot_messages):
+    """True when the bot already said in a thread that a release shipped it: a post gets one such reply."""
+    return any(m.startswith(RELEASED_PREFIX) for m in bot_messages)
+
+
+def release_window(releases, tag, tag_dates=None):
+    """(start, end) ISO times: from the previous published release to this one. None for drafts/pre-releases.
+
+    `tag_dates` (tag -> ISO time of the tagged commit) moves each bound to the freeze: a fix closed after a
+    release was tagged ships in the next one, even when it was closed before this one was published."""
     stable = [r for r in releases if not r.get("draft") and not r.get("prerelease") and r.get("published_at")]
     current = next((r for r in stable if r["tag_name"] == tag), None)
     if current is None:
         return None
-    end = current["published_at"]
-    earlier = [r["published_at"] for r in stable if r["published_at"] < end]
-    return (max(earlier) if earlier else ""), end
+    dates = tag_dates or {}
+    earlier = [r for r in stable if r["published_at"] < current["published_at"]]
+    end = dates.get(tag) or current["published_at"]
+    if not earlier:
+        return "", end
+    previous = max(earlier, key=lambda r: r["published_at"])
+    return dates.get(previous["tag_name"]) or previous["published_at"], end
 
 
 _SHIPPED_REF = re.compile(r"\(#(\d+)\)")
