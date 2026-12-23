@@ -1,4 +1,5 @@
-//! The compiled-in designs: the general design, 12 class designs and 12 SRD subclass expansions
+//! The compiled-in designs: the general design, 12 SRD class designs, the Gunslinger class design
+//! (a common homebrew class name, matched by name like the others) and 12 SRD subclass expansions
 //! (spec §9.6). Manifests are resources (not user-importable in 1.6, §9.3), so no art from
 //! outside reaches the PDF.
 
@@ -9,7 +10,7 @@ use super::pieces::library;
 use super::{DesignSummary, ResolvedDesign, Slots};
 
 /// Every manifest file in `crates/borealis-sheet/designs/` (a test checks the list is complete).
-pub(crate) const SOURCES: [(&str, &str); 25] = [
+pub(crate) const SOURCES: [(&str, &str); 26] = [
     ("general", include_str!("../../designs/general.design.json")),
     (
         "barbarian",
@@ -52,6 +53,10 @@ pub(crate) const SOURCES: [(&str, &str); 25] = [
     (
         "wizard",
         include_str!("../../designs/class.wizard.design.json"),
+    ),
+    (
+        "gunslinger",
+        include_str!("../../designs/class.gunslinger.design.json"),
     ),
     (
         "berserker",

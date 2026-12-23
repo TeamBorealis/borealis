@@ -16,8 +16,8 @@ fn manifests() -> Vec<Manifest> {
 fn every_manifest_is_valid() {
     let all = manifests();
     assert_eq!(problems(&all, library()), Vec::<String>::new());
-    assert_eq!(all.len(), 25);
-    assert_eq!(designs().len(), 25, "every design resolves");
+    assert_eq!(all.len(), 26);
+    assert_eq!(designs().len(), 26, "every design resolves");
 }
 
 #[test]
@@ -38,11 +38,14 @@ fn every_manifest_file_is_compiled_in() {
     assert_eq!(SOURCES.len(), files.len());
 }
 
+/// Class designs with no subclass expansion: homebrew subclasses vary, so they keep the class design.
+const WITHOUT_EXPANSIONS: [&str; 1] = ["class.gunslinger"];
+
 #[test]
-fn twelve_classes_each_with_one_srd_expansion() {
+fn twelve_srd_classes_each_with_one_expansion_and_the_gunslinger_with_none() {
     let all = manifests();
     let classes: Vec<&Manifest> = all.iter().filter(|m| m.kind == DesignKind::Class).collect();
-    assert_eq!(classes.len(), 12);
+    assert_eq!(classes.len(), 13);
     for c in classes {
         let exps = all
             .iter()
@@ -50,7 +53,8 @@ fn twelve_classes_each_with_one_srd_expansion() {
                 m.kind == DesignKind::Expansion && m.extends.as_deref() == Some(c.id.as_str())
             })
             .count();
-        assert_eq!(exps, 1, "{}", c.id);
+        let want = usize::from(!WITHOUT_EXPANSIONS.contains(&c.id.as_str()));
+        assert_eq!(exps, want, "{}", c.id);
     }
 }
 
@@ -176,7 +180,7 @@ fn hex_colours_parse() {
 #[test]
 fn pickers_list_general_then_each_class_with_its_expansion() {
     let list = list_designs();
-    assert_eq!(list.len(), 25);
+    assert_eq!(list.len(), 26);
     assert_eq!(list[0].id, "general");
     assert_eq!(list[1].id, "class.barbarian");
     assert_eq!(list[2].id, "expansion.barbarian.berserker");
@@ -185,6 +189,10 @@ fn pickers_list_general_then_each_class_with_its_expansion() {
         list.last().map(|d| d.id.as_str()),
         Some("expansion.wizard.evoker")
     );
+    // Classes in name order: the Gunslinger (no expansions) sits between Fighter's Champion and Monk.
+    let at = |id: &str| list.iter().position(|d| d.id == id).expect(id);
+    assert_eq!(at("class.gunslinger"), at("expansion.fighter.champion") + 1);
+    assert_eq!(at("class.monk"), at("class.gunslinger") + 1);
     let json = serde_json::to_string(&list[2]).expect("json");
     assert!(json.contains("\"kind\":\"expansion\"") && json.contains("\"classId\""));
 }

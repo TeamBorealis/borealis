@@ -219,6 +219,50 @@
     "sigils": 0.231,
     "texture": 0.0
   },
+  "class.gunslinger|a4|colour": {
+    "background": 3.505,
+    "band": 0.088,
+    "corners": 0.472,
+    "divider": 0.017,
+    "edges": 0.138,
+    "frame": 1.404,
+    "marks": 0.003,
+    "sigils": 0.161,
+    "texture": 0.015
+  },
+  "class.gunslinger|a4|ink": {
+    "background": 2.059,
+    "band": 0.11,
+    "corners": 0.477,
+    "divider": 0.022,
+    "edges": 0.163,
+    "frame": 1.794,
+    "marks": 0.004,
+    "sigils": 0.244,
+    "texture": 0.0
+  },
+  "class.gunslinger|letter|colour": {
+    "background": 3.507,
+    "band": 0.091,
+    "corners": 0.487,
+    "divider": 0.017,
+    "edges": 0.136,
+    "frame": 1.393,
+    "marks": 0.004,
+    "sigils": 0.167,
+    "texture": 0.015
+  },
+  "class.gunslinger|letter|ink": {
+    "background": 2.05,
+    "band": 0.115,
+    "corners": 0.491,
+    "divider": 0.022,
+    "edges": 0.162,
+    "frame": 1.803,
+    "marks": 0.004,
+    "sigils": 0.253,
+    "texture": 0.0
+  },
   "class.monk|a4|colour": {
     "background": 3.574,
     "band": 0.048,

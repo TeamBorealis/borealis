@@ -139,6 +139,39 @@ fn homebrew_class_gets_general_and_homebrew_subclass_gets_the_class() {
 }
 
 #[test]
+fn a_gunslinger_gets_its_own_design_by_name_in_any_case() {
+    for name in ["Gunslinger", "gunslinger", "GUNSLINGER", "  gunSlinger "] {
+        let (id, why) = auto(&[main(name, 6, None)]);
+        assert_eq!(id, "class.gunslinger", "{name}");
+        assert!(why.starts_with("Gunslinger design: "), "{why}");
+    }
+    // Highest class decides: a Gunslinger multiclass below a Fighter keeps the Fighter design,
+    // and a Gunslinger above another class wears the Gunslinger design.
+    let (id, why) = auto(&[main("Fighter", 5, None), multi("Gunslinger", 2, 5, None)]);
+    assert_eq!(id, "class.fighter");
+    assert_eq!(
+        why,
+        "Fighter design: Fighter 5 is the highest class (Gunslinger 2)"
+    );
+    let (id, _) = auto(&[main("Rogue", 3, None), multi("gunslinger", 7, 3, None)]);
+    assert_eq!(id, "class.gunslinger");
+    // Homebrew subclasses have no expansion: the class design stays.
+    let (id, _) = auto(&[main("Gunslinger", 9, Some("Homebrew Path"))]);
+    assert_eq!(id, "class.gunslinger");
+    // Other classes are unaffected.
+    for (class, want) in [
+        ("Wizard", "class.wizard"),
+        ("Ranger", "class.ranger"),
+        ("Rogue", "class.rogue"),
+        ("Fighter", "class.fighter"),
+        ("Gun Mage", "general"),
+        ("Slinger", "general"),
+    ] {
+        assert_eq!(auto(&[main(class, 4, None)]).0, want, "{class}");
+    }
+}
+
+#[test]
 fn no_class_yet_gets_the_general_design() {
     let (id, why) = auto(&[]);
     assert_eq!(id, "general");

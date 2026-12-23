@@ -1,0 +1,42 @@
+{
+  "format": "borealis.sheet-design",
+  "version": 1,
+  "id": "class.gunslinger",
+  "kind": "class",
+  "name": "Gunslinger",
+  "extends": "general",
+  "match": {
+    "classNames": [
+      "Gunslinger"
+    ]
+  },
+  "colors": {
+    "accent": "#7B2D26",
+    "wash": "#A67C52"
+  },
+  "art": {
+    "frame": "gunslinger.frame",
+    "corner": "gunslinger.corner",
+    "band": "gunslinger.band",
+    "sigil": "gunslinger.sigil",
+    "mark": "gunslinger.mark",
+    "ornament": "gunslinger.ornament",
+    "edges": "gunslinger.edges",
+    "background": "gunslinger.background",
+    "texture": "gunslinger.texture"
+  },
+  "background": {
+    "maxOpacity": 0.22,
+    "inkMaxOpacity": 0.16
+  },
+  "ink": {
+    "frame": "gunslinger.frame.ink",
+    "corner": "gunslinger.corner.ink",
+    "band": "gunslinger.band.ink",
+    "sigil": "gunslinger.sigil.ink",
+    "mark": "gunslinger.mark.ink",
+    "ornament": "gunslinger.ornament.ink",
+    "edges": "gunslinger.edges.ink",
+    "background": "gunslinger.background.ink"
+  }
+}

@@ -73,7 +73,10 @@ describe("DesignPicker (§9.2)", () => {
     const wiz = rows.findIndex((r) => r.value === "class.wizard");
     expect(rows[wiz + 1]).toMatchObject({ value: "expansion.wizard.evoker", nested: true });
     expect(rows.filter((r) => r.nested)).toHaveLength(12);
-    expect(rows.filter((r) => !r.nested && r.value.startsWith("class."))).toHaveLength(12);
+    // 12 SRD classes and the Gunslinger, which has no expansions.
+    expect(rows.filter((r) => !r.nested && r.value.startsWith("class."))).toHaveLength(13);
+    const gun = rows.findIndex((r) => r.value === "class.gunslinger");
+    expect(rows[gun + 1]).toMatchObject({ value: "class.monk", nested: false });
     expect(designRows(DESIGNS, "borealis", null)[0]!.sub).toBe("Follows the character's highest class");
   });
 

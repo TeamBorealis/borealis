@@ -4,7 +4,7 @@
 //! texture) plus an accent and a wash colour. Designs are data: one manifest per design, compiled
 //! in (`crates/borealis-sheet/designs/`), drawing on one generated art library (`art.bin`, from
 //! `tools/sheet-art/build.mjs`). There is the general Borealis design (today's art, re-slotted),
-//! 12 class designs and 12 SRD subclass expansions. A character's design is picked by Auto (its
+//! 12 SRD class designs, a Gunslinger class design and 12 SRD subclass expansions. A character's design is picked by Auto (its
 //! highest class, §9.2) or by the user; the art amount (0-100, §9.9) fades the layers in.
 //!
 //! The engine calls [`resolve_design`] once per sheet, then [`page_art`] per page (drawing the

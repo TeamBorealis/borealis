@@ -1792,6 +1792,144 @@ class.wizard A4 ink 100
   form ability.wis.ink paths=19 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #7ae4ab1e19e70afd
   form ability.cha.ink paths=26 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b9fe95fb99055520
   form wizard.mark.ink paths=3 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #67ecf841d9c17d47
+class.gunslinger Letter colour 45
+  form gunslinger.band paths=76 at=(0.00,26.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #eca56de5bd92e664
+  form gunslinger.frame.letter paths=52 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #0cda5dc4c51ebe2e
+  form gunslinger.corner paths=33 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(600.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(12.00,780.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(600.00,780.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.sigil paths=49 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #726dc3edf38033e1
+  form gunslinger.ornament paths=47 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #1f212e0cdc7cd6e0
+  form ability.str paths=9 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a7bb74e52af8a506
+  form ability.dex paths=16 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2d85e220c40baed7
+  form ability.con paths=9 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #47397cfac1e9d82e
+  form ability.int paths=13 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #c4b9f0cfb36ad987
+  form ability.wis paths=9 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #9f8cfa32bcc9a441
+  form ability.cha paths=16 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0b41e528cb62c61a
+  form gunslinger.mark paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #dd8703e5a2a88cf5
+class.gunslinger Letter colour 100
+  form gunslinger.texture paths=0 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=true tile=true #07825d45d7b753fa
+  form gunslinger.background.letter paths=59 at=(0.00,0.00) s=(1.000,1.000) alpha=0.220 clip=true tile=false #3f2f25b34a00b695
+  form gunslinger.band paths=76 at=(0.00,26.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #eca56de5bd92e664
+  form gunslinger.frame.letter paths=52 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #0cda5dc4c51ebe2e
+  form gunslinger.edges.letter paths=378 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #c9157cf956ce79fc
+  form gunslinger.corner paths=33 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(600.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(12.00,780.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(600.00,780.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.sigil paths=49 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #726dc3edf38033e1
+  form gunslinger.ornament paths=47 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #1f212e0cdc7cd6e0
+  form ability.str paths=9 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a7bb74e52af8a506
+  form ability.dex paths=16 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2d85e220c40baed7
+  form ability.con paths=9 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #47397cfac1e9d82e
+  form ability.int paths=13 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #c4b9f0cfb36ad987
+  form ability.wis paths=9 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #9f8cfa32bcc9a441
+  form ability.cha paths=16 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0b41e528cb62c61a
+  form gunslinger.mark paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #dd8703e5a2a88cf5
+class.gunslinger Letter ink 45
+  form gunslinger.band.ink paths=79 at=(0.00,26.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #9fbea6597d62596e
+  form gunslinger.frame.ink.letter paths=64 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #4ea2808fcef57a27
+  form gunslinger.corner.ink paths=36 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(600.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(12.00,780.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(600.00,780.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.sigil.ink paths=47 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #7c80f182db2330d4
+  form gunslinger.ornament.ink paths=44 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #9526b07b83faa1d8
+  form ability.str.ink paths=24 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b1c91535838de8d9
+  form ability.dex.ink paths=24 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0bc68496198a6518
+  form ability.con.ink paths=22 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2950495f788d50d5
+  form ability.int.ink paths=23 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a51e3a95cef49f55
+  form ability.wis.ink paths=19 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #7ae4ab1e19e70afd
+  form ability.cha.ink paths=26 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b9fe95fb99055520
+  form gunslinger.mark.ink paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #9207770459b4a696
+class.gunslinger Letter ink 100
+  form gunslinger.background.ink.letter paths=58 at=(0.00,0.00) s=(1.000,1.000) alpha=0.160 clip=true tile=false #93e158c4f53d517d
+  form gunslinger.band.ink paths=79 at=(0.00,26.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #9fbea6597d62596e
+  form gunslinger.frame.ink.letter paths=64 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #4ea2808fcef57a27
+  form gunslinger.edges.ink.letter paths=420 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #38a6268656e9fe4c
+  form gunslinger.corner.ink paths=36 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(600.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(12.00,780.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(600.00,780.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.sigil.ink paths=47 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #7c80f182db2330d4
+  form gunslinger.ornament.ink paths=44 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #9526b07b83faa1d8
+  form ability.str.ink paths=24 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b1c91535838de8d9
+  form ability.dex.ink paths=24 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0bc68496198a6518
+  form ability.con.ink paths=22 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2950495f788d50d5
+  form ability.int.ink paths=23 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a51e3a95cef49f55
+  form ability.wis.ink paths=19 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #7ae4ab1e19e70afd
+  form ability.cha.ink paths=26 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b9fe95fb99055520
+  form gunslinger.mark.ink paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #9207770459b4a696
+class.gunslinger A4 colour 45
+  form gunslinger.band paths=76 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #f2499c46fb0070ef
+  form gunslinger.frame.a4 paths=52 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #89b7a72f389824c9
+  form gunslinger.corner paths=33 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(583.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(12.00,830.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(583.00,830.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.sigil paths=49 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #726dc3edf38033e1
+  form gunslinger.ornament paths=47 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #1f212e0cdc7cd6e0
+  form ability.str paths=9 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a7bb74e52af8a506
+  form ability.dex paths=16 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2d85e220c40baed7
+  form ability.con paths=9 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #47397cfac1e9d82e
+  form ability.int paths=13 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #c4b9f0cfb36ad987
+  form ability.wis paths=9 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #9f8cfa32bcc9a441
+  form ability.cha paths=16 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0b41e528cb62c61a
+  form gunslinger.mark paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #dd8703e5a2a88cf5
+class.gunslinger A4 colour 100
+  form gunslinger.texture paths=0 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=true tile=true #c62d465c7bfd243a
+  form gunslinger.background.a4 paths=59 at=(0.00,0.00) s=(1.000,1.000) alpha=0.220 clip=true tile=false #c50effc658359fc6
+  form gunslinger.band paths=76 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #f2499c46fb0070ef
+  form gunslinger.frame.a4 paths=52 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #89b7a72f389824c9
+  form gunslinger.edges.a4 paths=396 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #fd99253d373c6228
+  form gunslinger.corner paths=33 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(583.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(12.00,830.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.corner paths=33 at=(583.00,830.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #ea6d519899ca9835
+  form gunslinger.sigil paths=49 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #726dc3edf38033e1
+  form gunslinger.ornament paths=47 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #1f212e0cdc7cd6e0
+  form ability.str paths=9 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a7bb74e52af8a506
+  form ability.dex paths=16 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2d85e220c40baed7
+  form ability.con paths=9 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #47397cfac1e9d82e
+  form ability.int paths=13 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #c4b9f0cfb36ad987
+  form ability.wis paths=9 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #9f8cfa32bcc9a441
+  form ability.cha paths=16 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0b41e528cb62c61a
+  form gunslinger.mark paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #dd8703e5a2a88cf5
+class.gunslinger A4 ink 45
+  form gunslinger.band.ink paths=79 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #f466a4f20f0c4516
+  form gunslinger.frame.ink.a4 paths=64 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #c0953989c82938f1
+  form gunslinger.corner.ink paths=36 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(583.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(12.00,830.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(583.00,830.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.sigil.ink paths=47 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #7c80f182db2330d4
+  form gunslinger.ornament.ink paths=44 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #9526b07b83faa1d8
+  form ability.str.ink paths=24 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b1c91535838de8d9
+  form ability.dex.ink paths=24 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0bc68496198a6518
+  form ability.con.ink paths=22 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2950495f788d50d5
+  form ability.int.ink paths=23 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a51e3a95cef49f55
+  form ability.wis.ink paths=19 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #7ae4ab1e19e70afd
+  form ability.cha.ink paths=26 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b9fe95fb99055520
+  form gunslinger.mark.ink paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #9207770459b4a696
+class.gunslinger A4 ink 100
+  form gunslinger.background.ink.a4 paths=58 at=(0.00,0.00) s=(1.000,1.000) alpha=0.160 clip=true tile=false #6e52ee5bd3e42082
+  form gunslinger.band.ink paths=79 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #f466a4f20f0c4516
+  form gunslinger.frame.ink.a4 paths=64 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #c0953989c82938f1
+  form gunslinger.edges.ink.a4 paths=440 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #ce01e68ebde0a120
+  form gunslinger.corner.ink paths=36 at=(12.00,12.00) s=(0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(583.00,12.00) s=(-0.500,0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(12.00,830.00) s=(0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.corner.ink paths=36 at=(583.00,830.00) s=(-0.500,-0.500) alpha=1.000 clip=false tile=false #d12578bfe9f74c92
+  form gunslinger.sigil.ink paths=47 at=(48.00,42.00) s=(0.360,0.360) alpha=1.000 clip=false tile=false #7c80f182db2330d4
+  form gunslinger.ornament.ink paths=44 at=(288.00,76.00) s=(0.600,0.600) alpha=1.000 clip=false tile=false #9526b07b83faa1d8
+  form ability.str.ink paths=24 at=(50.00,120.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b1c91535838de8d9
+  form ability.dex.ink paths=24 at=(50.00,210.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #0bc68496198a6518
+  form ability.con.ink paths=22 at=(50.00,300.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #2950495f788d50d5
+  form ability.int.ink paths=23 at=(50.00,390.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #a51e3a95cef49f55
+  form ability.wis.ink paths=19 at=(50.00,480.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #7ae4ab1e19e70afd
+  form ability.cha.ink paths=26 at=(50.00,570.00) s=(0.200,0.200) alpha=1.000 clip=false tile=false #b9fe95fb99055520
+  form gunslinger.mark.ink paths=4 at=(216.75,196.75) s=(0.650,0.650) alpha=1.000 clip=false tile=false #9207770459b4a696
 expansion.barbarian.berserker Letter colour 45
   form barbarian.band paths=7 at=(0.00,26.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #9d5cbf89e289ee73
   form barbarian.frame.letter paths=24 at=(0.00,0.00) s=(1.000,1.000) alpha=1.000 clip=false tile=false #c50d9585bd74d440

@@ -14,7 +14,7 @@ import * as general from "./designs/general.mjs";
 import { expansions as expansionsA } from "./designs/expansions-a.mjs";
 import { expansions as expansionsB } from "./designs/expansions-b.mjs";
 
-export const CLASS_KEYS = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"];
+export const CLASS_KEYS = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard", "gunslinger"];
 const SLOTS = ["frame", "corner", "band", "sigil", "mark", "ornament", "edges", "background", "texture"];
 const TONES = { ink: 0, accent: 1, gold: 1, wash: 2, paper: 3, mid: 4, light: 5 };
 const MIN_STROKE_PT = 0.3;

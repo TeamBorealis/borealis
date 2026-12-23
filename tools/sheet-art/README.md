@@ -22,7 +22,10 @@ The same run also builds the sheet designs (`design-build.mjs`): the general Bor
 plus its edge details, aurora-curtain background and paper-fibre texture in `designs/general.mjs`), the 12 class designs
 and the 12 SRD subclass expansions. The class and expansion modules in `designs/` are the approved art from
 `specs/sheet-layout-editor/art/tools/`, copied unchanged except for import paths (style rules, palette and measurements:
-`specs/sheet-layout-editor/art/README.md`). It writes:
+`specs/sheet-layout-editor/art/README.md`). One more class design is drawn here, to the same rules: **Gunslinger**
+(`designs/gunslinger.mjs`, the wild frontier: rope border, tooled-leather corners, a wanted-poster rule, a revolver
+cylinder on a badge star, desert mesas at sunset; accent `#7B2D26`, wash `#A67C52`, background 0.22 / 0.16). It matches a
+class named Gunslinger (a common homebrew class) and has no subclass expansions, since homebrew subclasses vary. It writes:
 
 - `crates/borealis-sheet/designs/*.design.json`: the §9.3 manifests (matching by name only, S15);
 - `crates/borealis-sheet/src/design/art.bin`: every piece with symbolic tones (ink, accent, wash, paper, mid, light),
