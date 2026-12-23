@@ -506,8 +506,8 @@ pub fn inventory(input: &MapInput<'_>, snap: &Engine) -> InventoryState {
             max: snap.inventory.attunement_limit,
         },
         storage_names: [
-            names.first().cloned().unwrap_or_else(|| "Storage 1".into()),
-            names.get(1).cloned().unwrap_or_else(|| "Storage 2".into()),
+            crate::equipment::storage_name(names, 1),
+            crate::equipment::storage_name(names, 2),
         ],
         warnings: input.warnings.to_vec(),
     }
