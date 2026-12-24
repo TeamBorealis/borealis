@@ -211,6 +211,12 @@ pub(super) fn read_equipment(
             .child("storage")
             .map(|s| text_of(s, "location"))
             .filter(|l| !l.is_empty());
+        if it.storage.is_some() {
+            // Aurora stores an item deactivated, so it loads unequipped and unattuned (GitHub #128)
+            it.equipped = None;
+            it.attuned = false;
+            it.versatile = false;
+        }
         if let Some(a) = it.adorner.clone() {
             map.by_id.entry(a).or_default().push(uid.clone());
         }

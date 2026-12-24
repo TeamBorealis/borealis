@@ -209,10 +209,12 @@ pub fn attacks_with(
         let Some((e, adorner)) = crate::item_base::resolve(uni, it) else {
             continue;
         };
-        let wielded = matches!(
-            it.equipped,
-            Some(EquipSlot::PrimaryHand | EquipSlot::SecondaryHand)
-        );
+        // a weapon in storage is not in hand, even in a save that kept its slot (GitHub #128)
+        let wielded = it.storage.is_none()
+            && matches!(
+                it.equipped,
+                Some(EquipSlot::PrimaryHand | EquipSlot::SecondaryHand)
+            );
         if !item_facts(e).weapon || !(wielded || state.inventory.listed_attacks.contains(&it.uid)) {
             continue;
         }

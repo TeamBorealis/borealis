@@ -233,3 +233,31 @@ fn imports_typed_values_of_the_editable_detail_combos() {
     let back = Character::from_json_str(&c.to_json_string().unwrap()).unwrap();
     assert_eq!(typed(&back), expected);
 }
+
+/// GitHub #128: Aurora loads a stored item deactivated (`RefactoredEquipmentItem.Store` ends its
+/// equipped slot and attunement), so a save that has an item both equipped and stored imports it
+/// stored and unequipped, and it adds nothing to the character.
+#[test]
+fn a_stored_item_saved_as_equipped_imports_unequipped() {
+    let Some(engine) = common::engine() else {
+        return;
+    };
+    let xml = EXAMPLE.replace(
+        "<equipped location=\"Armor\">true</equipped>",
+        "<equipped location=\"Armor\">true</equipped><attunement>true</attunement>\
+         <storage><location>Saddlebags</location></storage>",
+    );
+    let out = import_dnd5e(engine, &xml).expect("import");
+    let mail = &out.character.build.inventory.items[1];
+    assert_eq!(
+        (mail.storage.as_deref(), mail.equipped, mail.attuned),
+        (Some("Saddlebags"), None, false)
+    );
+    let unequipped = EXAMPLE.replace("<equipped location=\"Armor\">true</equipped>", "");
+    let carried = import_dnd5e(engine, &unequipped).expect("import");
+    assert_eq!(
+        engine.derive(&out.character.build).armor_class,
+        engine.derive(&carried.character.build).armor_class,
+        "the stored chain mail gives no AC"
+    );
+}

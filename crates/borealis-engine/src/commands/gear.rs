@@ -264,7 +264,8 @@ pub fn set_adorner(
 }
 
 /// Equip an item, handling hands and armor. An attunable item is attuned when the limit allows;
-/// otherwise it is equipped unattuned and a warning is returned.
+/// otherwise it is equipped unattuned and a warning is returned. A stored item is taken out of
+/// storage first (GitHub #128): an item cannot be both equipped and put away.
 ///
 /// # Errors
 /// [`CommandError::Inventory`] for unknown uids or items without an equip slot.
@@ -349,6 +350,7 @@ pub fn equip(
     }
     next.inventory.items[i].equipped = Some(slot);
     next.inventory.items[i].attuned = false;
+    next.inventory.items[i].storage = None;
     let mut warnings = Vec::new();
     if facts.requires_attunement || adorner_requires {
         let inv = engine.derive_with(&next, false).inventory;
@@ -418,14 +420,12 @@ fn clear_equipped(it: &mut InventoryItem) {
 pub fn unequip(engine: &Engine, state: &CharacterState, uid: &str) -> CmdResult {
     let i = index_of(state, uid)?;
     let mut next = state.clone();
-    let it = &mut next.inventory.items[i];
-    it.equipped = None;
-    it.attuned = false;
-    it.versatile = false;
+    clear_equipped(&mut next.inventory.items[i]);
     Ok(CommandOutcome::new(prune(engine, &next)))
 }
 
-/// Attune to an equipped item that requires it.
+/// Attune to an equipped item that requires it. Gear without an equip slot is attuned while
+/// carried, so attuning it takes it out of storage (GitHub #128).
 ///
 /// # Errors
 /// [`CommandError::Inventory`] if not equipped, not attunable, or the limit is reached.
@@ -458,6 +458,7 @@ pub fn attune(engine: &Engine, state: &CharacterState, uid: &str) -> CmdResult {
     }
     let mut next = state.clone();
     next.inventory.items[i].attuned = true;
+    next.inventory.items[i].storage = None;
     Ok(CommandOutcome::new(prune(engine, &next)))
 }
 
@@ -472,7 +473,8 @@ pub fn unattune(engine: &Engine, state: &CharacterState, uid: &str) -> CmdResult
     Ok(CommandOutcome::new(prune(engine, &next)))
 }
 
-/// Move an item to a storage container (`None` = carried).
+/// Move an item to a storage container (`None` = carried). A stored item is not on the
+/// character: storing it unequips it, ends its attunement and lets go of both hands (GitHub #128).
 ///
 /// # Errors
 /// [`CommandError::Inventory`] for unknown uids or containers.
@@ -487,8 +489,7 @@ pub fn move_to_storage(state: &CharacterState, uid: &str, storage: Option<&str>)
     let it = &mut next.inventory.items[i];
     it.storage = storage.map(String::from);
     if it.storage.is_some() {
-        it.equipped = None;
-        it.attuned = false;
+        clear_equipped(it);
     }
     Ok(CommandOutcome::new(next))
 }

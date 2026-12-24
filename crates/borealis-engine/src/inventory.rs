@@ -114,7 +114,9 @@ fn take_attunement(
 }
 
 /// Decide which items are registered. Attunement beyond `limit` is ignored in inventory order
-/// (the item stays equipped but unattuned).
+/// (the item stays equipped but unattuned). An item in storage is not on the character and
+/// registers nothing, as Aurora deactivates an item it stores (GitHub #128); its weight and
+/// ammunition are left out the same way.
 #[must_use]
 pub fn active_items<'u>(
     uni: &'u Universe,
@@ -138,6 +140,9 @@ pub fn active_items<'u>(
             );
             continue;
         };
+        if it.storage.is_some() {
+            continue;
+        }
         let bf = item_facts(base);
         let af = adorner.map(item_facts);
         let needs_att =
