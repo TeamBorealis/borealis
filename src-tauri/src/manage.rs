@@ -12,8 +12,10 @@ use crate::ids::{ability_index, encode_slot, ui_type};
 use crate::origin_details::{self, ALIGNMENT, DEITY};
 use crate::session::{Ctx, Draft};
 use crate::state::AppState;
+use borealis_character::personality::typed_text;
 use borealis_character::{AttackEdit, Character, ManualAttack};
 use borealis_content::is_unrestrictable_source;
+use borealis_engine::characteristics::background_characteristics;
 use borealis_engine::commands;
 use borealis_engine::ids as engine_ids;
 use borealis_engine::snapshot::AttackSnapshot;
@@ -50,11 +52,30 @@ fn apply_details(ctx: &Ctx<'_>, d: &mut Draft, patch: &Map<String, Value>) -> Ap
         match key.as_str() {
             "alignment" => extras.alignment = origin_details::bind(ctx, d, ALIGNMENT, &text)?,
             "deity" => extras.deity = origin_details::bind(ctx, d, DEITY, &text)?,
+            k if PERSONALITY_KEYS.contains(&k) => apply_personality(ctx, d, k, &text),
             _ => apply_text(&mut d.character, &mut extras, key, text)?,
         }
     }
     set_ui_extras(&mut d.character, &extras);
     Ok(())
+}
+
+/// The Personality fields the background's list selects fill while they are blank.
+const PERSONALITY_KEYS: [&str; 4] = ["personalityTraits", "ideal", "bond", "flaw"];
+
+/// Store a Personality field as Aurora's fillable fields do: text that is the background's
+/// list pick itself (or blank) stores nothing, so the field shows the picks and follows them;
+/// anything else is the user's own text, kept as typed.
+fn apply_personality(ctx: &Ctx<'_>, d: &mut Draft, key: &str, text: &str) {
+    let picks = background_characteristics(&ctx.hub.derive(&d.character.build));
+    let p = &mut d.character.details.personality;
+    let (field, pick) = match key {
+        "personalityTraits" => (&mut p.traits, picks.traits),
+        "ideal" => (&mut p.ideals, picks.ideals),
+        "bond" => (&mut p.bonds, picks.bonds),
+        _ => (&mut p.flaws, picks.flaws),
+    };
+    *field = typed_text(text, &pick);
 }
 
 /// Store one plain-text detail.
@@ -81,10 +102,6 @@ fn apply_text(c: &mut Character, extras: &mut UiExtras, key: &str, text: String)
         "hair" => d.appearance.hair = text,
         "features" => d.additional_features = text,
         "backstory" => d.backstory = text,
-        "personalityTraits" => d.personality.traits = text,
-        "ideal" => d.personality.ideals = text,
-        "bond" => d.personality.bonds = text,
-        "flaw" => d.personality.flaws = text,
         "trinket" => d.personality.trinket = text,
         "notesLeft" => d.notes.left = text,
         "notesRight" => d.notes.right = text,

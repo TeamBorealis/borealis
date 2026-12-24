@@ -10,6 +10,7 @@ pub mod attunement;
 pub mod breath;
 pub mod cantrip_count;
 pub mod cantrips;
+pub mod characteristics;
 pub mod combat;
 pub mod commands;
 pub mod compat;

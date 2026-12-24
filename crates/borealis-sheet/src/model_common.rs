@@ -11,6 +11,7 @@ use crate::model_types::{
 use crate::{model_2014, model_2024};
 use borealis_character::Character;
 use borealis_content::Ruleset;
+use borealis_engine::characteristics::background_characteristics;
 use borealis_engine::snapshot::{RolledMaxSnapshot, SpellEntry, SpellcastingSnapshot};
 use borealis_engine::state::EquipSlot;
 use borealis_engine::CharacterSnapshot;
@@ -743,9 +744,12 @@ fn play(snap: &CharacterSnapshot) -> PlayData {
     }
 }
 
-fn story(character: &Character) -> StoryData {
+/// The story texts. The personality traits, ideal, bond and flaw are the typed text, else what
+/// the background's list selects picked, as Aurora's fillable fields print them.
+fn story(character: &Character, snap: &CharacterSnapshot) -> StoryData {
     let d = &character.details;
     let (a, p) = (&d.appearance, &d.personality);
+    let shown = p.shown(&background_characteristics(snap));
     let t = |s: &str| s.trim().to_string();
     let notes = [d.notes.left.trim(), d.notes.right.trim()]
         .into_iter()
@@ -761,10 +765,10 @@ fn story(character: &Character) -> StoryData {
         skin: t(&a.skin),
         hair: t(&a.hair),
         has_portrait: character.portrait.is_some(),
-        traits: t(&p.traits),
-        ideals: t(&p.ideals),
-        bonds: t(&p.bonds),
-        flaws: t(&p.flaws),
+        traits: t(&shown.traits),
+        ideals: t(&shown.ideals),
+        bonds: t(&shown.bonds),
+        flaws: t(&shown.flaws),
         trinket: t(&p.trinket),
         backstory: t(&d.backstory),
         organization: t(&d.organization.name),
@@ -835,7 +839,7 @@ pub(crate) fn build(
         gear: gear(snap, character),
         spellcasting,
         play: play(snap),
-        story: story(character),
+        story: story(character, snap),
         edition_fields,
         extras: extras(character, snap),
     }

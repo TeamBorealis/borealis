@@ -134,7 +134,10 @@
           "y": 52,
           "w": 4,
           "h": 6,
-          "arrangement": "column"
+          "arrangement": "column",
+          "fit": {
+            "min": 6.0
+          }
         },
         {
           "id": "p1-equipment",

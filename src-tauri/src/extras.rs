@@ -539,12 +539,16 @@ fn cp_from_gp(gp: f64) -> u64 {
 
 /// The free-text details of a character. Alignment and deity are the chosen Alignment and Deity
 /// elements, else the custom text (B-191). Treasure and quest items are the native
-/// `details.treasure` / `.quest`, else older files' UI extras text (B-218).
+/// `details.treasure` / `.quest`, else older files' UI extras text (B-218). The personality
+/// traits, ideal, bond and flaw are the typed text, else the background's list picks.
 #[must_use]
 pub fn details(c: &Character, snap: &Engine) -> CharacterDetails {
     use crate::origin_details::{shown, ALIGNMENT, DEITY};
     let d = &c.details;
     let ui = ui_extras(c);
+    let personality = d
+        .personality
+        .shown(&borealis_engine::characteristics::background_characteristics(snap));
     CharacterDetails {
         gender: c.meta.gender.clone(),
         player_name: c.meta.player.clone(),
@@ -558,10 +562,10 @@ pub fn details(c: &Character, snap: &Engine) -> CharacterDetails {
         hair: d.appearance.hair.clone(),
         features: d.additional_features.clone(),
         backstory: d.backstory.clone(),
-        personality_traits: d.personality.traits.clone(),
-        ideal: d.personality.ideals.clone(),
-        bond: d.personality.bonds.clone(),
-        flaw: d.personality.flaws.clone(),
+        personality_traits: personality.traits,
+        ideal: personality.ideals,
+        bond: personality.bonds,
+        flaw: personality.flaws,
         trinket: d.personality.trinket.clone(),
         notes_left: d.notes.left.clone(),
         notes_right: d.notes.right.clone(),

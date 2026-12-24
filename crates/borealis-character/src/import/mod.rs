@@ -287,6 +287,10 @@ fn finish(
         .filter(|d| d.code.starts_with("legacy."))
         .cloned()
         .collect();
+    // Aurora saves the Personality fields as shown, the background's list picks included; a
+    // field that only repeats its picks is not the user's text (Aurora's load drops it too).
+    let picks = borealis_engine::characteristics::background_characteristics(&snap);
+    character.details.personality = character.details.personality.without_picks(&picks);
     character.build = ctx.state;
     character.unresolved = ctx.unresolved;
     character.import = Some(ImportInfo {
