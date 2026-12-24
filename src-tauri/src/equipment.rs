@@ -368,24 +368,27 @@ impl AppState {
 
     /// Move an item to storage 1 or 2, or back to being carried (0).
     ///
+    /// GitHub #126: a container the save does not name yet (a new character names none) is
+    /// created under the name the snapshot shows for it, so storing in 2 creates 1 as well.
+    ///
     /// # Errors
     /// `invalid_argument` for another container, `not_found` for an unknown line.
     pub fn store_item(&self, id: &str, uid: &str, storage: u8) -> ApiResult<CharacterSnapshot> {
         self.mutate(id, |_, d| {
             let name = match storage {
                 0 => None,
-                1 | 2 => d
-                    .character
-                    .build
-                    .inventory
-                    .storages
-                    .get(usize::from(storage) - 1)
-                    .cloned(),
+                1 | 2 => {
+                    let slot = usize::from(storage);
+                    let storages = &mut d.character.build.inventory.storages;
+                    // an item's container is its name's position in `storages`: 2 needs a 1
+                    while storages.len() < slot {
+                        let next = storage_name(storages, storages.len() + 1);
+                        storages.push(next);
+                    }
+                    Some(storages[slot - 1].clone())
+                }
                 _ => return Err(ApiError::invalid("Choose carried, storage 1 or storage 2.")),
             };
-            if storage != 0 && name.is_none() {
-                return Err(ApiError::invalid("That storage does not exist."));
-            }
             let out = commands::move_to_storage(&d.character.build, uid, name.as_deref())?;
             apply(d, out);
             Ok(())
@@ -569,6 +572,22 @@ impl AppState {
             Ok(())
         })
     }
+}
+
+/// The name of storage container `slot` (1 or 2): the saved one, or else "Storage 1" or
+/// "Storage 2", numbered ("Storage 2 (2)") when another container already has that name, since
+/// stored items point at their container by name.
+#[must_use]
+pub fn storage_name(storages: &[String], slot: usize) -> String {
+    if let Some(saved) = storages.get(slot - 1) {
+        return saved.clone();
+    }
+    let default = format!("Storage {slot}");
+    let taken = |n: &str| storages.iter().any(|s| s.eq_ignore_ascii_case(n));
+    std::iter::once(default.clone())
+        .chain((2..).map(|i| format!("{default} ({i})")))
+        .find(|n| !taken(n))
+        .unwrap_or(default)
 }
 
 /// Rank a name against a lowercase needle: 0 exact, 1 prefix, 2 word prefix, 3 substring.
