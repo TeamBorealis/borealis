@@ -61,6 +61,13 @@ fn storage_of(snap: &CharacterSnapshot, uid: &str) -> u8 {
         .storage
 }
 
+/// Save, close and open the character again.
+fn reopen(app: &AppState, id: &str) -> CharacterSnapshot {
+    app.save_character(id).expect("save");
+    app.close_character(id, false).expect("close");
+    app.load_character(id).expect("load")
+}
+
 /// Reopen the character with its saved containers set to `storages`, as an imported save has.
 fn reopen_with_storages(app: &AppState, id: &str, storages: &[&str]) -> CharacterSnapshot {
     app.save_character(id).expect("save");
@@ -126,4 +133,24 @@ fn a_created_container_never_takes_the_name_of_the_other() {
     let snap = app.store_item(&id, &shield, 2).expect("store in 2");
     assert_eq!(snap.inventory.storage_names, shown);
     assert_eq!(storage_of(&snap, &shield), 2);
+}
+
+#[test]
+fn created_containers_are_saved_as_plain_names() {
+    let (_dir, app) = app();
+    let id = new_character(&app);
+    let shield = add(&app, &id, SHIELD);
+    app.store_item(&id, &shield, 2).expect("store in 2");
+
+    let reopened = reopen(&app, &id);
+    assert_eq!(reopened.inventory.storage_names, ["Storage 1", "Storage 2"]);
+    assert_eq!(storage_of(&reopened, &shield), 2);
+    let file: Value = serde_json::from_str(
+        &std::fs::read_to_string(app.character_path(&id).expect("path")).expect("read"),
+    )
+    .expect("json");
+    assert_eq!(
+        file["build"]["inventory"]["storages"],
+        json!(["Storage 1", "Storage 2"])
+    );
 }
