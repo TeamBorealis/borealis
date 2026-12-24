@@ -248,7 +248,8 @@ mod tests {
     use borealis_engine::snapshot::FeatureDetail;
 
     /// The fighter/wizard fixture with `extra` features (copies of its Second Wind with the given
-    /// id, name, level, type and description), as sheet data before and after folding.
+    /// id, name, level, type and description, and no usage tag of their own), as sheet data
+    /// before and after folding.
     fn folded(
         extra: &[(&str, &str, u32, &str, &str)],
     ) -> (
@@ -270,6 +271,8 @@ mod tests {
                 level: *level,
                 description: (*html).into(),
                 sheet_summary: None,
+                sheet_usage: None,
+                sheet_action: None,
                 ..base.clone()
             });
         }

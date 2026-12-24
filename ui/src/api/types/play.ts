@@ -159,6 +159,10 @@ export interface PlayFeature {
   grantedBy?: string;
   description: string;
   sheetSummary?: string;
+  /** #129: the sheet's usage line for the current level ("1/Short Rest"), placeholders resolved. */
+  sheetUsage?: string;
+  /** #129: the sheet's action type for the current level ("Bonus Action"), placeholders resolved. */
+  sheetAction?: string;
   displayed: boolean;
   /** HR3: a feat taken under "Ignore feat prerequisites" whose prerequisites are not met. */
   prerequisitesUnmet?: boolean;

@@ -6,7 +6,7 @@ use crate::graph::{NodeId, Origin};
 use crate::provenance::StatTrace;
 use crate::snapshot::FeatureDetail;
 use crate::text::sanitize_html;
-use borealis_content::expr::{PlaceholderSyntax, TemplatePart};
+use borealis_content::expr::{PlaceholderSyntax, Template, TemplatePart};
 use borealis_content::{Element, Rule};
 
 /// Element types listed as character features.
@@ -46,6 +46,7 @@ impl Evaluation<'_> {
                 continue;
             }
             let summary = self.sheet_text(id);
+            let (sheet_usage, sheet_action) = self.sheet_usage_action(id);
             let displayed = shown_on_sheet(el) || (el.ty == "Feat" && !self.stood_in_for(id));
             let sheet_name = sheet_name(el);
             if displayed {
@@ -67,6 +68,8 @@ impl Evaluation<'_> {
                 granted_by: node.parent.map(|p| self.graph.nodes[p].e.el.name.clone()),
                 description: sanitize_html(&self.injected_description(&el.description)),
                 sheet_summary: summary,
+                sheet_usage,
+                sheet_action,
                 displayed,
                 prerequisites_unmet: self.graph.node_needs_prereq_override(id)
                     || self.graph.added_target_needs_override(id),
@@ -178,6 +181,39 @@ impl Evaluation<'_> {
             .collect();
         let joined = text.join(" ");
         (!joined.trim().is_empty()).then_some(joined)
+    }
+
+    /// The sheet's usage and action for the node's current level, as Aurora's sheet takes them
+    /// (`CharacterSheetGenerator`): the element's own, replaced by those of each description
+    /// entry up to that level that sets one (in level order), placeholders resolved. Blank
+    /// values count as unset (GitHub #129).
+    fn sheet_usage_action(&self, id: NodeId) -> (Option<String>, Option<String>) {
+        let node = &self.graph.nodes[id];
+        let Some(sheet) = node.e.el.sheet.as_ref() else {
+            return (None, None);
+        };
+        let level = self.graph.mgr_level(node.mgr);
+        let mut entries: Vec<_> = sheet
+            .descriptions
+            .iter()
+            .filter(|d| d.effective_level() <= level)
+            .collect();
+        entries.sort_by_key(|d| d.effective_level());
+        fn set(v: &Option<String>) -> Option<&str> {
+            v.as_deref().filter(|t| !t.trim().is_empty())
+        }
+        let mut usage = set(&sheet.usage);
+        let mut action = set(&sheet.action);
+        for entry in entries {
+            usage = set(&entry.usage).or(usage);
+            action = set(&entry.action).or(action);
+        }
+        let resolve = |t: &str| {
+            let text = self.resolve_template(Template::parse(t).parts());
+            let text = text.trim();
+            (!text.is_empty()).then(|| text.to_string())
+        };
+        (usage.and_then(resolve), action.and_then(resolve))
     }
 
     /// A description with its `<div element="ID"/>` references replaced by the referenced

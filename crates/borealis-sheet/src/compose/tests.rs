@@ -250,23 +250,48 @@ pub(super) fn differences(old: &Shown, new: &Shown) -> Vec<String> {
 
 /// The sheet models the parity test covers.
 pub(super) fn fixtures() -> Vec<(&'static str, SheetData)> {
+    fixtures_from(|pair| pair)
+}
+
+/// The fixtures as 1.5's fixed pages saw them: those printed no `<sheet usage>` or `action` tag
+/// (#129 added it in 1.6.1), so the parity guard compares feature text without it.
+fn untagged_fixtures() -> Vec<(&'static str, SheetData)> {
+    fixtures_from(without_usage_tags)
+}
+
+fn without_usage_tags((character, snap): Fixture) -> Fixture {
+    let features = snap
+        .features
+        .into_iter()
+        .map(|f| borealis_engine::snapshot::FeatureDetail {
+            sheet_usage: None,
+            sheet_action: None,
+            ..f
+        })
+        .collect();
+    let snap = borealis_engine::CharacterSnapshot { features, ..snap };
+    (character, snap)
+}
+
+fn fixtures_from(prepare: impl Fn(Fixture) -> Fixture) -> Vec<(&'static str, SheetData)> {
+    let model = |pair: Fixture| data(&prepare(pair));
     vec![
-        ("wizard_2014", data(&fx::wizard_2014())),
-        ("wizard_2024", data(&fx::wizard_2024())),
-        ("fighter_wizard_2014", data(&fx::fighter_wizard_2014())),
-        ("cleric_wizard_2014", data(&fx::cleric_wizard_2014())),
-        ("cleric_2014", data(&fx::cleric_2014())),
+        ("wizard_2014", model(fx::wizard_2014())),
+        ("wizard_2024", model(fx::wizard_2024())),
+        ("fighter_wizard_2014", model(fx::fighter_wizard_2014())),
+        ("cleric_wizard_2014", model(fx::cleric_wizard_2014())),
+        ("cleric_2014", model(fx::cleric_2014())),
         (
             "feat_fighter_2024",
-            data(&fx::feat_fighter_2024("ID_2024_FEAT_GRAPPLER")),
+            model(fx::feat_fighter_2024("ID_2024_FEAT_GRAPPLER")),
         ),
         (
             "cleric_2014_extras",
-            fx::with_sample_extras(data(&fx::cleric_2014())),
+            fx::with_sample_extras(model(fx::cleric_2014())),
         ),
         (
             "wizard_2024_extras",
-            fx::with_sample_extras(data(&fx::wizard_2024())),
+            fx::with_sample_extras(model(fx::wizard_2024())),
         ),
     ]
 }
@@ -295,7 +320,7 @@ fn references() -> BTreeMap<String, Reference> {
 fn borealis_layouts_match_the_fixed_pages() {
     let refs = references();
     let mut failures = Vec::new();
-    for (name, d) in fixtures() {
+    for (name, d) in untagged_fixtures() {
         for paper in [crate::Paper::Letter, crate::Paper::A4] {
             let o = SheetOptions { paper, ..options() };
             let old = &refs[&format!("{name} {paper:?}")];
@@ -329,7 +354,7 @@ pub(super) struct Reference {
 #[ignore = "diagnostic"]
 fn explore_parity() {
     let refs = references();
-    for (name, d) in fixtures() {
+    for (name, d) in untagged_fixtures() {
         for paper in [crate::Paper::Letter, crate::Paper::A4] {
             let o = SheetOptions { paper, ..options() };
             let old = &refs[&format!("{name} {paper:?}")];

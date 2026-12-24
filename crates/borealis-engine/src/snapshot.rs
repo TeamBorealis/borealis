@@ -289,6 +289,14 @@ pub struct FeatureDetail {
     /// Sheet text for the current level, placeholders resolved from the statistics.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sheet_summary: Option<String>,
+    /// The sheet's usage line for the current level (`<sheet usage>`, "1/Short Rest"),
+    /// placeholders resolved like the sheet text's (GitHub #129).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet_usage: Option<String>,
+    /// The sheet's action type for the current level (`<sheet action>`, "Bonus Action"),
+    /// placeholders resolved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sheet_action: Option<String>,
     /// Shown in the sheet's feature list (`sheet display`, default true). A feat the content
     /// hides is shown all the same unless a shown part of it stands in for it (GitHub #62).
     pub displayed: bool,

@@ -12029,6 +12029,12 @@
       "k": "prim"
      }
     },
+    "sheetAction": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "sheetName": {
      "opt": true,
      "t": {
@@ -12036,6 +12042,12 @@
      }
     },
     "sheetSummary": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "sheetUsage": {
      "opt": true,
      "t": {
       "k": "prim"

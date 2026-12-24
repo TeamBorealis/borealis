@@ -287,6 +287,29 @@ fn feature_tables(f: &FeatureDetail, text: &str) -> Vec<crate::model_types::Text
     }
 }
 
+/// A feature's action and usage as Aurora's sheet prints them before its text (GitHub #129):
+/// `(Action—Usage)`, `(Action)` or `(Usage)`; `None` when the content sets neither.
+fn usage_tag(f: &FeatureDetail) -> Option<String> {
+    let inner = match (f.sheet_action.as_deref(), f.sheet_usage.as_deref()) {
+        (Some(action), Some(usage)) => format!("{action}{USAGE_DASH}{usage}"),
+        (Some(one), None) | (None, Some(one)) => one.to_string(),
+        (None, None) => return None,
+    };
+    Some(format!("({inner})"))
+}
+
+/// Separator between a feature's action and its usage (Aurora's em dash).
+const USAGE_DASH: char = '\u{2014}';
+
+/// `text` led by the usage `tag` (the tag alone for a feature without text).
+fn tagged(tag: Option<&str>, text: &str) -> String {
+    match tag {
+        Some(t) if text.is_empty() => t.to_string(),
+        Some(t) => format!("{t} {text}"),
+        None => text.to_string(),
+    }
+}
+
 /// Engine-generated improvement placeholders ("Ability Score Improvement (4)", "Feat (8)"): the
 /// chosen increases show in the scores and the chosen feat is listed itself, so the placeholder
 /// (template text only) is not sheet content.
@@ -315,15 +338,17 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
         }
         let anchor = option_owner(snap, f);
         let group = anchor.map_or(FeatureGroup::Other, |a| group_of(&a.ty));
-        let text = feature_text(f, &name);
+        let body = feature_text(f, &name);
+        let tag = usage_tag(f);
+        let text = tagged(tag.as_deref(), &body);
         let source = f.granted_by.clone();
         if let Some(prev) = out
             .iter_mut()
             .find(|k| k.data.name.eq_ignore_ascii_case(&name))
         {
             if prev.data.text.is_empty() && !text.is_empty() {
-                prev.data.summary = short_summary(&text);
-                prev.data.tables = feature_tables(f, &text);
+                prev.data.summary = tagged(tag.as_deref(), &short_summary(&body));
+                prev.data.tables = feature_tables(f, &body);
                 prev.data.text = text;
             }
             if let Some(s) = source.filter(|s| !prev.data.sources.contains(s)) {
@@ -350,8 +375,8 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
                     .flatten(),
                 level: f.level,
                 sources: source.into_iter().collect(),
-                summary: short_summary(&text),
-                tables: feature_tables(f, &text),
+                summary: tagged(tag.as_deref(), &short_summary(&body)),
+                tables: feature_tables(f, &body),
                 text,
                 prerequisites_unmet: f.prerequisites_unmet,
             },

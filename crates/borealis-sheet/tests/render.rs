@@ -1051,6 +1051,8 @@ fn fold_feature_upgrades_is_opt_in() {
             level: 9,
             description: "<p>It works twice as well.</p>".into(),
             sheet_summary: Some("It works twice as well.".into()),
+            sheet_usage: None,
+            sheet_action: None,
             ..base
         });
     let lead = format!("{upgrade} (level 9). It works twice as well.");
