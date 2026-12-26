@@ -86,7 +86,47 @@ const RESOURCE_MAX: C = C::Variant(&[
 ]);
 
 /// Uses & resources, Attacks & damage, Defence & saves, Checks & movement, Core rules only.
+const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
+const COMPANION_STATS: &[&str] = &[
+    "armor_class",
+    "hit_points",
+    "speed",
+    "strength",
+    "dexterity",
+    "constitution",
+    "intelligence",
+    "wisdom",
+    "charisma",
+];
+
 pub(super) const CUSTOM: &[BlockSpec] = &[
+    plain(
+        "companion_trait",
+        "Grants a companion trait",
+        G::Basic,
+        &[
+            f("name", "Trait name", C::Text).req(),
+            f("text", "Description", C::Multiline),
+            f(
+                "target",
+                "Apply to",
+                C::Combo {
+                    choices: COMPANION_TARGETS,
+                    custom: false,
+                },
+            )
+            .req(),
+            f(
+                "stat",
+                "Statistic to modify",
+                C::Combo {
+                    choices: COMPANION_STATS,
+                    custom: false,
+                },
+            ),
+            f("value", "Modifier", C::Number { min: -99, max: 99 }),
+        ],
+    ),
     gated(
         "selection_budget",
         "Shared selection-point budget",
