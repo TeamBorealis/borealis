@@ -77,7 +77,7 @@ fn edit(old: &CompanionEdits, key: &str, value: &Value) -> ApiResult<Option<Comp
         },
         "traits" => CompanionEdits {
             traits: serde_json::from_value::<Vec<CompanionTrait>>(value.clone()).map_err(|_| {
-                ApiError::invalid("\"traits\" must be a list of { name, text } entries.")
+                ApiError::invalid("\"traits\" must be a list of companion trait entries with a name and optional text, source and effects.")
             })?,
             ..old.clone()
         },
