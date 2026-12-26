@@ -4,7 +4,7 @@
 //! The JSON schema accepts any `kind` string and any field, so a misspelled kind or field would
 //! otherwise be kept and silently ignored. Every reader of custom rules in `borealis-engine`
 //! (`custom_rules::normalize`, `play_rules`, `spell_rules`, `attack_rules`, `combat`, `notes_d`,
-//! `wild_shape`, `packages`, and the Tauri companion projection) is listed here; the engine reports anything else as
+//! `wild_shape`, `packages`, and the Tauri companion projection) is listed here; unknown rules are reported as
 //! `content.unknown_rule_kind` / `content.unknown_rule_field`, and the 5etools importer refuses
 //! to emit it. Keep this table in sync with the readers: a new kind or field needs both a reader
 //! and an entry (the engine tests diff this table against the bundled content).
@@ -192,7 +192,7 @@ pub const REST_TIMING: &str = "rest/level timing of a re-pick or a recovery is n
 /// Redundant: another field the engine reads, or the engine's own model, already says this.
 pub const IMPLIED: &str = "implied by another field or by the engine model";
 
-/// Every custom rule kind the engine reads, sorted by kind.
+/// Every custom rule kind read by the engine or companion projection, sorted by kind.
 const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
 const COMPANION_STATS: &[&str] = &[
     "armor_class", "hit_points", "speed", "strength", "dexterity", "constitution",
@@ -279,6 +279,12 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         ],
     ),
     k(
+        "check_floor",
+        COMBAT,
+        true,
+        &["applies_to", "floor", "d20_floor"],
+    ),
+    k(
         "companion_trait",
         "companion_list",
         false,
@@ -287,12 +293,6 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
     .shape(
         &["name", "target"],
         &[("target", COMPANION_TARGETS), ("stat", COMPANION_STATS)],
-    ),
-    k(
-        "check_floor",
-        COMBAT,
-        true,
-        &["applies_to", "floor", "d20_floor"],
     ),
     k("condition_immunity", COMBAT, true, &["conditions"]),
     k(
