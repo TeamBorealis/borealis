@@ -9,7 +9,9 @@ use serde_json::Value;
 
 /// Cost of a candidate in the named budget. Options cost one point unless they declare a
 /// matching `selection_cost` rule.
-fn cost_for_element(element: &Element, budget: &str) -> i32 {
+/// Point cost of an element in a named budget (one when it has no explicit cost rule).
+#[must_use]
+pub fn cost(element: &Element, budget: &str) -> i32 {
     element.rules.iter().find_map(|rule| {
         let Rule::Custom(custom) = rule else { return None };
         if custom.kind != "selection_cost"
@@ -87,7 +89,7 @@ fn spent(graph: &Graph<'_>, name: &str, exclude: Option<(NodeId, usize)>) -> i32
                 continue;
             }
             if let Some(chosen) = slot.chosen {
-                total = total.saturating_add(cost_for_element(&graph.nodes[chosen].e.el, name));
+                total = total.saturating_add(cost(&graph.nodes[chosen].e.el, name));
             }
         }
     }
@@ -102,7 +104,7 @@ pub fn choice_fits(graph: &Graph<'_>, owner: NodeId, slot_index: usize, candidat
     let Some(name) = select.budget.as_deref() else { return true };
     let Some(maximum) = maximum(graph, name) else { return true };
     spent(graph, name, Some((owner, slot_index)))
-        .saturating_add(cost_for_element(&candidate.el, name)) <= maximum
+        .saturating_add(cost(&candidate.el, name)) <= maximum
 }
 
 /// Budget summary for one slot; all slots sharing the name report the same accounting.
@@ -130,12 +132,12 @@ mod tests {
     #[test]
     fn selection_cost_defaults_to_one_and_can_be_budget_specific() {
         let mut element = Element::new("ID_TEST", "Test", "Option", "Test");
-        assert_eq!(cost_for_element(&element, "pool_a"), 1);
+        assert_eq!(cost(&element, "pool_a"), 1);
         element.rules.push(Rule::Custom(CustomRule {
             kind: "selection_cost".into(),
             fields: json!({"budget": "pool_a", "cost": 3}).as_object().unwrap().clone(),
         }));
         assert_eq!(cost_for_element(&element, "pool_a"), 3);
-        assert_eq!(cost_for_element(&element, "pool_b"), 1);
+        assert_eq!(cost(&element, "pool_b"), 1);
     }
 }
