@@ -29,7 +29,7 @@ fn field_str<'a>(rule: &'a CustomRule, field: &str) -> Option<&'a str> {
     rule.fields.get(field).and_then(Value::as_str)
 }
 
-fn maximum_value(graph: &Graph<'_>, rule: &CustomRule) -> Option<i32> {
+fn maximum_value(graph: &Graph<'_>, owner: NodeId, rule: &CustomRule) -> Option<i32> {
     let value = rule.fields.get("maximum")?;
     if let Some(n) = value.as_i64() {
         return i32::try_from(n).ok().map(|n| n.max(0));
@@ -37,6 +37,9 @@ fn maximum_value(graph: &Graph<'_>, rule: &CustomRule) -> Option<i32> {
     let source = value.as_str()?.trim();
     if let Ok(n) = source.parse::<i32>() {
         return Some(n.max(0));
+    }
+    if source.eq_ignore_ascii_case("class_level") || source.eq_ignore_ascii_case("owner_level") {
+        return Some(i32::try_from(graph.mgr_level(graph.nodes[owner].mgr)).unwrap_or(i32::MAX));
     }
     if source.eq_ignore_ascii_case("level") || source.eq_ignore_ascii_case("total_level") {
         return Some(i32::try_from(graph.total_level()).unwrap_or(i32::MAX));
@@ -64,7 +67,7 @@ fn maximum(graph: &Graph<'_>, name: &str) -> Option<i32> {
                 && field_str(custom, "name") == Some(name)
                 && crate::rule_view::rule_live(graph, node, custom)
             {
-                return maximum_value(graph, custom);
+                return maximum_value(graph, node, custom);
             }
         }
     }
