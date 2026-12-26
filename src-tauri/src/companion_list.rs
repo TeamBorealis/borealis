@@ -360,8 +360,6 @@ mod tests {
     #[test]
     fn stat_bonus_trait_effects_update_companion_statistics() {
         use crate::companion::CreatureStats;
-        use borealis_character::CompanionTrait;
-        use std::collections::BTreeMap;
         let trait_ = CompanionTrait {
             name: "Toughen Up".into(),
             text: String::new(),
@@ -373,7 +371,12 @@ mod tests {
             ],
             extra: BTreeMap::new(),
         };
-        let mut stats = CreatureStats { armor_class: 12, hp: 10, speed: 30, ..CreatureStats::default() };
+        let mut stats = CreatureStats {
+            armor_class: 12,
+            hp: 10,
+            speed: 30,
+            ..CreatureStats::default()
+        };
         apply_trait_effects(&mut stats, &[trait_]);
         assert_eq!((stats.armor_class, stats.hp, stats.speed), (12, 15, 30));
         assert_eq!(stats.abilities[0], 12);
@@ -386,7 +389,11 @@ mod tests {
                 name: "Toughen Up".into(),
                 text: "Improves durability.".into(),
                 source: Some("class:tamer".into()),
-                effects: vec![serde_json::json!({"kind": "stat_bonus", "stat": "hit_points", "value": 5})],
+                effects: vec![serde_json::json!({
+                    "kind": "stat_bonus",
+                    "stat": "hit_points",
+                    "value": 5
+                })],
                 extra: BTreeMap::new(),
             }],
             ..CompanionEdits::default()
