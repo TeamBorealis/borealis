@@ -311,7 +311,26 @@ pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
 
 #[cfg(test)]
 mod tests {
-    use super::with_bonus;
+    use super::{features, with_bonus};
+    use borealis_character::{CompanionEdits, CompanionTrait};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn custom_trait_metadata_reaches_the_companion_snapshot() {
+        let edits = CompanionEdits {
+            traits: vec![CompanionTrait {
+                name: "Toughen Up".into(),
+                text: "Improves durability.".into(),
+                source: Some("class:tamer".into()),
+                effects: vec![serde_json::json!({"kind": "stat_bonus", "stat": "hit_points", "value": 5})],
+                extra: BTreeMap::new(),
+            }],
+            ..CompanionEdits::default()
+        };
+        let projected = features(&edits);
+        assert_eq!(projected[0].source.as_deref(), Some("class:tamer"));
+        assert_eq!(projected[0].effects[0]["value"], 5);
+    }
 
     #[test]
     fn a_bonus_adds_to_the_number_or_follows_the_formula() {
