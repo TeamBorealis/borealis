@@ -204,6 +204,7 @@ mod tests {
             granted: true,
             notes: String::new(),
             custom_traits: Vec::new(),
+            granted_traits: Vec::new(),
             armor_class_bonus: 0,
             hit_points_bonus: 0,
             speed_bonus: 0,
