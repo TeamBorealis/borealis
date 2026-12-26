@@ -130,6 +130,21 @@ pub struct OptionRef {
     pub prerequisites_unmet: bool,
 }
 
+/// Shared point budget used by one or more selection slots.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SelectionBudgetSnapshot {
+    /// The budget's content-defined name.
+    pub name: String,
+    /// Maximum points available.
+    pub maximum: i32,
+    /// Points consumed by all selected options in this budget.
+    pub spent: i32,
+    /// Points left (negative when existing selections exceed a reduced budget).
+    pub remaining: i32,
+    /// Existing selections currently exceed the maximum.
+    pub exceeded: bool,
+}
+
 /// An open select slot.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SlotSnapshot {
@@ -204,6 +219,9 @@ pub struct SlotSnapshot {
     /// prerequisites that rule (now off) would ignore.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prerequisites_unmet: bool,
+    /// Shared point budget attached to this selection slot, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_budget: Option<SelectionBudgetSnapshot>,
 }
 
 /// A content problem met on a choice (C1): shown on the choice, not as a character notice.
