@@ -115,7 +115,7 @@ export function CompanionTab() {
           </button>
         </div>
       </MgSection>
-      <CompanionTraits key={c.id} traits={c.customTraits} onChange={(traits) => update({ traits })} />
+      <CompanionTraits key={c.id} traits={c.customTraits} grantedTraits={c.grantedTraits ?? []} onChange={(traits) => update({ traits })} />
       <MgSection title="Adjustments" sub="Bonuses added to the creature's armor class, hit points and walking speed.">
         <div className="mg-grid cmp-bonuses">
           {BONUSES.map(([key, label, step]) => (
