@@ -581,9 +581,18 @@ export interface CompanionSkill {
   bonus: number;
 }
 
+/** Structured effect payload attached to a companion trait. Effect kinds are interpreted by the engine. */
+export type CompanionTraitEffect = Record<string, unknown>;
+
 export interface CompanionFeature {
   name: string;
   text: string;
+  /** Origin identifier, such as a creature trait or class feature. */
+  source?: string;
+  /** Structured mechanical effects; absent for descriptive-only traits. */
+  effects?: CompanionTraitEffect[];
+  /** Forward-compatible fields supplied by newer content versions. */
+  [key: string]: unknown;
 }
 
 /* ---------- Snapshot ---------- */
