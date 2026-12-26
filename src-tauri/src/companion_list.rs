@@ -135,17 +135,19 @@ fn trait_from_rule(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    let effects = match (
-        rule.fields.get("stat").and_then(Value::as_str),
-        rule.fields.get("value").and_then(Value::as_i64),
-    ) {
-        (Some(stat), Some(value)) => vec![serde_json::json!({
-            "kind": "stat_bonus",
-            "stat": stat,
-            "value": value
-        })],
-        _ => Vec::new(),
-    };
+    let effects = rule
+        .fields
+        .get("effect")
+        .and_then(Value::as_object)
+        .and_then(|effect| {
+            Some(serde_json::json!({
+                "kind": "stat_bonus",
+                "stat": effect.get("stat")?.as_str()?,
+                "value": effect.get("value")?.as_i64()?
+            }))
+        })
+        .into_iter()
+        .collect();
     Some((
         target,
         CompanionTrait {
@@ -451,8 +453,7 @@ mod tests {
                 "name": "Toughen Up",
                 "text": "Improve the companion's durability.",
                 "target": "all",
-                "stat": "hit_points",
-                "value": 5
+                "effect": {"stat": "hit_points", "value": 5}
             })
             .as_object()
             .unwrap()
