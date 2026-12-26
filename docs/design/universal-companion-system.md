@@ -10,12 +10,15 @@ The first backward-compatible trait metadata slice is in progress on PR #132:
 - The lenient character loader preserves unknown trait fields for forward compatibility.
 - Companion validation preserves source/effect metadata and bounds the source length, effect count, and individual effect payload size.
 - The API and character snapshot DTO carry source/effect metadata through to the UI.
-- The Companion tab shows the source and indicates when effects are attached.
-- Regression tests cover persistence through validation and snapshot projection.
+- The Companion tab shows source/effect metadata and separates feature-granted traits from editable custom traits.
+- The Homebrew Creator now has a `companion_trait` rule for automatically granting a named trait to all, the feature-granted companion, or manually added companions.
+- The Creator rule can optionally include one structured statistic modifier.
+- Active class/subclass/feat content rules are projected into the Companion tab and character-sheet companion data.
+- Regression tests cover persistence, rule validation, trait projection, and the first effect family.
 
-The first interpreted effect family is `stat_bonus`, with bounded integer bonuses to AC, hit points, speed, and the six ability scores. These are applied to the derived companion statistics before skill/save projections are calculated. Unknown effect kinds or unsupported targets remain stored and visible but are not applied. This is an initial effect family, not full effect-system coverage.
+The first interpreted effect family is `stat_bonus`, with bounded integer bonuses to AC, hit points, speed, and the six ability scores. These are applied to derived companion statistics before skill/save projections are calculated. Unknown effect kinds or unsupported targets remain stored and visible but are not applied. This is an initial effect family, not full effect-system coverage.
 
-The Homebrew Creator does not yet author companion features or effects. Those are subsequent implementation steps; do not describe arbitrary stored effects as mechanically active.
+Selectable improvements, per-companion selection groups, and broader mechanical effect families are still future steps.
 
 ## Core concepts
 
