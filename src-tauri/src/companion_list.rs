@@ -135,15 +135,17 @@ fn trait_from_rule(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    let effects = rule
+    let effects: Vec<Value> = rule
         .fields
         .get("effect")
         .and_then(Value::as_object)
         .and_then(|effect| {
+            let stat = effect.get("stat")?.as_str()?;
+            let value = effect.get("value")?.as_i64()?;
             Some(serde_json::json!({
                 "kind": "stat_bonus",
-                "stat": effect.get("stat")?.as_str()?,
-                "value": effect.get("value")?.as_i64()?
+                "stat": stat,
+                "value": value
             }))
         })
         .into_iter()
@@ -462,7 +464,11 @@ mod tests {
         let (target, trait_) = trait_from_rule(&owner, 0, &rule).unwrap();
         assert_eq!(target, "all");
         assert_eq!(trait_.name, "Toughen Up");
-        assert!(trait_.source.as_deref().unwrap().contains("Monster Trainer"));
+        assert!(trait_
+            .source
+            .as_deref()
+            .unwrap()
+            .contains("Monster Trainer"));
         assert_eq!(trait_.effects[0]["value"], 5);
     }
 
