@@ -101,6 +101,7 @@ fn feature(f: &Feature) -> CompanionFeature {
     CompanionFeature {
         name: f.name.clone(),
         text: plain_text(&f.text),
+        ..CompanionFeature::default()
     }
 }
 
@@ -178,6 +179,7 @@ fn linked(
                 .and_then(|s| s.descriptions.first())
                 .map_or_else(|| plain_text(&e.description), |d| plain_text(&d.text)),
             name: e.name,
+            ..CompanionFeature::default()
         })
         .collect()
 }
