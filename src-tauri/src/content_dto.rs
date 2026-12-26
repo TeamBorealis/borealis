@@ -344,10 +344,14 @@ pub struct CompanionSkill {
     pub bonus: i32,
 }
 
-/// A companion trait, action or reaction: name and sheet text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// A companion trait, action or reaction, including optional mechanical metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CompanionFeature {
     pub name: String,
     pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<serde_json::Value>,
 }
