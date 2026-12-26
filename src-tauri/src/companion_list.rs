@@ -299,7 +299,8 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
         overlay_proficiencies(e, &stats, &mut saves, &mut skills);
     }
     let custom_traits = features(&p.edits.traits);
-    let granted_traits = features(&all_traits[..all_traits.len().saturating_sub(p.edits.traits.len())]);
+    let granted_count = all_traits.len().saturating_sub(p.edits.traits.len());
+    let granted_traits = features(&all_traits[..granted_count]);
     let edits = p.edits;
     let (armor_class, armor_class_note) = with_bonus(
         stats.armor_class,
@@ -451,7 +452,10 @@ mod tests {
                 "target": "all",
                 "stat": "hit_points",
                 "value": 5
-            }).as_object().unwrap().clone(),
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
         };
         let (target, trait_) = trait_from_rule(&owner, 0, &rule).unwrap();
         assert_eq!(target, "all");
@@ -501,7 +505,7 @@ mod tests {
             }],
             ..CompanionEdits::default()
         };
-        let projected = features(&edits);
+        let projected = features(&edits.traits);
         assert_eq!(projected[0].source.as_deref(), Some("class:tamer"));
         assert_eq!(projected[0].effects[0]["value"], 5);
     }
