@@ -128,6 +128,9 @@ pub struct OptionRef {
     /// because the character's prerequisite house rule is on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prerequisites_unmet: bool,
+    /// Point cost when offered by a selection slot with a shared budget.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_cost: Option<i32>,
 }
 
 /// Shared point budget used by one or more selection slots.
