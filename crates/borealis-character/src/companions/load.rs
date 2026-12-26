@@ -3,8 +3,8 @@
 
 use super::{
     next_id, AddedCompanion, CompanionEdits, CompanionTrait, Companions, MAX_ADDED_COMPANIONS,
-    MAX_COMPANION_BONUS, MAX_COMPANION_NAME, MAX_COMPANION_NOTES, MAX_COMPANION_TRAITS, MAX_ID,
-    MAX_TRAIT_TEXT,
+    MAX_COMPANION_BONUS, MAX_COMPANION_NAME, MAX_COMPANION_NOTES, MAX_COMPANION_TRAITS,
+    MAX_COMPANION_TRAIT_EFFECTS, MAX_COMPANION_TRAIT_SOURCE, MAX_ID, MAX_TRAIT_TEXT,
 };
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
@@ -34,9 +34,9 @@ fn trait_from(v: Value) -> Option<CompanionTrait> {
         let text = take_string(&mut map, "text", MAX_TRAIT_TEXT);
         let source = map
             .remove("source")
-            .and_then(|v| v.as_str().map(str::to_string));
+            .and_then(|v| v.as_str().map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect()));
         let effects = match map.remove("effects") {
-            Some(Value::Array(items)) => items.into_iter().take(64).collect(),
+            Some(Value::Array(items)) => items.into_iter().take(MAX_COMPANION_TRAIT_EFFECTS).collect(),
             _ => Vec::new(),
         };
         CompanionTrait {
