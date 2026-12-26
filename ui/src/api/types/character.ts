@@ -105,7 +105,7 @@ export interface SelectionSlot {
   /** HR3: the chosen feat or multiclass does not meet its prerequisites (taken under a prerequisite house rule). */
   prerequisitesUnmet: boolean;
   /** Shared selection-point budget used by this slot, if any. */
-  selectionBudget: SelectionBudgetSummary | null;
+  selectionBudget?: SelectionBudgetSummary | null;
 }
 
 export interface SelectionBudgetSummary {
