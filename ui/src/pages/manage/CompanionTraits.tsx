@@ -31,7 +31,7 @@ function TraitDialog({ editing, onSave, onClose }: { editing: Editing; onSave: (
  * The selected companion's own traits (GitHub #13): Add Trait, then one card per trait with Edit and Remove, in the Attacks tab's
  * card style. The list is saved whole on every change.
  */
-export function CompanionTraits({ traits, onChange }: { traits: CompanionFeature[]; onChange: (next: CompanionFeature[]) => void }) {
+export function CompanionTraits({ traits, grantedTraits = [], onChange }: { traits: CompanionFeature[]; grantedTraits?: CompanionFeature[]; onChange: (next: CompanionFeature[]) => void }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const save = (t: CompanionFeature) => {
     const at = editing?.at ?? null;
@@ -39,7 +39,24 @@ export function CompanionTraits({ traits, onChange }: { traits: CompanionFeature
     onChange(at === null ? [...traits, t] : traits.map((old, i) => (i === at ? t : old)));
   };
   return (
-    <MgSection title="Traits" sub="Your own traits for this companion: training, upgrades or anything that changed it. They follow the creature's traits in the companion view.">
+    <MgSection title="Traits" sub="Creature traits, improvements granted by class features, and your own custom traits.">
+      {grantedTraits.length > 0 && (
+        <div className="cmp-granted-traits">
+          <h3>Granted by features</h3>
+          <ul className="atk-list" aria-label="Traits granted by features">
+            {grantedTraits.map((t, i) => (
+              <li key={`granted-${i}-${t.name}`} className="atk cmp-trait">
+                <div className="info">
+                  <h3>{t.name}</h3>
+                  {t.text && <p>{t.text}</p>}
+                  {t.source && <span className="ap-tags"><span className="ap-tag">Source: {t.source}</span></span>}
+                  {t.effects && t.effects.length > 0 && <span className="ap-tags"><span className="ap-tag">{t.effects.length} mechanical effect{t.effects.length === 1 ? "" : "s"}</span></span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mg-toolbar" role="toolbar" aria-label="Trait actions">
         <button type="button" className="mg-tool wide cmp-tool" disabled={traits.length >= MAX_TRAITS} onClick={() => setEditing({ at: null, trait: { name: "", text: "" } })}>
           <MgIcon name="plus" />Add Trait
