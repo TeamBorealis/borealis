@@ -151,7 +151,7 @@ fn trait_from_rule(
         CompanionTrait {
             name: name.to_string(),
             text,
-            source: Some(format!("{} ({})", owner.name, owner.id)),
+            source: Some(format!("{} ({}, rule {})", owner.name, owner.id, rule_index + 1)),
             effects,
             extra: Default::default(),
         },
@@ -434,9 +434,29 @@ pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_trait_effects, features, with_bonus};
+    use super::{apply_trait_effects, features, trait_from_rule, with_bonus};
     use borealis_character::{CompanionEdits, CompanionTrait};
     use std::collections::BTreeMap;
+
+    #[test]
+    fn companion_trait_rules_create_source_aware_trait_data() {
+        let owner = Element::new("ID_TAMER_FEATURE", "Monster Trainer", "Class Feature", "Test");
+        let rule = CustomRule {
+            kind: "companion_trait".into(),
+            fields: serde_json::json!({
+                "name": "Toughen Up",
+                "text": "Improve the companion's durability.",
+                "target": "all",
+                "stat": "hit_points",
+                "value": 5
+            }).as_object().unwrap().clone(),
+        };
+        let (target, trait_) = trait_from_rule(&owner, 0, &rule).unwrap();
+        assert_eq!(target, "all");
+        assert_eq!(trait_.name, "Toughen Up");
+        assert!(trait_.source.as_deref().unwrap().contains("Monster Trainer"));
+        assert_eq!(trait_.effects[0]["value"], 5);
+    }
 
     #[test]
     fn stat_bonus_trait_effects_update_companion_statistics() {
