@@ -324,6 +324,7 @@ mod tests {
         CompanionTrait {
             name: name.into(),
             text: "Text.".into(),
+            ..CompanionTrait::default()
         }
     }
 
