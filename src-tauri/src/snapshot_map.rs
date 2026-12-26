@@ -691,6 +691,7 @@ mod tests {
             empty_reason: None,
             problem: None,
             prerequisites_unmet: false,
+            selection_budget: None,
         }
     }
 
