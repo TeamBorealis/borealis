@@ -849,6 +849,33 @@ mod tests {
     }
 
     #[test]
+    fn companion_trait_rules_validate_targets_and_stat_names() {
+        let valid = custom(
+            "companion_trait",
+            json!({
+                "name": "Toughen Up",
+                "target": "all",
+                "stat": "hit_points",
+                "value": 5
+            }),
+        );
+        assert!(check_custom(&valid).is_empty());
+        assert!(spec("companion_trait")
+            .unwrap()
+            .shape_problems(&valid.fields)
+            .is_empty());
+
+        let invalid = custom(
+            "companion_trait",
+            json!({"name": "Toughen Up", "target": "nearby", "stat": "luck"}),
+        );
+        let problems = spec("companion_trait")
+            .unwrap()
+            .shape_problems(&invalid.fields);
+        assert_eq!(problems.len(), 2, "{problems:?}");
+    }
+
+    #[test]
     fn resource_shape_comes_from_the_registry() {
         let r = spec("resource").unwrap();
         let fields =
