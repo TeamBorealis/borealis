@@ -72,6 +72,9 @@ pub struct SelectRule {
     /// Supports expression filtering candidates.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub supports: Option<String>,
+    /// Named shared selection-point budget this slot spends from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget: Option<String>,
     /// The slot may stay empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<bool>,
