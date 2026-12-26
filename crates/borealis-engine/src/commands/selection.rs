@@ -103,6 +103,8 @@ pub fn select_derived(
 ) -> CmdResult {
     if !offered(derived, key, &choice) {
         check_choice(engine, state, key, &choice)?;
+    } else {
+        check_budget(engine, state, key, &choice)?;
     }
     Ok(commit(engine, state, key, choice, true))
 }
@@ -118,6 +120,29 @@ fn offered(derived: &CharacterSnapshot, key: &SlotKey, choice: &Choice) -> bool 
         return false;
     };
     slot.chosen.is_none() && slot.options.iter().any(|o| &o.id == id)
+}
+
+fn check_budget(
+    engine: &Engine,
+    state: &CharacterState,
+    key: &SlotKey,
+    choice: &Choice,
+) -> Result<(), CommandError> {
+    let Choice::Element(id) = choice else {
+        return Ok(());
+    };
+    engine.with_evaluation(state, |ev| -> Result<(), CommandError> {
+        let (owner, si, _) = find_slot(&ev.graph, key).ok_or(CommandError::UnknownSlot)?;
+        let target = ev
+            .uni
+            .get(id)
+            .ok_or_else(|| CommandError::UnknownElement(id.clone()))?;
+        if crate::selection_budgets::choice_fits(&ev.graph, owner, si, target) {
+            Ok(())
+        } else {
+            Err(CommandError::NotAllowed(id.clone()))
+        }
+    })
 }
 
 fn check_choice(
@@ -147,6 +172,9 @@ fn check_choice(
                 let current = ev.graph.nodes[owner].slots[si]
                     .chosen
                     .map(|c| ev.graph.nodes[c].e.el.id.as_str());
+                if !crate::selection_budgets::choice_fits(&ev.graph, owner, si, target) {
+                    return Err(CommandError::NotAllowed(id.clone()));
+                }
                 if current == Some(id.as_str())
                     || ev.graph.choice_allowed(owner, rule, target, false)
                 {

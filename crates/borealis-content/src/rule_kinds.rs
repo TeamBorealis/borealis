@@ -589,6 +589,10 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         false,
         &["name", "options", "level"],
     ),
+    k("selection_budget", "selection_budgets", true, &["name", "maximum"])
+        .shape(&["name", "maximum"], &[]),
+    k("selection_cost", "selection_budgets", false, &["budget", "cost"])
+        .shape(&["budget", "cost"], &[]),
     k("sense", COMBAT, true, &["sense", "range", "note"]),
     k("skill_bonus", ATTACK, true, &["skills", "value", "minimum"]),
     ku(
