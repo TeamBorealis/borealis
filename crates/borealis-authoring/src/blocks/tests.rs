@@ -58,8 +58,7 @@ fn companion_traits_are_available_in_the_creator_catalog() {
     assert!(trait_block.field("name").is_some());
     assert!(trait_block.field("text").is_some());
     assert!(trait_block.field("target").is_some());
-    assert!(trait_block.field("stat").is_some());
-    assert!(trait_block.field("value").is_some());
+    assert!(trait_block.field("effect").is_some());
 }
 
 #[test]
