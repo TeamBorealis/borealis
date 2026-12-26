@@ -52,7 +52,7 @@ pub struct CompanionTrait {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
     /// Structured, forward-compatible mechanical effect definitions.
-    /// The engine validates and interprets supported effect kinds; unknown fields are preserved.
+    /// The companion runtime interprets supported effect kinds; unknown data is preserved.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Value>,
     /// Fields introduced by newer content versions are retained during load/save.
