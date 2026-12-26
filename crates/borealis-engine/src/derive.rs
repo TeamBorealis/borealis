@@ -504,6 +504,9 @@ impl<'u> Evaluation<'u> {
                             o,
                             held == Some(o.el.id.as_str()),
                         ),
+                        selection_cost: rule.budget.as_deref().map(|budget| {
+                            crate::selection_budgets::cost(&o.el, budget)
+                        }),
                         ..option_ref(o)
                     })
                     .collect();
@@ -934,6 +937,7 @@ pub(crate) fn option_ref(o: &UElem) -> OptionRef {
         level: (o.el.ty == "Spell").then(|| o.spell_level().unwrap_or(0)),
         edition: edition_badge(o),
         prerequisites_unmet: false,
+        selection_cost: None,
     }
 }
 
