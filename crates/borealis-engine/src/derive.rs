@@ -545,6 +545,7 @@ impl<'u> Evaluation<'u> {
                     empty_reason,
                     problem,
                     prerequisites_unmet,
+                    selection_budget: crate::selection_budgets::snapshot(&self.graph, id, si),
                 });
             }
         }
