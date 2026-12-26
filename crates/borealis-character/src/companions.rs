@@ -40,9 +40,20 @@ pub(crate) const MAX_ID: usize = 64;
 pub struct CompanionTrait {
     /// Name ("Keen Nose").
     pub name: String,
-    /// Text.
+    /// Human-readable rules text.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
+    /// Optional source identifier (for example, a class feature or creature trait).
+    /// Kept as data so derived traits can explain where they came from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Structured, forward-compatible mechanical effect definitions.
+    /// The engine validates and interprets supported effect kinds; unknown fields are preserved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Value>,
+    /// Fields introduced by newer content versions are retained during load/save.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 /// The user's edits on one companion: notes, traits and simple bonuses.
