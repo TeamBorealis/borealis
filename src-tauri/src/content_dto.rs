@@ -321,8 +321,10 @@ pub struct CompanionState {
     pub languages: String,
     /// Damage and condition lines (`Damage Resistances`: `Poison`), in stat block order.
     pub defenses: Vec<CompanionFeature>,
-    /// The creature's traits, then the user's own (`custom_traits`).
+    /// The creature's traits, then feature-granted and user-authored traits.
     pub traits: Vec<CompanionFeature>,
+    /// Traits granted by active class, subclass, feat, or other content features.
+    pub granted_traits: Vec<CompanionFeature>,
     pub actions: Vec<CompanionFeature>,
     pub reactions: Vec<CompanionFeature>,
     /// The user's notes.
