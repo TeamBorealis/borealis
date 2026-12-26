@@ -117,14 +117,21 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
             )
             .req(),
             f(
-                "stat",
-                "Statistic to modify",
-                C::Combo {
-                    choices: COMPANION_STATS,
-                    custom: false,
-                },
+                "effect",
+                "Mechanical effect (optional)",
+                C::Map(&[
+                    f(
+                        "stat",
+                        "Statistic to modify",
+                        C::Combo {
+                            choices: COMPANION_STATS,
+                            custom: false,
+                        },
+                    )
+                    .req(),
+                    f("value", "Modifier", C::Number { min: -99, max: 99 }).req(),
+                ]),
             ),
-            f("value", "Modifier", C::Number { min: -99, max: 99 }),
         ],
     ),
     gated(
