@@ -179,7 +179,9 @@ impl CompanionEdits {
             for effect in &t.effects {
                 let size = serde_json::to_vec(effect).map_or(usize::MAX, |v| v.len());
                 if size > 8192 {
-                    return Err(invalid("A companion trait effect is larger than 8192 bytes.".into()));
+                    return Err(invalid(
+                        "A companion trait effect is larger than 8192 bytes.".into(),
+                    ));
                 }
             }
         }
@@ -202,7 +204,10 @@ impl CompanionEdits {
                 .map(|t| CompanionTrait {
                     name: t.name.trim().to_string(),
                     text: t.text.trim_end().to_string(),
-                    source: t.source.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+                    source: t
+                        .source
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty()),
                     effects: t.effects,
                     extra: t.extra,
                 })
@@ -398,11 +403,19 @@ mod tests {
             name: "  Toughen Up  ".into(),
             text: "Durability upgrade.  ".into(),
             source: Some("  class:tamer  ".into()),
-            effects: vec![serde_json::json!({"kind": "bonus", "target": "hit_points", "value": 5})],
+            effects: vec![serde_json::json!({
+                "kind": "bonus",
+                "target": "hit_points",
+                "value": 5
+            })],
             extra: BTreeMap::from([("future".into(), serde_json::json!({"v": 1}))]),
         };
-        let edits = CompanionEdits { traits: vec![trait_], ..CompanionEdits::default() }
-            .validated().unwrap();
+        let edits = CompanionEdits {
+            traits: vec![trait_],
+            ..CompanionEdits::default()
+        }
+        .validated()
+        .unwrap();
         let saved = &edits.traits[0];
         assert_eq!(saved.name, "Toughen Up");
         assert_eq!(saved.text, "Durability upgrade.");
