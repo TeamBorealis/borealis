@@ -104,6 +104,16 @@ export interface SelectionSlot {
   problem: string | null;
   /** HR3: the chosen feat or multiclass does not meet its prerequisites (taken under a prerequisite house rule). */
   prerequisitesUnmet: boolean;
+  /** Shared selection-point budget used by this slot, if any. */
+  selectionBudget: SelectionBudgetSummary | null;
+}
+
+export interface SelectionBudgetSummary {
+  name: string;
+  maximum: number;
+  spent: number;
+  remaining: number;
+  exceeded: boolean;
 }
 
 /** Why an open slot offers nothing (U14, GitHub #10). */
