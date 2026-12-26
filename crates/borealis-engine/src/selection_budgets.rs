@@ -7,8 +7,6 @@ use borealis_content::rules::CustomRule;
 use borealis_content::{Element, Rule};
 use serde_json::Value;
 
-/// Cost of a candidate in the named budget. Options cost one point unless they declare a
-/// matching `selection_cost` rule.
 /// Point cost of an element in a named budget (one when it has no explicit cost rule).
 #[must_use]
 pub fn cost(element: &Element, budget: &str) -> i32 {
@@ -137,7 +135,7 @@ mod tests {
             kind: "selection_cost".into(),
             fields: json!({"budget": "pool_a", "cost": 3}).as_object().unwrap().clone(),
         }));
-        assert_eq!(cost_for_element(&element, "pool_a"), 3);
+        assert_eq!(cost(&element, "pool_a"), 3);
         assert_eq!(cost(&element, "pool_b"), 1);
     }
 }
