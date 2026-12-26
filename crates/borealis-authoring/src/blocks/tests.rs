@@ -58,7 +58,15 @@ fn companion_traits_are_available_in_the_creator_catalog() {
     assert!(trait_block.field("name").is_some());
     assert!(trait_block.field("text").is_some());
     assert!(trait_block.field("target").is_some());
-    assert!(trait_block.field("effect").is_some());
+    let effect = trait_block.field("effect").expect("companion effect");
+    assert!(value_fits(
+        &effect.control,
+        &json!({"stat": "hit_points", "value": 5})
+    ));
+    assert!(!value_fits(
+        &effect.control,
+        &json!({"stat": "luck", "value": 5})
+    ));
 }
 
 #[test]
