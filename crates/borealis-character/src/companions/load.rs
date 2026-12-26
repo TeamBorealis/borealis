@@ -34,9 +34,15 @@ fn trait_from(v: Value) -> Option<CompanionTrait> {
         let text = take_string(&mut map, "text", MAX_TRAIT_TEXT);
         let source = map
             .remove("source")
-            .and_then(|v| v.as_str().map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect()));
+            .and_then(|v| {
+                v.as_str()
+                    .map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect())
+            });
         let effects = match map.remove("effects") {
-            Some(Value::Array(items)) => items.into_iter().take(MAX_COMPANION_TRAIT_EFFECTS).collect(),
+            Some(Value::Array(items)) => items
+                .into_iter()
+                .take(MAX_COMPANION_TRAIT_EFFECTS)
+                .collect(),
             _ => Vec::new(),
         };
         CompanionTrait {
@@ -150,9 +156,15 @@ mod tests {
     fn a_hostile_block_loads_repaired() {
         let v = json!({
             "granted": {"notes": 7, "traits": [
-                {"name": ""}, {"name": "Keen", "text": "A keen sense.", "source": "feature:tracker",
-                 "effects": [{"kind": "sense", "sense": "keen_smell", "range": 30}],
-                 "futureTraitField": {"enabled": true}}, 3
+                {"name": ""},
+                {
+                    "name": "Keen",
+                    "text": "A keen sense.",
+                    "source": "feature:tracker",
+                    "effects": [{"kind": "sense", "sense": "keen_smell", "range": 30}],
+                    "futureTraitField": {"enabled": true}
+                },
+                3
             ], "speed_bonus": 5000},
             "added": [
                 {"id": "companion-2", "name": "A", "portrait": "javascript:x"},
@@ -168,7 +180,10 @@ mod tests {
         assert_eq!(c.granted.traits.len(), 1);
         assert_eq!(c.granted.traits[0].source.as_deref(), Some("feature:tracker"));
         assert_eq!(c.granted.traits[0].effects.len(), 1);
-        assert_eq!(c.granted.traits[0].extra["futureTraitField"], json!({"enabled": true}));
+        assert_eq!(
+            c.granted.traits[0].extra["futureTraitField"],
+            json!({"enabled": true})
+        );
         assert_eq!(c.granted.speed_bonus, MAX_COMPANION_BONUS);
         let ids: Vec<_> = c.added.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids.len(), 4);
