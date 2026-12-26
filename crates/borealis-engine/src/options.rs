@@ -29,15 +29,16 @@ impl<'u> Graph<'u> {
         // which candidates pass does not depend on the slot, only on its rule: the slots of one rule (a spellbook's
         // six spells) share it
         let passing = self.passing_candidates(owner, slot.rule, &rule.ty, &allowed);
+        let fits_budget = |c: &UElem| crate::selection_budgets::choice_fits(self, owner, slot_index, c);
         let mut out: Vec<&'u UElem> = uni
             .select_candidates(&rule.ty, self.allow_cross_edition)
             .zip(passing.iter())
-            .filter(|(c, passes)| current == Some(c.el.id.as_str()) || **passes)
+            .filter(|(c, passes)| current == Some(c.el.id.as_str()) || (**passes && fits_budget(c)))
             .map(|(c, _)| c)
             .collect();
         for alt in crate::custom_rules::alternatives_of(rule) {
             if let Some(c) = uni.get(alt) {
-                if !out.iter().any(|o| o.el.id == c.el.id) && (current == Some(alt) || allowed(c)) {
+                if !out.iter().any(|o| o.el.id == c.el.id) && (current == Some(alt) || (allowed(c) && fits_budget(c))) {
                     out.push(c);
                 }
             }
@@ -101,7 +102,10 @@ impl<'u> Graph<'u> {
         let current = slot.chosen.map(|c| self.nodes[c].e.el.id.as_str());
         let uni = self.uni;
         let dyns = SpellDynamics::new(self, owner, slot.rule);
-        let allowed = |c: &UElem| self.choice_allowed_with(owner, slot.rule, c, false, &dyns);
+        let allowed = |c: &UElem| {
+            self.choice_allowed_with(owner, slot.rule, c, false, &dyns)
+                && crate::selection_budgets::choice_fits(self, owner, slot_index, c)
+        };
         // an alternative is the current choice by the id the rule names, as in the option list
         // (a proxy id resolves to an element that may carry another spelling of it)
         uni.select_candidates(&rule.ty, self.allow_cross_edition)
@@ -131,6 +135,7 @@ impl<'u> Graph<'u> {
         let held = |c: &UElem| {
             self.ids.count(&c.el.id) > 0
                 && self.choice_allowed_inner(owner, slot.rule, c, false, &dyns, true)
+                && crate::selection_budgets::choice_fits(self, owner, slot_index, c)
         };
         uni.select_candidates(&rule.ty, self.allow_cross_edition)
             .any(held)
