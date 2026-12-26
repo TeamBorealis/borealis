@@ -117,6 +117,8 @@ fn features(edits: &CompanionEdits) -> Vec<CompanionFeature> {
         .map(|t| CompanionFeature {
             name: t.name.clone(),
             text: t.text.clone(),
+            source: t.source.clone(),
+            effects: t.effects.clone(),
         })
         .collect()
 }
