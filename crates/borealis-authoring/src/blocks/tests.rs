@@ -53,6 +53,17 @@ fn catalog_order_core_then_custom_sorted_then_effects() {
 }
 
 #[test]
+fn selection_budgets_are_available_in_the_creator_catalog() {
+    let budget = block("selection_budget").expect("selection budget block");
+    assert!(budget.field("name").is_some());
+    assert!(budget.field("maximum").is_some());
+    let cost = block("selection_cost").expect("selection cost block");
+    assert!(cost.field("budget").is_some());
+    assert!(cost.field("cost").is_some());
+    assert!(block("select").and_then(|b| b.field("budget")).is_some());
+}
+
+#[test]
 fn kind_of_reads_lists_and_keeps_unknown_rules() {
     let list = Rule::Select(SelectRule {
         ty: "List".into(),

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CharacterSnapshot } from "../../api/contract";
+import type { CharacterSnapshot, SelectionBudgetSummary } from "../../api/contract";
 import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
@@ -7,7 +7,7 @@ import { AbilitiesPanel } from "./AbilitiesPanel";
 import { AttackDetail, AttacksPanel } from "./AttacksPanel";
 import { HitDiceCard } from "./DiceCards";
 import { HitPointsCard } from "./HitPointsCard";
-import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, TogglesCard } from "./PlayCards";
+import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, SelectionBudgetsCard, TogglesCard } from "./PlayCards";
 import { PlaySplit } from "./PlaySplit";
 import { RestBar } from "./RestBar";
 import { RollProvider } from "./rolls/RollContext";
@@ -69,8 +69,18 @@ function selectionName(s: CharacterSnapshot, sel: PlaySelection): string | null 
   return list.find((x) => x.id === sel.id)?.name ?? null;
 }
 
+function selectionBudgets(s: CharacterSnapshot): SelectionBudgetSummary[] {
+  const byName = new Map<string, SelectionBudgetSummary>();
+  for (const slot of s.slots) {
+    const budget = slot.selectionBudget;
+    if (budget) byName.set(budget.name, budget);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function Body({ s }: { s: CharacterSnapshot }) {
   const { play } = s;
+  const budgets = selectionBudgets(s);
   const [tab, setTab] = useState("play");
   const [sel, setSel] = useState<PlaySelection>(null);
   const [featId, setFeatId] = useState<string | null>(null);
@@ -87,7 +97,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
     // hit points and hit dice next to the rests (B-194), then slots, resources and trackers.
     play: () => <PlaySplit label="Play" title={selectionName(s, sel)} onClose={() => setSel(null)}
       detail={<PlayDetail selected={sel} resources={play.resources} toggles={play.toggles} conditions={play.conditions} />}
-      list={(<><RestBar hp={play.hitPoints} /><ConcentrationBanner concentration={play.concentration} />{statRow}<HitPointsCard hp={play.hitPoints} />
+      list={(<><RestBar hp={play.hitPoints} /><SelectionBudgetsCard budgets={budgets} /><ConcentrationBanner concentration={play.concentration} />{statRow}<HitPointsCard hp={play.hitPoints} />
         <HitDiceCard hitDice={play.hitDice} /><SpellSlotsCard play={play} />
         <ResourcesCard resources={play.resources} toggles={play.toggles} selected={sel} onSelect={setSel} /><TrackersCard trackers={play.trackers} />
         <TogglesCard toggles={play.toggles} resources={play.resources} selected={sel} onSelect={setSel} /><ExhaustionCard exhaustion={play.exhaustion} inspiration={play.inspiration}
