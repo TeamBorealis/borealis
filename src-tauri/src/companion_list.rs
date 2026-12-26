@@ -436,6 +436,8 @@ pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
 mod tests {
     use super::{apply_trait_effects, features, trait_from_rule, with_bonus};
     use borealis_character::{CompanionEdits, CompanionTrait};
+    use borealis_content::rules::CustomRule;
+    use borealis_content::Element;
     use std::collections::BTreeMap;
 
     #[test]
