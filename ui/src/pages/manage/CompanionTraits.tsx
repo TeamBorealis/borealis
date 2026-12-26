@@ -39,7 +39,7 @@ export function CompanionTraits({ traits, grantedTraits = [], onChange }: { trai
     onChange(at === null ? [...traits, t] : traits.map((old, i) => (i === at ? t : old)));
   };
   return (
-    <MgSection title="Traits" sub="Creature traits, improvements granted by class features, and your own custom traits.">
+    <MgSection title="Traits" sub="Improvements granted by class features and your own custom traits. The creature's original traits remain in its stat block.">
       {grantedTraits.length > 0 && (
         <div className="cmp-granted-traits">
           <h3>Granted by features</h3>
