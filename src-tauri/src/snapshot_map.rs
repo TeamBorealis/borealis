@@ -683,6 +683,7 @@ mod tests {
                     level: None,
                     edition: None,
                     prerequisites_unmet: false,
+                    selection_cost: None,
                 })
                 .collect(),
             replaceable: false,
