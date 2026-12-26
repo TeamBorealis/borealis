@@ -345,9 +345,10 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
         traits: block
             .traits
             .into_iter()
-            .chain(granted_traits)
+            .chain(granted_traits.clone())
             .chain(custom_traits.clone())
             .collect(),
+        granted_traits,
         actions: block.actions,
         reactions: block.reactions,
         notes: edits.notes.clone(),
