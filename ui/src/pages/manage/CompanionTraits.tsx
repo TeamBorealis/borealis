@@ -20,6 +20,8 @@ function TraitDialog({ editing, onSave, onClose }: { editing: Editing; onSave: (
       <div className="stack">
         <TextField label="Name" value={t.name} maxLength={MAX_NAME} data-autofocus onChange={(e) => setT({ ...t, name: e.target.value })} />
         <TextArea label="Text" value={t.text} maxLength={MAX_TEXT} onChange={(e) => setT({ ...t, text: e.target.value })} />
+        <TextField label="Source (optional)" value={t.source ?? ""} maxLength={256}
+          onChange={(e) => setT({ ...t, source: e.target.value || undefined })} />
       </div>
     </Modal>
   );
@@ -47,7 +49,12 @@ export function CompanionTraits({ traits, onChange }: { traits: CompanionFeature
         <ul className="atk-list" aria-label="Traits">
           {traits.map((t, i) => (
             <li key={`${i}-${t.name}`} className="atk cmp-trait">
-              <div className="info"><h3>{t.name}</h3>{t.text && <p>{t.text}</p>}</div>
+              <div className="info">
+                <h3>{t.name}</h3>
+                {t.text && <p>{t.text}</p>}
+                {t.source && <span className="ap-tags"><span className="ap-tag">Source: {t.source}</span></span>}
+                {t.effects && t.effects.length > 0 && <span className="ap-tags"><span className="ap-tag">{t.effects.length} mechanical effect{t.effects.length === 1 ? "" : "s"}</span></span>}
+              </div>
               <span className="btns">
                 <button type="button" aria-label={`Edit ${t.name}`} title={`Edit ${t.name}`} onClick={() => setEditing({ at: i, trait: t })}><MgIcon name="edit" /></button>
                 <button type="button" aria-label={`Remove ${t.name}`} title={`Remove ${t.name}`} onClick={() => onChange(traits.filter((_, j) => j !== i))}><MgIcon name="cardMinus" /></button>
