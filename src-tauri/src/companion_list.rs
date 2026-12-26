@@ -210,15 +210,15 @@ fn apply_trait_effects(stats: &mut crate::companion::CreatureStats, traits: &[Co
             continue;
         };
         match stat {
-            "armor_class" => stats.armor_class = stats.armor_class.saturating_add(value),
-            "hit_points" => stats.hp = stats.hp.saturating_add(value),
-            "speed" => stats.speed = stats.speed.saturating_add(value),
-            "strength" => stats.abilities[0] = stats.abilities[0].saturating_add(value),
-            "dexterity" => stats.abilities[1] = stats.abilities[1].saturating_add(value),
-            "constitution" => stats.abilities[2] = stats.abilities[2].saturating_add(value),
-            "intelligence" => stats.abilities[3] = stats.abilities[3].saturating_add(value),
-            "wisdom" => stats.abilities[4] = stats.abilities[4].saturating_add(value),
-            "charisma" => stats.abilities[5] = stats.abilities[5].saturating_add(value),
+            "armor_class" => stats.armor_class = stats.armor_class.saturating_add(value).max(0),
+            "hit_points" => stats.hp = stats.hp.saturating_add(value).max(0),
+            "speed" => stats.speed = stats.speed.saturating_add(value).max(0),
+            "strength" => stats.abilities[0] = stats.abilities[0].saturating_add(value).clamp(1, 30),
+            "dexterity" => stats.abilities[1] = stats.abilities[1].saturating_add(value).clamp(1, 30),
+            "constitution" => stats.abilities[2] = stats.abilities[2].saturating_add(value).clamp(1, 30),
+            "intelligence" => stats.abilities[3] = stats.abilities[3].saturating_add(value).clamp(1, 30),
+            "wisdom" => stats.abilities[4] = stats.abilities[4].saturating_add(value).clamp(1, 30),
+            "charisma" => stats.abilities[5] = stats.abilities[5].saturating_add(value).clamp(1, 30),
             _ => {}
         }
     }
