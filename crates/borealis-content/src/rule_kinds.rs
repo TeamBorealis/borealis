@@ -288,11 +288,11 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         "companion_trait",
         "companion_list",
         false,
-        &["name", "text", "target", "stat", "value"],
+        &["name", "text", "target", "effect"],
     )
     .shape(
         &["name", "target"],
-        &[("target", COMPANION_TARGETS), ("stat", COMPANION_STATS)],
+        &[("target", COMPANION_TARGETS), ("effect.stat", COMPANION_STATS)],
     ),
     k("condition_immunity", COMBAT, true, &["conditions"]),
     k(
@@ -855,8 +855,7 @@ mod tests {
             json!({
                 "name": "Toughen Up",
                 "target": "all",
-                "stat": "hit_points",
-                "value": 5
+                "effect": {"stat": "hit_points", "value": 5}
             }),
         );
         assert!(check_custom(&valid).is_empty());
@@ -867,7 +866,7 @@ mod tests {
 
         let invalid = custom(
             "companion_trait",
-            json!({"name": "Toughen Up", "target": "nearby", "stat": "luck"}),
+            json!({"name": "Toughen Up", "target": "nearby", "effect": {"stat": "luck", "value": 5}}),
         );
         let problems = spec("companion_trait")
             .unwrap()
