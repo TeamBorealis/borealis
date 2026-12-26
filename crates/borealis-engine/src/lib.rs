@@ -54,6 +54,7 @@ pub mod rule_terms;
 pub mod rule_view;
 pub mod runtime;
 pub mod settings;
+pub mod selection_budgets;
 pub mod snapshot;
 pub mod speed_toggles;
 pub mod spell_attacks;
