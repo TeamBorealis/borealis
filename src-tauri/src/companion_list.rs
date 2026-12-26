@@ -16,7 +16,8 @@ use crate::content_dto::{CompanionFeature, CompanionState};
 use crate::dto::{AbilityRecord, ElementRef};
 use crate::extras::ui_extras;
 use crate::snapshot_map::MapInput;
-use borealis_character::{AddedCompanion, CompanionEdits};
+use borealis_character::{AddedCompanion, CompanionEdits, CompanionTrait};
+use serde_json::Value;
 use borealis_content::Element;
 use borealis_engine::snapshot::CharacterSnapshot as Engine;
 
@@ -110,6 +111,39 @@ fn with_bonus(value: i32, note: Option<String>, bonus: i32) -> (i32, Option<Stri
     }
 }
 
+/// Apply the first portable companion-trait effect family to the derived stat block.
+/// Unknown effect kinds or targets remain visible as trait data but are not silently interpreted.
+fn apply_trait_effects(stats: &mut crate::companion::CreatureStats, traits: &[CompanionTrait]) {
+    for effect in traits.iter().flat_map(|trait_| &trait_.effects) {
+        if effect.get("kind").and_then(Value::as_str) != Some("stat_bonus") {
+            continue;
+        }
+        let Some(stat) = effect.get("stat").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(value) = effect
+            .get("value")
+            .and_then(Value::as_i64)
+            .and_then(|n| i32::try_from(n).ok())
+            .filter(|n| (-99..=99).contains(n))
+        else {
+            continue;
+        };
+        match stat {
+            "armor_class" => stats.armor_class = stats.armor_class.saturating_add(value),
+            "hit_points" => stats.hp = stats.hp.saturating_add(value),
+            "speed" => stats.speed = stats.speed.saturating_add(value),
+            "strength" => stats.abilities[0] = stats.abilities[0].saturating_add(value),
+            "dexterity" => stats.abilities[1] = stats.abilities[1].saturating_add(value),
+            "constitution" => stats.abilities[2] = stats.abilities[2].saturating_add(value),
+            "intelligence" => stats.abilities[3] = stats.abilities[3].saturating_add(value),
+            "wisdom" => stats.abilities[4] = stats.abilities[4].saturating_add(value),
+            "charisma" => stats.abilities[5] = stats.abilities[5].saturating_add(value),
+            _ => {}
+        }
+    }
+}
+
 fn features(edits: &CompanionEdits) -> Vec<CompanionFeature> {
     edits
         .traits
@@ -174,6 +208,7 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
         .map(|e| creature_block(e, input))
         .unwrap_or_default();
     let mut stats = stats;
+    apply_trait_effects(&mut stats, &p.edits.traits);
     let mut skills = companion_block::skills(&block, &stats.abilities);
     let mut saves = companion_stat_lines::saves(&block.lines, &stats.abilities);
     if let Some(e) = &p.engine {
@@ -314,6 +349,28 @@ mod tests {
     use super::{features, with_bonus};
     use borealis_character::{CompanionEdits, CompanionTrait};
     use std::collections::BTreeMap;
+
+    #[test]
+    fn stat_bonus_trait_effects_update_companion_statistics() {
+        use crate::companion::CreatureStats;
+        use borealis_character::CompanionTrait;
+        use std::collections::BTreeMap;
+        let trait_ = CompanionTrait {
+            name: "Toughen Up".into(),
+            text: String::new(),
+            source: Some("class:tamer".into()),
+            effects: vec![
+                serde_json::json!({"kind": "stat_bonus", "stat": "hit_points", "value": 5}),
+                serde_json::json!({"kind": "stat_bonus", "stat": "strength", "value": 2}),
+                serde_json::json!({"kind": "future_effect", "value": 100}),
+            ],
+            extra: BTreeMap::new(),
+        };
+        let mut stats = CreatureStats { armor_class: 12, hp: 10, speed: 30, ..CreatureStats::default() };
+        apply_trait_effects(&mut stats, &[trait_]);
+        assert_eq!((stats.armor_class, stats.hp, stats.speed), (12, 15, 30));
+        assert_eq!(stats.abilities[0], 12);
+    }
 
     #[test]
     fn custom_trait_metadata_reaches_the_companion_snapshot() {
