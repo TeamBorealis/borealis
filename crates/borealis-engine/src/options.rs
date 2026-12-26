@@ -162,6 +162,7 @@ impl<'u> Graph<'u> {
         let dyns = SpellDynamics::new(self, owner, slot.rule);
         let check = |c: &UElem, relax: Relax| {
             self.choice_allowed_relaxed(owner, slot.rule, c, false, &dyns, false, relax)
+                && crate::selection_budgets::choice_fits(self, owner, slot_index, c)
         };
         let alternatives = crate::custom_rules::alternatives_of(rule)
             .into_iter()
