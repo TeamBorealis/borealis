@@ -583,7 +583,7 @@ export interface CompanionSkill {
   bonus: number;
 }
 
-/** Structured effect payload attached to a companion trait. Effect kinds are interpreted by the engine. */
+/** Structured effect payload attached to a companion trait. Supported kinds are applied by the companion runtime. */
 export type CompanionTraitEffect = Record<string, unknown>;
 
 export interface CompanionFeature {
