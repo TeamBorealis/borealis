@@ -18,7 +18,9 @@ use crate::extras::ui_extras;
 use crate::snapshot_map::MapInput;
 use borealis_character::{AddedCompanion, CompanionEdits, CompanionTrait};
 use serde_json::Value;
-use borealis_content::Element;
+use borealis_content::rules::CustomRule;
+use borealis_content::{Element, Rule};
+use std::collections::BTreeSet;
 use borealis_engine::snapshot::CharacterSnapshot as Engine;
 
 /// Id of the companion that content grants, next to the `companion-<n>` ids of added ones.
@@ -93,6 +95,8 @@ impl EngineStats {
 struct Parts<'a> {
     id: String,
     granted: bool,
+    /// Class/subclass/feat traits granted by active content rules for this companion.
+    granted_traits: Vec<CompanionTrait>,
     element: Option<&'a Element>,
     creature: Option<ElementRef>,
     name: String,
@@ -109,6 +113,78 @@ fn with_bonus(value: i32, note: Option<String>, bonus: i32) -> (i32, Option<Stri
         (Some(n), b) => (value, Some(format!("{n} {b:+}"))),
         (None, b) => (value.saturating_add(b), None),
     }
+}
+
+/// Parse one author-authored companion trait rule from an active content element.
+fn trait_from_rule(
+    owner: &Element,
+    rule_index: usize,
+    rule: &CustomRule,
+) -> Option<(String, CompanionTrait)> {
+    if rule.kind != "companion_trait" {
+        return None;
+    }
+    let name = rule.fields.get("name")?.as_str()?.trim();
+    if name.is_empty() {
+        return None;
+    }
+    let target = rule.fields.get("target")?.as_str()?.to_string();
+    let text = rule
+        .fields
+        .get("text")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let effects = match (
+        rule.fields.get("stat").and_then(Value::as_str),
+        rule.fields.get("value").and_then(Value::as_i64),
+    ) {
+        (Some(stat), Some(value)) => vec![serde_json::json!({
+            "kind": "stat_bonus",
+            "stat": stat,
+            "value": value
+        })],
+        _ => Vec::new(),
+    };
+    Some((
+        target,
+        CompanionTrait {
+            name: name.to_string(),
+            text,
+            source: Some(format!("{} ({})", owner.name, owner.id)),
+            effects,
+            extra: Default::default(),
+        },
+    ))
+}
+
+/// Collect traits granted by currently registered class, subclass, feat, or other elements.
+fn granted_traits(
+    input: &MapInput<'_>,
+    snap: &Engine,
+    target: &str,
+) -> Vec<CompanionTrait> {
+    let mut seen = BTreeSet::new();
+    let mut traits = Vec::new();
+    for registered in &snap.elements {
+        let Some(owner) = input.hub.element(&registered.element.id) else {
+            continue;
+        };
+        for (index, rule) in owner.rules.iter().enumerate() {
+            let Rule::Custom(custom) = rule else {
+                continue;
+            };
+            let Some((scope, trait_)) = trait_from_rule(owner, index, custom) else {
+                continue;
+            };
+            if (scope == "all" || scope == target)
+                && seen.insert((owner.id.clone(), index))
+            {
+                traits.push(trait_);
+            }
+        }
+    }
+    traits
 }
 
 /// Apply the first portable companion-trait effect family to the derived stat block.
@@ -144,9 +220,8 @@ fn apply_trait_effects(stats: &mut crate::companion::CreatureStats, traits: &[Co
     }
 }
 
-fn features(edits: &CompanionEdits) -> Vec<CompanionFeature> {
-    edits
-        .traits
+fn features(traits: &[CompanionTrait]) -> Vec<CompanionFeature> {
+    traits
         .iter()
         .map(|t| CompanionFeature {
             name: t.name.clone(),
@@ -215,13 +290,16 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
     if let Some(e) = &p.engine {
         overlay_stats(e, &mut stats);
     }
-    apply_trait_effects(&mut stats, &p.edits.traits);
+    let mut all_traits = p.granted_traits;
+    all_traits.extend(p.edits.traits.iter().cloned());
+    apply_trait_effects(&mut stats, &all_traits);
     let mut skills = companion_block::skills(&block, &stats.abilities);
     let mut saves = companion_stat_lines::saves(&block.lines, &stats.abilities);
     if let Some(e) = &p.engine {
         overlay_proficiencies(e, &stats, &mut saves, &mut skills);
     }
-    let custom_traits = features(p.edits);
+    let custom_traits = features(&p.edits.traits);
+    let granted_traits = features(&all_traits[..all_traits.len().saturating_sub(p.edits.traits.len())]);
     let edits = p.edits;
     let (armor_class, armor_class_note) = with_bonus(
         stats.armor_class,
@@ -266,6 +344,7 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
         traits: block
             .traits
             .into_iter()
+            .chain(granted_traits)
             .chain(custom_traits.clone())
             .collect(),
         actions: block.actions,
@@ -305,6 +384,7 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Option<CompanionState> {
         Parts {
             id: GRANTED_ID.to_string(),
             granted: true,
+            granted_traits: granted_traits(input, snap, "granted"),
             element,
             creature,
             name,
@@ -316,7 +396,7 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Option<CompanionState> {
 }
 
 /// An added companion. A creature whose content is no longer installed keeps its id as its name.
-fn added(input: &MapInput<'_>, a: &AddedCompanion) -> CompanionState {
+fn added(input: &MapInput<'_>, snap: &Engine, a: &AddedCompanion) -> CompanionState {
     let element = Some(a.creature.as_str())
         .filter(|id| !id.is_empty())
         .and_then(|id| input.hub.element(id));
@@ -331,6 +411,7 @@ fn added(input: &MapInput<'_>, a: &AddedCompanion) -> CompanionState {
         Parts {
             id: a.id.clone(),
             granted: false,
+            granted_traits: granted_traits(input, snap, "added"),
             element,
             creature,
             name: a.name.clone(),
@@ -347,7 +428,7 @@ pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
     let by_hand = input.character.companions.added.iter();
     granted(input, snap)
         .into_iter()
-        .chain(by_hand.map(|a| added(input, a)))
+        .chain(by_hand.map(|a| added(input, snap, a)))
         .collect()
 }
 
