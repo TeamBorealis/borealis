@@ -282,6 +282,17 @@ const fn one() -> u32 {
     1
 }
 
+/// Shared point budget summary for a set of selection slots.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelectionBudgetSummary {
+    pub name: String,
+    pub maximum: i32,
+    pub spent: i32,
+    pub remaining: i32,
+    pub exceeded: bool,
+}
+
 /// A selection slot.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -316,6 +327,8 @@ pub struct SelectionSlot {
     /// HR3 (GitHub #24): the chosen feat or multiclass does not meet its prerequisites (taken
     /// under a prerequisite house rule).
     pub prerequisites_unmet: bool,
+    /// Shared selection-point budget, if this slot uses one.
+    pub selection_budget: Option<SelectionBudgetSummary>,
 }
 
 /// Why an open slot offers nothing (U14, GitHub #10).
