@@ -160,12 +160,7 @@ fn features(edits: &CompanionEdits) -> Vec<CompanionFeature> {
 /// The engine's values over the stat block's: a number in place of a formula note ("1 + your
 /// Intelligence modifier + ..." printed as 1), the ability modifier plus the proficiency for a
 /// save or skill the rules make proficient.
-fn overlay(
-    e: &EngineStats,
-    stats: &mut crate::companion::CreatureStats,
-    saves: &mut [crate::content_dto::CompanionSkill],
-    skills: &mut [crate::content_dto::CompanionSkill],
-) {
+fn overlay_stats(e: &EngineStats, stats: &mut crate::companion::CreatureStats) {
     if let Some(ac) = e.armor_class {
         stats.armor_class = ac;
         stats.armor_class_note = None;
@@ -177,6 +172,15 @@ fn overlay(
     if let Some(speed) = e.speed {
         stats.speed = speed;
     }
+}
+
+/// Apply owner proficiency rules after trait effects have changed the companion's ability scores.
+fn overlay_proficiencies(
+    e: &EngineStats,
+    stats: &crate::companion::CreatureStats,
+    saves: &mut [crate::content_dto::CompanionSkill],
+    skills: &mut [crate::content_dto::CompanionSkill],
+) {
     for (i, save) in saves.iter_mut().enumerate() {
         if let (Some(p), Some(score)) = (e.saves.get(i).copied().flatten(), stats.abilities.get(i))
         {
@@ -208,11 +212,14 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
         .map(|e| creature_block(e, input))
         .unwrap_or_default();
     let mut stats = stats;
+    if let Some(e) = &p.engine {
+        overlay_stats(e, &mut stats);
+    }
     apply_trait_effects(&mut stats, &p.edits.traits);
     let mut skills = companion_block::skills(&block, &stats.abilities);
     let mut saves = companion_stat_lines::saves(&block.lines, &stats.abilities);
     if let Some(e) = &p.engine {
-        overlay(e, &mut stats, &mut saves, &mut skills);
+        overlay_proficiencies(e, &stats, &mut saves, &mut skills);
     }
     let custom_traits = features(p.edits);
     let edits = p.edits;
