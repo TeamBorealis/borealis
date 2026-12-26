@@ -2,6 +2,19 @@
 
 This design extends Borealis's existing Companion model. It must preserve generic pets, mounts, familiars, hirelings, and feature-granted companions while supporting class-specific progression such as Heliana's Tamer.
 
+## Current implementation status
+
+The first backward-compatible trait metadata slice is in progress on PR #132:
+
+- Saved companion traits now support an optional source identifier and structured effect payloads.
+- The lenient character loader preserves unknown trait fields for forward compatibility.
+- Companion validation preserves source/effect metadata and bounds the source length, effect count, and individual effect payload size.
+- The API and character snapshot DTO carry source/effect metadata through to the UI.
+- The Companion tab shows the source and indicates when effects are attached.
+- Regression tests cover persistence through validation and snapshot projection.
+
+This is metadata transport only. The runtime does not yet interpret these effect payloads, and the Homebrew Creator does not yet author companion features. Those are subsequent implementation steps; do not describe arbitrary stored effects as mechanically active.
+
 ## Core concepts
 
 Keep these concepts distinct in content and runtime data:
