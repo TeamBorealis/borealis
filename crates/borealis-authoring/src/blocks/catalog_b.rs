@@ -93,9 +93,9 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
         G::Basic,
         &[
             f("name", "Budget name", C::Text).req(),
-            f("maximum", "Maximum points", C::NumberOr { min: 0, max: 999, words: &[], custom: true })
+            f("maximum", "Maximum points", C::Text)
                 .req()
-                .help("A number, class_level/owner_level, level/total_level, class:<name>, or stat:<name>."),
+                .help("Enter a number, class_level/owner_level, level/total_level, class:<name>, or stat:<name>."),
         ],
     ),
     plain(
