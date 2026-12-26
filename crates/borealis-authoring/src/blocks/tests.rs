@@ -53,6 +53,16 @@ fn catalog_order_core_then_custom_sorted_then_effects() {
 }
 
 #[test]
+fn companion_traits_are_available_in_the_creator_catalog() {
+    let trait_block = block("companion_trait").expect("companion trait block");
+    assert!(trait_block.field("name").is_some());
+    assert!(trait_block.field("text").is_some());
+    assert!(trait_block.field("target").is_some());
+    assert!(trait_block.field("stat").is_some());
+    assert!(trait_block.field("value").is_some());
+}
+
+#[test]
 fn selection_budgets_are_available_in_the_creator_catalog() {
     let budget = block("selection_budget").expect("selection budget block");
     assert!(budget.field("name").is_some());
