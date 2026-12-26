@@ -142,6 +142,9 @@ pub struct SlotOptionBase {
     /// "prerequisites not met" mark).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub prerequisites_unmet: bool,
+    /// Point cost in the slot's shared selection budget, when applicable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection_cost: Option<i32>,
 }
 
 /// A picker row (B-55): one name of a slot. Its own fields are its shown version: the slot's
