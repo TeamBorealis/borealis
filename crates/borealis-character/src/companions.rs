@@ -22,6 +22,10 @@ mod load;
 pub const MAX_ADDED_COMPANIONS: usize = 12;
 /// Most traits on one companion.
 pub const MAX_COMPANION_TRAITS: usize = 30;
+/// Maximum structured mechanical effects stored on one trait.
+pub const MAX_COMPANION_TRAIT_EFFECTS: usize = 64;
+/// Longest source identifier on a companion trait, in characters.
+pub const MAX_COMPANION_TRAIT_SOURCE: usize = 256;
 /// Longest companion or trait name, in characters.
 pub const MAX_COMPANION_NAME: usize = 60;
 /// Longest trait text, in characters.
@@ -164,6 +168,20 @@ impl CompanionEdits {
         for t in &self.traits {
             check_name("A trait name", &t.name)?;
             check_text("A trait's text", &t.text, MAX_TRAIT_TEXT)?;
+            if let Some(source) = &t.source {
+                check_text("A trait's source", source, MAX_COMPANION_TRAIT_SOURCE)?;
+            }
+            if t.effects.len() > MAX_COMPANION_TRAIT_EFFECTS {
+                return Err(invalid(format!(
+                    "A companion trait can have at most {MAX_COMPANION_TRAIT_EFFECTS} mechanical effects."
+                )));
+            }
+            for effect in &t.effects {
+                let size = serde_json::to_vec(effect).map_or(usize::MAX, |v| v.len());
+                if size > 8192 {
+                    return Err(invalid("A companion trait effect is larger than 8192 bytes.".into()));
+                }
+            }
         }
         for (label, n) in [
             ("The armor class bonus", self.armor_class_bonus),
@@ -184,6 +202,9 @@ impl CompanionEdits {
                 .map(|t| CompanionTrait {
                     name: t.name.trim().to_string(),
                     text: t.text.trim_end().to_string(),
+                    source: t.source.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+                    effects: t.effects,
+                    extra: t.extra,
                 })
                 .collect(),
             ..self
@@ -369,6 +390,25 @@ mod tests {
             Companions::default().without("companion-9"),
             Err(CompanionError::NotFound("companion-9".into()))
         );
+    }
+
+    #[test]
+    fn validation_preserves_trait_source_effects_and_future_fields() {
+        let trait_ = CompanionTrait {
+            name: "  Toughen Up  ".into(),
+            text: "Durability upgrade.  ".into(),
+            source: Some("  class:tamer  ".into()),
+            effects: vec![serde_json::json!({"kind": "bonus", "target": "hit_points", "value": 5})],
+            extra: BTreeMap::from([("future".into(), serde_json::json!({"v": 1}))]),
+        };
+        let edits = CompanionEdits { traits: vec![trait_], ..CompanionEdits::default() }
+            .validated().unwrap();
+        let saved = &edits.traits[0];
+        assert_eq!(saved.name, "Toughen Up");
+        assert_eq!(saved.text, "Durability upgrade.");
+        assert_eq!(saved.source.as_deref(), Some("class:tamer"));
+        assert_eq!(saved.effects[0]["value"], 5);
+        assert_eq!(saved.extra["future"]["v"], 1);
     }
 
     #[test]
