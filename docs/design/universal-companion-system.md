@@ -13,7 +13,9 @@ The first backward-compatible trait metadata slice is in progress on PR #132:
 - The Companion tab shows the source and indicates when effects are attached.
 - Regression tests cover persistence through validation and snapshot projection.
 
-This is metadata transport only. The runtime does not yet interpret these effect payloads, and the Homebrew Creator does not yet author companion features. Those are subsequent implementation steps; do not describe arbitrary stored effects as mechanically active.
+The first interpreted effect family is `stat_bonus`, with bounded integer bonuses to AC, hit points, speed, and the six ability scores. These are applied to the derived companion statistics before skill/save projections are calculated. Unknown effect kinds or unsupported targets remain stored and visible but are not applied. This is an initial effect family, not full effect-system coverage.
+
+The Homebrew Creator does not yet author companion features or effects. Those are subsequent implementation steps; do not describe arbitrary stored effects as mechanically active.
 
 ## Core concepts
 
