@@ -59,10 +59,12 @@ fn element_tags(text: &str) -> Vec<(usize, &str)> {
             continue;
         }
         at = start + 1;
-        let after = &rest[OPEN.len().min(rest.len())..];
-        if !rest.starts_with(OPEN) || !after.starts_with(|c: char| c.is_whitespace()) {
+        let Some(after) = rest
+            .strip_prefix(OPEN)
+            .filter(|a| a.starts_with(char::is_whitespace))
+        else {
             continue;
-        }
+        };
         let end = tag_end(after).unwrap_or(after.len());
         out.push((start, &after[..end]));
         at = start + OPEN.len() + end;
@@ -125,5 +127,13 @@ mod tests {
         assert_eq!(attr(tags[0].1, "type").as_deref(), Some("Spell"));
         assert_eq!(line_of(text, tags[0].0), 3);
         assert_eq!(attr(" xid=\"1\" id=\"2\"", "id").as_deref(), Some("2"));
+    }
+
+    /// `<` a few bytes before a multi-byte character is no element tag, and no crash.
+    #[test]
+    fn a_short_tag_before_a_multi_byte_character_is_skipped() {
+        let text = "<b>élan</b><p>”x”</p><elemenť/><element id=\"ID_A\">é</element><é";
+        let tags: Vec<&str> = element_tags(text).into_iter().map(|(_, a)| a).collect();
+        assert_eq!(tags, [" id=\"ID_A\""]);
     }
 }
