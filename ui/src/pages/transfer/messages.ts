@@ -88,7 +88,7 @@ export const PLATFORM_LABEL: Record<LinkPlatform, string> = {
 
 /** "24 Oct 2026" from unix seconds. */
 export function formatDay(unixSecs: number): string {
-  return new Date(unixSecs * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(unixSecs * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

@@ -3,7 +3,7 @@
 
 use super::catalog_a::{common, gated, plain};
 use super::choices::{
-    ABILITIES, ACTIONS, ALL_WORD, ATTACK_WEAPONS, CHALLENGE_RATINGS, CHANGE_ON, CONDITIONS,
+    Choice, ABILITIES, ACTIONS, ALL_WORD, ATTACK_WEAPONS, CHALLENGE_RATINGS, CHANGE_ON, CONDITIONS,
     CRIT_APPLIES, DAMAGE_TYPES, DIE_FLOOR_WEAPONS, DIE_SIZES, INSPIRATION_TRIGGERS, MOVEMENT_MODES,
     NOT_WEARING, ONCE_PER, RECHARGE, ROLLS, SAVE_SCOPES, SENSES, SKILLS, SKILLS_LOWER, SPEEDS,
     SPEED_WORD, TOGGLE_BLOCKS, TURN_TIMINGS, WEAPON_KINDS,
@@ -86,17 +86,57 @@ const RESOURCE_MAX: C = C::Variant(&[
 ]);
 
 /// Uses & resources, Attacks & damage, Defence & saves, Checks & movement, Core rules only.
-const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
-const COMPANION_STATS: &[&str] = &[
-    "armor_class",
-    "hit_points",
-    "speed",
-    "strength",
-    "dexterity",
-    "constitution",
-    "intelligence",
-    "wisdom",
-    "charisma",
+const COMPANION_TARGETS: &[Choice] = &[
+    Choice {
+        value: "all",
+        label: "All companions",
+    },
+    Choice {
+        value: "granted",
+        label: "Feature-granted companions",
+    },
+    Choice {
+        value: "added",
+        label: "Manually added companions",
+    },
+];
+const COMPANION_STATS: &[Choice] = &[
+    Choice {
+        value: "armor_class",
+        label: "Armor Class",
+    },
+    Choice {
+        value: "hit_points",
+        label: "Hit Points",
+    },
+    Choice {
+        value: "speed",
+        label: "Speed",
+    },
+    Choice {
+        value: "strength",
+        label: "Strength",
+    },
+    Choice {
+        value: "dexterity",
+        label: "Dexterity",
+    },
+    Choice {
+        value: "constitution",
+        label: "Constitution",
+    },
+    Choice {
+        value: "intelligence",
+        label: "Intelligence",
+    },
+    Choice {
+        value: "wisdom",
+        label: "Wisdom",
+    },
+    Choice {
+        value: "charisma",
+        label: "Charisma",
+    },
 ];
 
 pub(super) const CUSTOM: &[BlockSpec] = &[
@@ -119,7 +159,7 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
             f(
                 "effect",
                 "Mechanical effect (optional)",
-                C::Map(&[
+                C::Group(&[
                     f(
                         "stat",
                         "Statistic to modify",

@@ -20,7 +20,11 @@ fn check(name: &str, actual: &str) {
     let expected = std::fs::read_to_string(&path).unwrap_or_else(|_| {
         panic!("missing snapshot {name}; run with BOREALIS_UPDATE_SNAPSHOTS=1")
     });
-    assert_eq!(actual, expected, "prompt snapshot {name} changed");
+    assert_eq!(
+        actual.replace("\r\n", "\n"),
+        expected.replace("\r\n", "\n"),
+        "prompt snapshot {name} changed"
+    );
 }
 
 fn render(t: &impl AiTask) -> String {

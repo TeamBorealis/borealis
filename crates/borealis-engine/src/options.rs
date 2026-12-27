@@ -29,7 +29,8 @@ impl<'u> Graph<'u> {
         // which candidates pass does not depend on the slot, only on its rule: the slots of one rule (a spellbook's
         // six spells) share it
         let passing = self.passing_candidates(owner, slot.rule, &rule.ty, &allowed);
-        let fits_budget = |c: &UElem| crate::selection_budgets::choice_fits(self, owner, slot_index, c);
+        let fits_budget =
+            |c: &UElem| crate::selection_budgets::choice_fits(self, owner, slot_index, c);
         let mut out: Vec<&'u UElem> = uni
             .select_candidates(&rule.ty, self.allow_cross_edition)
             .zip(passing.iter())
@@ -38,7 +39,9 @@ impl<'u> Graph<'u> {
             .collect();
         for alt in crate::custom_rules::alternatives_of(rule) {
             if let Some(c) = uni.get(alt) {
-                if !out.iter().any(|o| o.el.id == c.el.id) && (current == Some(alt) || (allowed(c) && fits_budget(c))) {
+                if !out.iter().any(|o| o.el.id == c.el.id)
+                    && (current == Some(alt) || (allowed(c) && fits_budget(c)))
+                {
                     out.push(c);
                 }
             }

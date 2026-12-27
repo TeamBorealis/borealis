@@ -3,7 +3,7 @@
 //! A rule of an element is shown as a **block**: one plain sentence ([`sentence`]) and a dialog whose fields come
 //! from the block's [`BlockSpec`]. The catalog has the four core blocks (`grant`, `select`, `list` = a `select` of type
 //! `List`, `stat`), one block per custom rule kind the engine reads
-//! (`borealis_engine::custom_rules::KNOWN_KINDS`, 69 kinds) and the toggle effect `speed_multiply`, which exists only
+//! (`borealis_engine::custom_rules::KNOWN_KINDS`, 72 kinds) and the toggle effect `speed_multiply`, which exists only
 //! inside a toggle's effects.
 //!
 //! Fields are exactly the fields the engine reads (`KindSpec::fields`) apart from the gate fields `level` and

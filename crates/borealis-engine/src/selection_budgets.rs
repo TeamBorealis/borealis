@@ -10,19 +10,26 @@ use serde_json::Value;
 /// Point cost of an element in a named budget (one when it has no explicit cost rule).
 #[must_use]
 pub fn cost(element: &Element, budget: &str) -> i32 {
-    element.rules.iter().find_map(|rule| {
-        let Rule::Custom(custom) = rule else { return None };
-        if custom.kind != "selection_cost"
-            || custom.fields.get("budget").and_then(Value::as_str) != Some(budget)
-        {
-            return None;
-        }
-        custom.fields
-            .get("cost")
-            .and_then(Value::as_i64)
-            .and_then(|n| i32::try_from(n).ok())
-            .filter(|n| *n > 0)
-    }).unwrap_or(1)
+    element
+        .rules
+        .iter()
+        .find_map(|rule| {
+            let Rule::Custom(custom) = rule else {
+                return None;
+            };
+            if custom.kind != "selection_cost"
+                || custom.fields.get("budget").and_then(Value::as_str) != Some(budget)
+            {
+                return None;
+            }
+            custom
+                .fields
+                .get("cost")
+                .and_then(Value::as_i64)
+                .and_then(|n| i32::try_from(n).ok())
+                .filter(|n| *n > 0)
+        })
+        .unwrap_or(1)
 }
 
 fn field_str<'a>(rule: &'a CustomRule, field: &str) -> Option<&'a str> {
@@ -45,13 +52,24 @@ fn maximum_value(graph: &Graph<'_>, owner: NodeId, rule: &CustomRule) -> Option<
         return Some(i32::try_from(graph.total_level()).unwrap_or(i32::MAX));
     }
     if let Some(class) = source.strip_prefix("class:") {
-        return graph.class_levels.get(&class.trim().to_lowercase()).copied().map(|n| n.max(0));
+        return graph
+            .class_levels
+            .get(&class.trim().to_lowercase())
+            .copied()
+            .map(|n| n.max(0));
     }
     if let Some(stat) = source.strip_prefix("stat:") {
-        return graph.stat_sums.get(&stat.trim().to_lowercase()).copied().map(|n| n.max(0));
+        return graph
+            .stat_sums
+            .get(&stat.trim().to_lowercase())
+            .copied()
+            .map(|n| n.max(0));
     }
     let key = source.to_lowercase();
-    graph.class_levels.get(&key).copied()
+    graph
+        .class_levels
+        .get(&key)
+        .copied()
         .or_else(|| graph.stat_sums.get(&key).copied())
         .map(|n| n.max(0))
 }
@@ -82,7 +100,9 @@ fn spent(graph: &Graph<'_>, name: &str, exclude: Option<(NodeId, usize)>) -> i32
             if exclude == Some((owner, slot_index)) {
                 continue;
             }
-            let Rule::Select(select) = &n.e.el.rules[slot.rule] else { continue };
+            let Rule::Select(select) = &n.e.el.rules[slot.rule] else {
+                continue;
+            };
             if select.budget.as_deref() != Some(name) {
                 continue;
             }
@@ -98,18 +118,30 @@ fn spent(graph: &Graph<'_>, name: &str, exclude: Option<(NodeId, usize)>) -> i32
 #[must_use]
 pub fn choice_fits(graph: &Graph<'_>, owner: NodeId, slot_index: usize, candidate: &UElem) -> bool {
     let n = &graph.nodes[owner];
-    let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else { return true };
-    let Some(name) = select.budget.as_deref() else { return true };
-    let Some(maximum) = maximum(graph, name) else { return true };
-    spent(graph, name, Some((owner, slot_index)))
-        .saturating_add(cost(&candidate.el, name)) <= maximum
+    let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else {
+        return true;
+    };
+    let Some(name) = select.budget.as_deref() else {
+        return true;
+    };
+    let Some(maximum) = maximum(graph, name) else {
+        return true;
+    };
+    spent(graph, name, Some((owner, slot_index))).saturating_add(cost(&candidate.el, name))
+        <= maximum
 }
 
 /// Budget summary for one slot; all slots sharing the name report the same accounting.
 #[must_use]
-pub fn snapshot(graph: &Graph<'_>, owner: NodeId, slot_index: usize) -> Option<SelectionBudgetSnapshot> {
+pub fn snapshot(
+    graph: &Graph<'_>,
+    owner: NodeId,
+    slot_index: usize,
+) -> Option<SelectionBudgetSnapshot> {
     let n = &graph.nodes[owner];
-    let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else { return None };
+    let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else {
+        return None;
+    };
     let name = select.budget.as_deref()?;
     let maximum = maximum(graph, name)?;
     let spent = spent(graph, name, None);
@@ -133,7 +165,10 @@ mod tests {
         assert_eq!(cost(&element, "pool_a"), 1);
         element.rules.push(Rule::Custom(CustomRule {
             kind: "selection_cost".into(),
-            fields: json!({"budget": "pool_a", "cost": 3}).as_object().unwrap().clone(),
+            fields: json!({"budget": "pool_a", "cost": 3})
+                .as_object()
+                .unwrap()
+                .clone(),
         }));
         assert_eq!(cost(&element, "pool_a"), 3);
         assert_eq!(cost(&element, "pool_b"), 1);

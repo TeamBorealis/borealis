@@ -61,6 +61,9 @@ fn full() -> Companions {
         traits: vec![CompanionTrait {
             name: "Trained Nose".into(),
             text: "Advantage on checks to track by scent.".into(),
+            source: None,
+            effects: Vec::new(),
+            extra: BTreeMap::new(),
         }],
         armor_class_bonus: 1,
         hit_points_bonus: 0,

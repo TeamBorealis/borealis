@@ -100,7 +100,9 @@ fn the_opener_plugin_is_phone_only_and_backend_only() {
         "tauri-plugin-opener must be a phone-only dependency"
     );
     assert_eq!(cargo.matches("tauri-plugin-opener").count(), 1);
-    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs"))
+        .expect("lib.rs")
+        .replace("\r\n", "\n");
     assert!(lib.contains(".open_js_links_on_click(false)"));
     assert!(!lib.contains("tauri_plugin_opener::init()"));
     assert!(capability_permissions()
@@ -191,7 +193,9 @@ fn the_haptics_plugin_is_phone_only_with_the_least_permissions() {
     assert!(perms
         .iter()
         .all(|p| p.starts_with("barcode-scanner:") || p.starts_with("haptics:")));
-    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs"))
+        .expect("lib.rs")
+        .replace("\r\n", "\n");
     let init = lib
         .find("tauri_plugin_haptics::init()")
         .expect("haptics plugin registered");
@@ -218,7 +222,9 @@ fn the_updater_plugin_is_desktop_only_and_backend_only() {
         ),
         "tauri-plugin-updater must be a desktop-only dependency"
     );
-    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs"))
+        .expect("lib.rs")
+        .replace("\r\n", "\n");
     assert!(
         !lib.contains("tauri_plugin_updater"),
         "the updater is registered in self_update_plugin.rs only"
@@ -257,7 +263,9 @@ fn the_window_state_plugin_is_desktop_only_and_backend_only() {
         ),
         "tauri-plugin-window-state must be a desktop-only dependency"
     );
-    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs")).expect("lib.rs");
+    let lib = std::fs::read_to_string(manifest_dir().join("src/lib.rs"))
+        .expect("lib.rs")
+        .replace("\r\n", "\n");
     let at = lib
         .find("builder.plugin(window_place::plugin())")
         .expect("window-state plugin registered");

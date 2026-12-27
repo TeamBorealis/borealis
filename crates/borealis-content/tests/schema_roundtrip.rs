@@ -81,6 +81,7 @@ fn rich_element() -> Element {
                 text: "t".into(),
                 extra: extra.clone(),
             }],
+            budget: None,
             setters: vec![setter.clone()],
             extra: extra.clone(),
         }),

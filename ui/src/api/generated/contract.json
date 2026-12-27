@@ -5679,8 +5679,26 @@
   "CompanionFeature": {
    "k": "object",
    "props": {
+    "effects": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "record",
+       "t": {
+        "k": "any"
+       }
+      }
+     }
+    },
     "name": {
      "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "source": {
+     "opt": true,
      "t": {
       "k": "prim"
      }
@@ -5852,6 +5870,16 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "grantedTraits": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionFeature"
+      }
      }
     },
     "hitPointsBonus": {
@@ -13689,6 +13717,41 @@
     }
    }
   },
+  "SelectionBudgetSummary": {
+   "k": "object",
+   "props": {
+    "exceeded": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "remaining": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "SelectionProgress": {
    "k": "object",
    "props": {
@@ -13889,6 +13952,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "selectionBudget": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "SelectionBudgetSummary"
      }
     },
     "tab": {
@@ -14617,6 +14687,12 @@
       "k": "prim"
      }
     },
+    "selectionCost": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "shortDescription": {
      "opt": false,
      "t": {
@@ -14759,6 +14835,12 @@
      }
     },
     "school": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "selectionCost": {
      "opt": true,
      "t": {
       "k": "prim"

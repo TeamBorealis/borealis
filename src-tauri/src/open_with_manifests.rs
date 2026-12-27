@@ -25,16 +25,38 @@ fn document_types() -> Vec<&'static str> {
         .find("<key>CFBundleDocumentTypes</key>")
         .expect("Info.plist declares document types");
     let rest = &INFO_PLIST[start..];
-    let array = &rest[..rest
-        .find("</array>\n\t<key>")
-        .expect("end of the document types")];
+    let array_start = rest.find("<array>").expect("document types array");
+
+    let mut cursor = array_start;
+    let mut depth = 0usize;
+
+    let end = loop {
+        let next_open = rest[cursor..].find("<array>").map(|i| cursor + i);
+        let next_close = rest[cursor..].find("</array>").map(|i| cursor + i);
+
+        match (next_open, next_close) {
+            (Some(open), Some(close)) if open < close => {
+                depth += 1;
+                cursor = open + "<array>".len();
+            }
+            (_, Some(close)) => {
+                depth -= 1;
+                if depth == 0 {
+                    break close;
+                }
+                cursor = close + "</array>".len();
+            }
+            _ => panic!("end of the document types"),
+        }
+    };
+
+    let array = &rest[array_start..end];
     array
         .split("<dict>")
         .skip(1)
         .map(|d| d.split("</dict>").next().unwrap_or_default())
         .collect()
 }
-
 fn document_type_for(ext: &str) -> &'static str {
     let tag = format!("<string>{ext}</string>");
     document_types()
@@ -317,7 +339,7 @@ fn the_ios_launch_url_workaround_goes_when_tao_reads_launch_urls() {
     let lock = include_str!("../../Cargo.lock");
     let tao = lock
         .split("[[package]]")
-        .find(|p| p.contains("\nname = \"tao\"\n"))
+        .find(|p| p.lines().any(|line| line.trim() == "name = \"tao\""))
         .expect("tao is in Cargo.lock");
     assert!(
         tao.contains("\nversion = \"0.37."),

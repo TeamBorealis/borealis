@@ -140,6 +140,8 @@ pub(super) const CORE: &[BlockSpec] = &[
                 .req()
                 .help("The choice's name on the build page. Characters keep their pick only while it stays the same."),
             f("number", "How many", COUNT),
+            f("budget", "Shared point budget", C::Text)
+                .help("The name of a shared selection_budget rule. Select rules with the same name spend from one pool."),
             f(
                 "items",
                 "Rows",

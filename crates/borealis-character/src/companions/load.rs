@@ -32,12 +32,10 @@ fn trait_from(v: Value) -> Option<CompanionTrait> {
     let name = name.trim().to_string();
     (!name.is_empty()).then(|| {
         let text = take_string(&mut map, "text", MAX_TRAIT_TEXT);
-        let source = map
-            .remove("source")
-            .and_then(|v| {
-                v.as_str()
-                    .map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect())
-            });
+        let source = map.remove("source").and_then(|v| {
+            v.as_str()
+                .map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect())
+        });
         let effects = match map.remove("effects") {
             Some(Value::Array(items)) => items
                 .into_iter()
@@ -178,7 +176,10 @@ mod tests {
         let c = Companions::from_value(v);
         assert_eq!(c.granted.notes, "");
         assert_eq!(c.granted.traits.len(), 1);
-        assert_eq!(c.granted.traits[0].source.as_deref(), Some("feature:tracker"));
+        assert_eq!(
+            c.granted.traits[0].source.as_deref(),
+            Some("feature:tracker")
+        );
         assert_eq!(c.granted.traits[0].effects.len(), 1);
         assert_eq!(
             c.granted.traits[0].extra["futureTraitField"],

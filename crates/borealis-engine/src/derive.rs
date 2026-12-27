@@ -504,9 +504,10 @@ impl<'u> Evaluation<'u> {
                             o,
                             held == Some(o.el.id.as_str()),
                         ),
-                        selection_cost: rule.budget.as_deref().map(|budget| {
-                            crate::selection_budgets::cost(&o.el, budget)
-                        }),
+                        selection_cost: rule
+                            .budget
+                            .as_deref()
+                            .map(|budget| crate::selection_budgets::cost(&o.el, budget)),
                         ..option_ref(o)
                     })
                     .collect();
