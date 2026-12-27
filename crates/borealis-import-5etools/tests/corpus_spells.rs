@@ -33,6 +33,12 @@ fn five_etools_additional_spells() {
         .collect();
     let get = |id: &str| *all.get(id).unwrap_or_else(|| panic!("{id} missing"));
 
+    // a later book's spell is on the class lists its own book gives it; a class another book adds is not
+    let supports = |id: &str, class: &str| get(id).supports.iter().any(|s| s == class);
+    assert!(supports("ID_5ET_XGE_SPELL_ABSORB_ELEMENTS", "Sorcerer"));
+    assert!(supports("ID_5ET_TCE_SPELL_MIND_SLIVER", "Sorcerer"));
+    assert!(!supports("ID_5ET_PHB_SPELL_FIRE_SHIELD", "Sorcerer"));
+
     // a warlock patron's expanded list extends the Warlock list (levels follow the slots)
     let fiend = get("ID_5ET_PHB_SUBCLASS_WARLOCK_FIEND");
     let sc = fiend.spellcasting.as_ref().expect("extension block");
