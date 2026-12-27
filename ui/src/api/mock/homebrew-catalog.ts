@@ -121,6 +121,17 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
         "help": "The elements offered: those with these tags, such as Fighting Style or Wizard."
       },
       {
+        "key": "budget",
+        "label": "Shared point budget",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "budget"
+        ],
+        "help": "The name of a shared selection_budget rule. Select rules with the same name spend from one pool."
+      },
+      {
         "key": "optional",
         "label": "May stay empty",
         "tab": "rules",
@@ -1400,6 +1411,135 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
         "max": 20.0,
         "bindings": [
           "d20_floor"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "companion_trait",
+    "label": "Grants a companion trait",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": false,
+    "onlyIf": false,
+    "fields": [
+      {
+        "key": "name",
+        "label": "Trait name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "name"
+        ]
+      },
+      {
+        "key": "text",
+        "label": "Description",
+        "tab": "rules",
+        "control": "multiline",
+        "required": false,
+        "bindings": [
+          "text"
+        ]
+      },
+      {
+        "key": "target",
+        "label": "Apply to",
+        "tab": "rules",
+        "control": "combo",
+        "required": true,
+        "choices": [
+          {
+            "value": "all",
+            "label": "All companions"
+          },
+          {
+            "value": "granted",
+            "label": "Feature-granted companions"
+          },
+          {
+            "value": "added",
+            "label": "Manually added companions"
+          }
+        ],
+        "bindings": [
+          "target"
+        ]
+      },
+      {
+        "key": "effect",
+        "label": "Mechanical effect (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "effect"
+        ],
+        "fields": [
+          {
+            "key": "stat",
+            "label": "Statistic to modify",
+            "tab": "rules",
+            "control": "combo",
+            "required": true,
+            "choices": [
+              {
+                "value": "armor_class",
+                "label": "Armor Class"
+              },
+              {
+                "value": "hit_points",
+                "label": "Hit Points"
+              },
+              {
+                "value": "speed",
+                "label": "Speed"
+              },
+              {
+                "value": "strength",
+                "label": "Strength"
+              },
+              {
+                "value": "dexterity",
+                "label": "Dexterity"
+              },
+              {
+                "value": "constitution",
+                "label": "Constitution"
+              },
+              {
+                "value": "intelligence",
+                "label": "Intelligence"
+              },
+              {
+                "value": "wisdom",
+                "label": "Wisdom"
+              },
+              {
+                "value": "charisma",
+                "label": "Charisma"
+              }
+            ],
+            "bindings": [
+              "effect.stat"
+            ]
+          },
+          {
+            "key": "value",
+            "label": "Modifier",
+            "tab": "rules",
+            "control": "number",
+            "required": true,
+            "min": -99.0,
+            "max": 99.0,
+            "bindings": [
+              "effect.value"
+            ]
+          }
         ]
       }
     ]
@@ -4839,6 +4979,75 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
         ],
         "bindings": [
           "options"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "selection_budget",
+    "label": "Shared selection-point budget",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
+    "fields": [
+      {
+        "key": "name",
+        "label": "Budget name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "name"
+        ]
+      },
+      {
+        "key": "maximum",
+        "label": "Maximum points",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "maximum"
+        ],
+        "help": "Enter a number, class_level/owner_level, level/total_level, class:<name>, or stat:<name>."
+      }
+    ]
+  },
+  {
+    "kind": "selection_cost",
+    "label": "Selection point cost",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": false,
+    "onlyIf": false,
+    "fields": [
+      {
+        "key": "budget",
+        "label": "Budget name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "budget"
+        ]
+      },
+      {
+        "key": "cost",
+        "label": "Points",
+        "tab": "rules",
+        "control": "number",
+        "required": true,
+        "min": 1.0,
+        "max": 999.0,
+        "bindings": [
+          "cost"
         ]
       }
     ]

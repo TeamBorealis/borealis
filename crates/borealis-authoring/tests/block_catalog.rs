@@ -11,16 +11,16 @@
 //! * A sample of every block, built from its controls, loads into the engine without a rule diagnostic.
 
 use borealis_authoring::blocks::{
-    self, block, catalog, fits, misfits, sentence, value_fits, BlockField, BlockSpec, Control,
-    SentenceContext, CORE_KINDS, TOGGLE_EFFECT_KINDS,
+    self, BlockField, BlockSpec, CORE_KINDS, Control, SentenceContext, TOGGLE_EFFECT_KINDS, block,
+    catalog, fits, misfits, sentence, value_fits,
 };
-use borealis_authoring::expr_build::formula::{dialect_of, FormulaDialect, FORMULA_FIELDS};
+use borealis_authoring::expr_build::formula::{FORMULA_FIELDS, FormulaDialect, dialect_of};
 use borealis_content::file::{ContentFile, PackOrigin};
 use borealis_content::rules::{GrantRule, Rule, SelectRule, StatRule};
 use borealis_content::{ContentStoreBuilder, Element, Ruleset};
-use borealis_engine::custom_rules::{check_custom, spec, KNOWN_KINDS};
+use borealis_engine::custom_rules::{KNOWN_KINDS, check_custom, spec};
 use borealis_engine::universe::Universe;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -141,8 +141,8 @@ fn every_engine_kind_has_a_block_and_every_block_an_engine_kind() {
     );
     assert_eq!(
         KNOWN_KINDS.len(),
-        69,
-        "spec 6.2 names 69 kinds; update the spec with the registry"
+        72,
+        "the registry currently contains 72 kinds"
     );
     assert_eq!(
         custom_blocks().len(),
@@ -178,6 +178,30 @@ fn field_paths(
     }
 }
 
+fn enum_choices(field: &BlockField, nested: Option<&str>) -> Option<Vec<&'static str>> {
+    match (&field.control, nested) {
+        (
+            Control::Combo {
+                choices,
+                custom: false,
+            }
+            | Control::Chips {
+                choices,
+                custom: false,
+            },
+            None,
+        ) => Some(choices.iter().map(|choice| choice.value).collect()),
+        (Control::Variant(variants), Some("type")) => {
+            Some(variants.iter().map(|variant| variant.value).collect())
+        }
+        (Control::Group(fields), Some(path)) => {
+            let (key, rest) = path.split_once('.').unwrap_or((path, ""));
+            let child = fields.iter().find(|field| field.key == key)?;
+            enum_choices(child, if rest.is_empty() { None } else { Some(rest) })
+        }
+        _ => None,
+    }
+}
 #[test]
 fn every_block_offers_exactly_the_fields_the_engine_reads() {
     let mut problems = Vec::new();
@@ -245,21 +269,8 @@ fn every_block_offers_exactly_the_fields_the_engine_reads() {
                     None => (*path, None),
                 },
             };
-            let offered: Option<Vec<&str>> = b.field(key).and_then(|f| match (&f.control, sub) {
-                (
-                    Control::Combo {
-                        choices,
-                        custom: false,
-                    }
-                    | Control::Chips {
-                        choices,
-                        custom: false,
-                    },
-                    None,
-                ) => Some(choices.iter().map(|c| c.value).collect()),
-                (Control::Variant(v), Some("type")) => Some(v.iter().map(|x| x.value).collect()),
-                _ => None,
-            });
+            let offered: Option<Vec<&str>> =
+                b.field(key).and_then(|field| enum_choices(field, sub));
             let offered = offered.map(|mut o| {
                 o.sort_unstable();
                 o
@@ -392,6 +403,11 @@ const CORE_NOT_OFFERED: &[(&str, &str, &str)] = &[
     ),
     ("select", "setters", "setters under a select: kept as is"),
     ("select", "extra", "unknown XML parts: kept as is"),
+    (
+        "list",
+        "budget",
+        "written lists do not use selection budgets",
+    ),
     ("list", "supports", "a written list offers its own rows"),
     (
         "list",
@@ -460,6 +476,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
         items: _,
         setters: _,
         extra: _,
+        budget: _,
     } = SelectRule::default();
     let StatRule {
         name: _,
@@ -511,6 +528,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
                 "items",
                 "setters",
                 "extra",
+                "budget",
             ],
         ),
         (

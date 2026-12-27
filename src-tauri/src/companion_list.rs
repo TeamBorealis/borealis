@@ -17,11 +17,11 @@ use crate::dto::{AbilityRecord, ElementRef};
 use crate::extras::ui_extras;
 use crate::snapshot_map::MapInput;
 use borealis_character::{AddedCompanion, CompanionEdits, CompanionTrait};
-use serde_json::Value;
 use borealis_content::rules::CustomRule;
 use borealis_content::{Element, Rule};
-use std::collections::BTreeSet;
 use borealis_engine::snapshot::CharacterSnapshot as Engine;
+use serde_json::Value;
+use std::collections::BTreeSet;
 
 /// Id of the companion that content grants, next to the `companion-<n>` ids of added ones.
 pub const GRANTED_ID: &str = "granted";
@@ -155,7 +155,12 @@ fn trait_from_rule(
         CompanionTrait {
             name: name.to_string(),
             text,
-            source: Some(format!("{} ({}, rule {})", owner.name, owner.id, rule_index + 1)),
+            source: Some(format!(
+                "{} ({}, rule {})",
+                owner.name,
+                owner.id,
+                rule_index + 1
+            )),
             effects,
             extra: Default::default(),
         },
@@ -163,11 +168,7 @@ fn trait_from_rule(
 }
 
 /// Collect traits granted by currently registered class, subclass, feat, or other elements.
-fn granted_traits(
-    input: &MapInput<'_>,
-    snap: &Engine,
-    target: &str,
-) -> Vec<CompanionTrait> {
+fn granted_traits(input: &MapInput<'_>, snap: &Engine, target: &str) -> Vec<CompanionTrait> {
     let mut seen = BTreeSet::new();
     let mut traits = Vec::new();
     for registered in &snap.elements {
@@ -181,9 +182,7 @@ fn granted_traits(
             let Some((scope, trait_)) = trait_from_rule(owner, index, custom) else {
                 continue;
             };
-            if (scope == "all" || scope == target)
-                && seen.insert((owner.id.clone(), index))
-            {
+            if (scope == "all" || scope == target) && seen.insert((owner.id.clone(), index)) {
                 traits.push(trait_);
             }
         }
@@ -213,12 +212,22 @@ fn apply_trait_effects(stats: &mut crate::companion::CreatureStats, traits: &[Co
             "armor_class" => stats.armor_class = stats.armor_class.saturating_add(value).max(0),
             "hit_points" => stats.hp = stats.hp.saturating_add(value).max(0),
             "speed" => stats.speed = stats.speed.saturating_add(value).max(0),
-            "strength" => stats.abilities[0] = stats.abilities[0].saturating_add(value).clamp(1, 30),
-            "dexterity" => stats.abilities[1] = stats.abilities[1].saturating_add(value).clamp(1, 30),
-            "constitution" => stats.abilities[2] = stats.abilities[2].saturating_add(value).clamp(1, 30),
-            "intelligence" => stats.abilities[3] = stats.abilities[3].saturating_add(value).clamp(1, 30),
+            "strength" => {
+                stats.abilities[0] = stats.abilities[0].saturating_add(value).clamp(1, 30)
+            }
+            "dexterity" => {
+                stats.abilities[1] = stats.abilities[1].saturating_add(value).clamp(1, 30)
+            }
+            "constitution" => {
+                stats.abilities[2] = stats.abilities[2].saturating_add(value).clamp(1, 30)
+            }
+            "intelligence" => {
+                stats.abilities[3] = stats.abilities[3].saturating_add(value).clamp(1, 30)
+            }
             "wisdom" => stats.abilities[4] = stats.abilities[4].saturating_add(value).clamp(1, 30),
-            "charisma" => stats.abilities[5] = stats.abilities[5].saturating_add(value).clamp(1, 30),
+            "charisma" => {
+                stats.abilities[5] = stats.abilities[5].saturating_add(value).clamp(1, 30)
+            }
             _ => {}
         }
     }
@@ -442,13 +451,18 @@ pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
 mod tests {
     use super::{apply_trait_effects, features, trait_from_rule, with_bonus};
     use borealis_character::{CompanionEdits, CompanionTrait};
-    use borealis_content::rules::CustomRule;
     use borealis_content::Element;
+    use borealis_content::rules::CustomRule;
     use std::collections::BTreeMap;
 
     #[test]
     fn companion_trait_rules_create_source_aware_trait_data() {
-        let owner = Element::new("ID_TAMER_FEATURE", "Monster Trainer", "Class Feature", "Test");
+        let owner = Element::new(
+            "ID_TAMER_FEATURE",
+            "Monster Trainer",
+            "Class Feature",
+            "Test",
+        );
         let rule = CustomRule {
             kind: "companion_trait".into(),
             fields: serde_json::json!({
@@ -464,11 +478,13 @@ mod tests {
         let (target, trait_) = trait_from_rule(&owner, 0, &rule).unwrap();
         assert_eq!(target, "all");
         assert_eq!(trait_.name, "Toughen Up");
-        assert!(trait_
-            .source
-            .as_deref()
-            .unwrap()
-            .contains("Monster Trainer"));
+        assert!(
+            trait_
+                .source
+                .as_deref()
+                .unwrap()
+                .contains("Monster Trainer")
+        );
         assert_eq!(trait_.effects[0]["value"], 5);
     }
 
@@ -482,6 +498,8 @@ mod tests {
             effects: vec![
                 serde_json::json!({"kind": "stat_bonus", "stat": "hit_points", "value": 5}),
                 serde_json::json!({"kind": "stat_bonus", "stat": "strength", "value": 2}),
+                serde_json::json!({"kind": "stat_bonus", "stat": "wisdom", "value": 2}),
+                serde_json::json!({"kind": "stat_bonus", "stat": "charisma", "value": 3}),
                 serde_json::json!({"kind": "future_effect", "value": 100}),
             ],
             extra: BTreeMap::new(),
@@ -495,6 +513,8 @@ mod tests {
         apply_trait_effects(&mut stats, &[trait_]);
         assert_eq!((stats.armor_class, stats.hp, stats.speed), (12, 15, 30));
         assert_eq!(stats.abilities[0], 12);
+        assert_eq!(stats.abilities[4], 12);
+        assert_eq!(stats.abilities[5], 13);
     }
 
     #[test]
