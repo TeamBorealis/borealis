@@ -11,7 +11,8 @@ const SUBCLASS_LEVELS: Record<string, readonly number[]> = {
   warlock: [3, 6, 10, 14], wizard: [3, 6, 10, 14],
 };
 
-const picked = (form: HomebrewForm): HomebrewRef | null => {
+/** The class a subclass form picked, if any. */
+export const picked = (form: HomebrewForm): HomebrewRef | null => {
   const v = form.fields.parentClass as HomebrewRef | null | undefined;
   return v && typeof v.id === "string" && v.id.trim() ? v : null;
 };

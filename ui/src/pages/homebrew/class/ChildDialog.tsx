@@ -61,17 +61,20 @@ export function childKind(editing: ChildEditing, type: string | undefined): Home
   return editing.kinds.find((k) => k.parentKinds.includes(parent) && (type === undefined || k.elementTypes.includes(type)));
 }
 
+/** A subclass feature's spells added to its class's list (an expanded spell list, spec 12.4). */
+const EXPANDED_SPELLS = "expandedSpells";
 /** The parts of a child the editor shows (spec 4.5 Feature editor: name, level gained, sheet text, rule blocks,
- * description), with the summary line pickers show; a package's lettered options. */
-const CHILD_FIELDS: ReadonlySet<string> = new Set(["name", "summary", "rules", "description", "sheet", "options"]);
+ * description), with the summary line pickers show; a package's lettered options; a subclass feature's added spells. */
+const CHILD_FIELDS: ReadonlySet<string> = new Set(["name", "summary", "rules", "description", "sheet", "options", EXPANDED_SPELLS]);
 
 /** Fields the child editor shows: its own children (a variant's feature, a trait's lineage options), the generated parts
  * only on the feature that has them, edition-limited ones for their edition or while they hold a value (shown with a
- * note, see `otherEdition`). */
+ * note, see `otherEdition`). A feature that casts has a list of its own, so it can't add spells to its class's. */
 function shown(f: HomebrewFieldSpec, child: HomebrewForm, edition: string | null): boolean {
   if (f.expert || f.readOnly) return false;
   if (!CHILD_FIELDS.has(f.key) && f.section !== "Made by the class" && f.control !== "children") return false;
   if (otherEdition(f, edition) && !holdsValue(f, child.fields[f.key])) return false;
+  if (f.key === EXPANDED_SPELLS && child.fields.casts === true) return holdsValue(f, child.fields[f.key]);
   if (f.section === "Made by the class") {
     const v = child.fields[f.key];
     return Array.isArray(v) ? v.length > 0 : v === true || (typeof v === "string" && v.trim() !== "");
