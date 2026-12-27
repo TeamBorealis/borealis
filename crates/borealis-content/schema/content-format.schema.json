@@ -290,6 +290,7 @@
           "Monster Action",
           "Monster Trait",
           "Property",
+          "Psionic Ability",
           "Race Variant",
           "Size",
           "Skill",
@@ -1010,6 +1011,63 @@
       },
       "additionalProperties": false
     },
+    "PsionicsData": {
+      "type": "object",
+      "description": "Shared psionic ability metadata or class-owned progression. The character sheet interprets these fields without assuming a specific psionic class system.",
+      "properties": {
+        "category": { "enum": ["power", "talent", "discipline", "mode", "psionic_spell", "other"] },
+        "order": { "type": "integer", "minimum": 1, "maximum": 9 },
+        "tier": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+        "at_will": { "type": "boolean" },
+        "activation": {
+          "type": "object",
+          "properties": {
+            "time": { "type": "string" },
+            "range": { "type": "string" },
+            "duration": { "type": "string" },
+            "target": { "type": "string" },
+            "concentration": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        },
+        "spell_reference": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "overrides": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "time": { "type": "string" },
+                "range": { "type": "string" },
+                "duration": { "type": "string" },
+                "target": { "type": "string" },
+                "components": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "contains": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "keywords": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "order_progression": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["class_level", "maximum_order"],
+            "properties": {
+              "class_level": { "type": "integer", "minimum": 1 },
+              "maximum_order": { "type": "integer", "minimum": 1, "maximum": 9 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    },
     "Element": {
       "type": "object",
       "required": [
@@ -1033,6 +1091,11 @@
         "source": {
           "type": "string",
           "description": "Name (not id) of a Source element, or Core/Internal."
+        },
+        "gives_psionics": {
+          "type": "boolean",
+          "default": false,
+          "description": "Unlocks Magic > Psionics and Play > Psionics while this element is active; does not grant or select abilities."
         },
         "supports": {
           "type": "array",
@@ -1133,7 +1196,10 @@
         },
         "data": {
           "type": "object",
-          "description": "Structured type specific data for 2024 era element types; opaque to borealis-content."
+          "description": "Structured type-specific data. The psionics member has a shared schema; other members remain extensible.",
+          "properties": {
+            "psionics": { "$ref": "#/$defs/PsionicsData" }
+          }
         }
       },
       "additionalProperties": false,
