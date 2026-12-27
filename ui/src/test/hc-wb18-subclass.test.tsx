@@ -99,4 +99,55 @@ describe("WB-18 subclass and class option forms (mock)", () => {
     await user.click(within(editor()).getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Ember Guard" })).toBeTruthy();
   });
+
+  it("a feature's spells added to the class's list are picked in its dialog", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ creatorEnabled: true });
+    const pack = await api.homebrewCreatePack({ request: PACK });
+    const update = vi.spyOn(api, "homebrewUpdateDraft");
+    renderApp(`/homebrew/${pack.id}`, { api });
+    await user.click(await screen.findByRole("button", { name: "New element" }));
+    const flyout = await screen.findByRole("dialog", { name: "New element" });
+    await user.click(within(flyout).getByRole("radio", { name: /^Subclass/ }));
+    await user.type(within(flyout).getByLabelText("Name"), "Ember Patron");
+    await user.click(within(flyout).getByRole("button", { name: "Create" }));
+    await waitFor(() => expect((screen.getByRole("textbox", { name: /^Name/ }) as HTMLInputElement).value).toBe("Ember Patron"));
+
+    await user.click(within(editor()).getByRole("tab", { name: "LEVELS" }));
+    const grid = await screen.findByRole("table", { name: "Features by level" });
+    const row = (n: number) => grid.querySelector<HTMLElement>(`tr[data-level="${n}"]`)!;
+    await user.click(within(row(3)).getByRole("button", { name: "Add a feature at level 3" }));
+    const dialog = await screen.findByRole("dialog", { name: /^Subclass feature:/ });
+    const field = dialog.querySelector<HTMLElement>('[data-field="expandedSpells"]')!;
+    expect(field.textContent).toContain("Spells added to the class's list");
+    await user.click(within(field).getByRole("button", { name: /^(Add|Pick)/ }));
+    const picker = await screen.findByRole("dialog", { name: /^Choose/ });
+    await user.click(await within(picker).findByRole("checkbox", { name: "Choose Bless" }));
+    await user.click(within(picker).getByRole("button", { name: "OK" }));
+    await waitFor(() => {
+      const f = update.mock.lastCall![0].form.children[0]!;
+      expect(f.fields.expandedSpells).toEqual([expect.objectContaining({ id: "bless" })]);
+    });
+  });
+
+  it("the dialog of a feature that casts has no spells added to the class's list", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ creatorEnabled: true });
+    const pack = await api.homebrewCreatePack({ request: PACK });
+    renderApp(`/homebrew/${pack.id}`, { api });
+    await user.click(await screen.findByRole("button", { name: "New element" }));
+    const flyout = await screen.findByRole("dialog", { name: "New element" });
+    await user.click(within(flyout).getByRole("radio", { name: /^Subclass/ }));
+    await user.type(within(flyout).getByLabelText("Name"), "Ember Knight");
+    await user.click(within(flyout).getByRole("button", { name: "Create" }));
+    await waitFor(() => expect((screen.getByRole("textbox", { name: /^Name/ }) as HTMLInputElement).value).toBe("Ember Knight"));
+    await user.click(within(editor()).getByRole("tab", { name: "SPELLCASTING" }));
+    await user.click(await within(editor()).findByRole("button", { name: "Add spellcasting" }));
+    await screen.findByRole("table", { name: "Spell slots and spells by level" });
+    await user.click(within(editor()).getByRole("tab", { name: "LEVELS" }));
+    await user.click(await within(editor()).findByRole("button", { name: "Spellcasting" }));
+    const dialog = await screen.findByRole("dialog", { name: "Subclass feature: Spellcasting" });
+    expect(dialog.querySelector('[data-field="rules"], .hb-blocks')).toBeTruthy();
+    expect(dialog.querySelector('[data-field="expandedSpells"]')).toBeNull();
+  });
 });

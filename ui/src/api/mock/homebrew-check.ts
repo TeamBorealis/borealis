@@ -47,11 +47,20 @@ export function spellListNames(loaded: readonly ElementSummary[]): string[] {
   return [...new Set([...SRD_SPELL_LISTS, ...listClasses(loaded).map((e) => e.name)])];
 }
 
-/** The Spell List picker rows (`homebrew_refs::SPELL_LIST_TYPE`). */
-function spellListRows(loaded: readonly ElementSummary[], query: string, page: { offset: number; limit: number }): Page<HomebrewPickerRow> {
+/** A list a saved homebrew class or subclass declares, with its pack's name. */
+export type DeclaredList = Pick<HomebrewPickerRow, "name" | "sourceName">;
+
+/** The loaded class `ref` names declares a spell list (one of the mock's, or an SRD caster). */
+export function classCasts(loaded: readonly ElementSummary[], ref: { id: string; name: string }): boolean {
+  return SRD_SPELL_LISTS.includes(ref.name) || listClasses(loaded).some((e) => e.id === ref.id);
+}
+
+/** The Spell List picker rows (`homebrew_refs::SPELL_LIST_TYPE`): loaded classes' lists, then the packs' own. */
+function spellListRows(loaded: readonly ElementSummary[], ownLists: readonly DeclaredList[], query: string, page: { offset: number; limit: number }): Page<HomebrewPickerRow> {
   const words = query.trim().toLowerCase();
-  const rows = listClasses(loaded).filter((e) => e.name.toLowerCase().includes(words))
-    .map((e): HomebrewPickerRow => ({ id: e.name, name: e.name, type: "Spell List", summary: "", prerequisites: null, sourceName: e.sourceName, edition: null, draft: false }))
+  const seen = new Set<string>();
+  const rows = [...listClasses(loaded), ...ownLists].filter(({ name }) => name.toLowerCase().includes(words) && !seen.has(name.toLowerCase()) && !!seen.add(name.toLowerCase()))
+    .map(({ name, sourceName }): HomebrewPickerRow => ({ id: name, name, type: "Spell List", summary: "", prerequisites: null, sourceName, edition: null, draft: false }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return { total: rows.length, items: rows.slice(page.offset, page.offset + page.limit) };
 }
@@ -126,8 +135,8 @@ function pickerOrder(a: HomebrewPickerRow, b: HomebrewPickerRow): number {
 /** Rows for a picker (`homebrew_reference_options`): the pack's own rows (filtered by tag already) and the loaded
  * elements, each id once, that pass the target, the query and the filters; one page of them. */
 export function referenceRows(loaded: readonly ElementSummary[], own: readonly HomebrewPickerRow[], target: HomebrewPickerTarget, query: string,
-  page: { offset: number; limit: number }, filters: HomebrewPickerFilters = {}): Page<HomebrewPickerRow> {
-  if (target.types.includes("Spell List")) return spellListRows(loaded, query, page);
+  page: { offset: number; limit: number }, filters: HomebrewPickerFilters = {}, ownLists: readonly DeclaredList[] = []): Page<HomebrewPickerRow> {
+  if (target.types.includes("Spell List")) return spellListRows(loaded, ownLists, query, page);
   const types = new Set(target.types.map(typeKey));
   const q = query.trim().toLowerCase();
   const seen = new Set<string>();

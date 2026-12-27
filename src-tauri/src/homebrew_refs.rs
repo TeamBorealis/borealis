@@ -2,6 +2,7 @@
 //! pack's unsaved new elements, filtered by type, tags, sources, edition and (for spells) the Magic filter bar, sorted
 //! by name and paged. Ids travel in the rows and are never shown.
 
+use crate::content_packs::creator_editable;
 use crate::dto::{Page, Ruleset};
 use crate::elements::summary;
 use crate::error::ApiResult;
@@ -32,8 +33,8 @@ const MAX_PAGE: usize = 500;
 pub const SPELL_LIST_TYPE: &str = borealis_authoring::spell_lists::SPELL_LIST_PICKER;
 
 /// The picker type of subclasses' expanded lists (SPELL LISTS, spec 12.4): one row per subclass that has one (its own
-/// `spellcasting.extends` by spell id or a feature's it grants), and per subclass of a non-bundled pack whose class
-/// casts (a list it may start). The subclass's id and name. Not an element type.
+/// `spellcasting.extends` by spell id or a feature's it grants), and per subclass of a pack the creator edits whose
+/// class casts (a list it may start). The subclass's id and name. Not an element type.
 pub const EXPANDED_LIST_TYPE: &str = "Expanded Spell List";
 
 /// A `spellcasting.list.supports` that is one plain tag ("Wizard"), not an expression.
@@ -87,9 +88,10 @@ fn spell_list_rows<'a>(
     Page { total, items }
 }
 
-/// The features a subclass grants that are loaded.
-pub(crate) fn granted<'s>(store: &'s ContentStore, sub: &Element) -> Vec<&'s Element> {
-    sub.rules
+/// The features a class or subclass grants that are loaded.
+pub(crate) fn granted<'s>(store: &'s ContentStore, owner: &Element) -> Vec<&'s Element> {
+    owner
+        .rules
         .iter()
         .filter_map(|r| match r {
             borealis_content::Rule::Grant(g) => store.element(&g.id),
@@ -106,24 +108,26 @@ pub(crate) fn has_expanded_list(store: &ContentStore, sub: &Element) -> bool {
             .any(|f| !borealis_authoring::pack::expanded_ids(f).is_empty())
 }
 
-/// The class list a subclass's class declares (`Warlock`), from the class the subclass names (`data.class`).
+/// The class list a subclass's class declares (`Warlock`), from the class the subclass names (`data.class`): its own
+/// spellcasting's, else its Spellcasting feature's (where the SRD's classes and the creator's keep it).
 pub(crate) fn class_list_name(store: &ContentStore, sub: &Element) -> Option<String> {
     let class = sub
         .data
         .get("class")
         .and_then(serde_json::Value::as_str)
         .and_then(|id| store.element(id))?;
-    class
-        .spellcasting
-        .as_ref()
+    std::iter::once(class)
+        .chain(granted(store, class))
+        .filter_map(|e| e.spellcasting.as_ref())
         .filter(|s| s.list.is_some())
-        .and_then(|s| s.name.clone())
-        .filter(|n| !n.trim().is_empty())
+        .find_map(|s| s.name.clone().filter(|n| !n.trim().is_empty()))
 }
 
-/// One row per subclass with an expanded list, or of a non-bundled pack whose class casts.
+/// One row per subclass with an expanded list, or of a pack the creator edits (`editable`: their folders) whose class
+/// casts.
 fn expanded_list_rows(
     store: &ContentStore,
+    editable: &HashSet<String>,
     query: &str,
     page: HomebrewPageRequest,
 ) -> Page<HomebrewPickerRow> {
@@ -131,7 +135,8 @@ fn expanded_list_rows(
         .by_type("Archetype")
         .filter(|s| {
             has_expanded_list(store, &s.element)
-                || (!is_bundled(&s.file) && class_list_name(store, &s.element).is_some())
+                || (editable.contains(pack_folder(&s.file))
+                    && class_list_name(store, &s.element).is_some())
         })
         .filter(|s| s.element.name.to_lowercase().contains(query))
         .map(|s| HomebrewPickerRow {
@@ -310,10 +315,14 @@ pub(crate) fn picker_row(
     row(store, &Candidate { element, draft })
 }
 
+/// The pack folder a loaded file is in (`<pack>/<path>`).
+fn pack_folder(file: &str) -> &str {
+    file.split('/').next().unwrap_or_default()
+}
+
 /// The file belongs to a bundled pack (`<pack>/<path>`).
 pub(crate) fn is_bundled(file: &str) -> bool {
-    let pack = file.split('/').next().unwrap_or_default();
-    crate::state::BUNDLED_PACKS.contains(&pack)
+    crate::state::BUNDLED_PACKS.contains(&pack_folder(file))
 }
 
 impl AppState {
@@ -337,7 +346,13 @@ impl AppState {
             None => Vec::new(),
         };
         if target.types.iter().any(|t| t == EXPANDED_LIST_TYPE) {
-            return Ok(expanded_list_rows(&hub.store, &query, page));
+            let editable = self
+                .installed_packs()
+                .iter()
+                .filter(|p| creator_editable(p))
+                .filter_map(|p| Some(p.dir.file_name()?.to_string_lossy().into_owned()))
+                .collect();
+            return Ok(expanded_list_rows(&hub.store, &editable, &query, page));
         }
         if target.types.iter().any(|t| t == SPELL_LIST_TYPE) {
             let own = drafted.iter().map(|e| (e, true));
