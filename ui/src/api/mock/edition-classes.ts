@@ -1,4 +1,4 @@
-import type { ClassCounts, Ruleset, SlotEmptyReason } from "../types";
+import type { ClassCounts, OtherEditionOptions, Ruleset, SlotEmptyReason } from "../types";
 import { ELEMENTS } from "./content";
 import { createCharacter } from "./library";
 import type { SlotDef } from "./slots";
@@ -11,6 +11,11 @@ import { type MockCharacter, totalLevel } from "./state";
 let classless: Ruleset | null = null;
 
 export function setClasslessEdition(r: Ruleset | null): void { classless = r; }
+
+/** Classes only the character's other edition has (`?mockOtherClasses=5`, or the `otherEditionClasses` option). */
+let otherClasses = 0;
+
+export function setOtherEditionClasses(n: number): void { otherClasses = n; }
 export const isClassless = (r: Ruleset): boolean => classless === r;
 
 const otherOf = (r: Ruleset): Ruleset => (r === "dnd2024" ? "dnd2014" : "dnd2024");
@@ -25,6 +30,12 @@ export function classCounts(): ClassCounts {
 export function emptyReasonOf(d: SlotDef, c: MockCharacter): SlotEmptyReason | null {
   if (d.elementType !== "class" || d.candidates.length > 0 || c.choices[d.id] || !isClassless(c.ruleset)) return null;
   return { otherEdition: { edition: otherOf(c.ruleset), rejected: classTotal(), notAllowed: 0 }, restricted: 0 };
+}
+
+/** The backend's `leftOut` for the mock: the scenario's classes, on an open Class list that offers classes. */
+export function leftOutOf(d: SlotDef, c: MockCharacter): OtherEditionOptions | null {
+  if (!otherClasses || d.elementType !== "class" || d.candidates.length === 0 || c.choices[d.id]) return null;
+  return { edition: otherOf(c.ruleset), rejected: otherClasses, notAllowed: 0 };
 }
 
 /** "Start over as 2014": a new character of `ruleset` with the old one's details, options, level and scores. */

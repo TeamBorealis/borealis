@@ -485,6 +485,9 @@ impl<'u> Evaluation<'u> {
                     && !rule.is_list())
                 .then(|| self.graph.slot_empty_reason(id, si))
                 .flatten();
+                let left_out = (include_options && !satisfied)
+                    .then(|| self.graph.left_out_classes(id, si, &options))
+                    .flatten();
                 let problem = if include_options {
                     self.graph.slot_problem(id, si)
                 } else {
@@ -543,6 +546,7 @@ impl<'u> Evaluation<'u> {
                     gained_level: retrain.gained_level,
                     replaced: retrain.replaced,
                     empty_reason,
+                    left_out,
                     problem,
                     prerequisites_unmet,
                 });

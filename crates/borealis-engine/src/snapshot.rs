@@ -195,6 +195,10 @@ pub struct SlotSnapshot {
     /// options, or when nothing would match even without the edition and the source restriction.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub empty_reason: Option<EmptyReason>,
+    /// An open Class list that offers classes: the ones only the other edition has. `None` without
+    /// option lists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_out: Option<OtherEditionOptions>,
     /// Content behind this choice that can't be read (GitHub #11, C1): its own filter, or options
     /// whose requirements can't be parsed. `None` without option lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -230,7 +234,7 @@ pub struct EmptyReason {
     pub restricted: u32,
 }
 
-/// Options of the other edition behind an empty slot.
+/// Options of the other edition that a slot does not offer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OtherEditionOptions {
     /// Their edition.

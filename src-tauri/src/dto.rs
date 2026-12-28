@@ -311,6 +311,9 @@ pub struct SelectionSlot {
     /// An open slot that offers nothing: what hides its options (U14). `null` when it has
     /// options or nothing would match anyway.
     pub empty_reason: Option<SlotEmptyReason>,
+    /// An open Class list that offers classes: the ones only the other edition has (U14). `null`
+    /// when none are missing.
+    pub left_out: Option<OtherEditionOptions>,
     /// Content behind this choice that can't be read (GitHub #11, C1), shown on the choice.
     pub problem: Option<String>,
     /// HR3 (GitHub #24): the chosen feat or multiclass does not meet its prerequisites (taken
@@ -328,7 +331,7 @@ pub struct SlotEmptyReason {
     pub restricted: u32,
 }
 
-/// Options of the other edition behind an empty slot.
+/// Options of the other edition that a slot does not offer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OtherEditionOptions {

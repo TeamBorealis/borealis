@@ -145,6 +145,40 @@ impl<'u> Graph<'u> {
     /// neither hides anything (nothing matches at all). Call it for an empty, open slot.
     #[must_use]
     pub fn slot_empty_reason(&self, owner: NodeId, slot_index: usize) -> Option<EmptyReason> {
+        self.hidden_options(owner, slot_index, None)
+    }
+
+    /// Classes of the other edition that an open Class list with classes leaves out (U14: classes
+    /// never cross editions). Only names the list does not offer count: a class both editions have
+    /// is not missing. `offered` is what the slot offers; `None` for any other list.
+    #[must_use]
+    pub fn left_out_classes(
+        &self,
+        owner: NodeId,
+        slot_index: usize,
+        offered: &[&UElem],
+    ) -> Option<OtherEditionOptions> {
+        let n = &self.nodes[owner];
+        let Rule::Select(rule) = &n.e.el.rules[n.slots[slot_index].rule] else {
+            return None;
+        };
+        if rule.ty != "Class" || offered.is_empty() {
+            return None;
+        }
+        let names = offered.iter().map(|o| o.el.name.to_lowercase()).collect();
+        self.hidden_options(owner, slot_index, Some(names))?
+            .other_edition
+            .filter(|o| o.rejected > 0)
+    }
+
+    /// What the edition and the source restriction hide from a slot. With `names` (lower case),
+    /// options of those names are left out and each other name of the other edition counts once.
+    fn hidden_options(
+        &self,
+        owner: NodeId,
+        slot_index: usize,
+        mut names: Option<std::collections::HashSet<String>>,
+    ) -> Option<EmptyReason> {
         let n = &self.nodes[owner];
         let slot = &n.slots[slot_index];
         let Rule::Select(rule) = &n.e.el.rules[slot.rule] else {
@@ -165,7 +199,12 @@ impl<'u> Graph<'u> {
         let mut reason = EmptyReason::default();
         let mut other: Option<OtherEditionOptions> = None;
         for c in uni.select_candidates(&rule.ty, true).chain(alternatives) {
-            if !seen.insert(c.el.id.as_str()) || check(c, Relax::NONE) {
+            if !seen.insert(c.el.id.as_str())
+                || names
+                    .as_ref()
+                    .is_some_and(|n| n.contains(&c.el.name.to_lowercase()))
+                || check(c, Relax::NONE)
+            {
                 continue;
             }
             let foreign = match &c.edition {
@@ -180,6 +219,9 @@ impl<'u> Graph<'u> {
             // edition" switch: the switch would not bring it back
             let replaced = c.superseded && c.edition.is_accepted();
             if let Some(from) = foreign.filter(|_| !replaced && check(c, by_edition)) {
+                if let Some(names) = &mut names {
+                    names.insert(c.el.name.to_lowercase());
+                }
                 let o = other.get_or_insert(OtherEditionOptions {
                     edition: from,
                     rejected: 0,

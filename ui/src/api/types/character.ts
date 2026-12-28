@@ -100,6 +100,8 @@ export interface SelectionSlot {
   replaced: ReplacedPick[];
   /** An open slot that offers nothing: what hides its options (U14). Null when it has options or nothing would match. */
   emptyReason: SlotEmptyReason | null;
+  /** An open Class list that offers classes: the ones only the other edition has (U14). Null when none are missing. */
+  leftOut: OtherEditionOptions | null;
   /** Content behind this choice that can't be read (GitHub #11, C1), shown on the choice instead of a notice. */
   problem: string | null;
   /** HR3: the chosen feat or multiclass does not meet its prerequisites (taken under a prerequisite house rule). */
@@ -114,7 +116,7 @@ export interface SlotEmptyReason {
   restricted: number;
 }
 
-/** Options of the other edition behind an empty slot. */
+/** Options of the other edition that a slot does not offer. */
 export interface OtherEditionOptions {
   edition: Ruleset;
   /** Never usable by a character of this edition (R4: classes never cross): a character of `edition` is needed. */
