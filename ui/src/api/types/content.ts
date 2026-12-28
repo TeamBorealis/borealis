@@ -65,6 +65,8 @@ export interface SearchHit {
   highlights: [number, number][];
   /** The element to open; null for a rules section (`getSearchPassage`). */
   elementId: string | null;
+  /** The class of a subclass with its edition ("2024 Sorcerer"). */
+  subclassOf?: string;
 }
 
 /** A rules-text section with its licence attribution. */

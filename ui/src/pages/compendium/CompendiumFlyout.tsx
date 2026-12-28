@@ -13,7 +13,7 @@ import { useSettings } from "../../state/SettingsContext";
 import { usePreferredCopies } from "../../state/preferredCopies";
 import { copyKey, groupKey } from "../../lib/versions";
 import { useAsync, useDebounced } from "../../state/useAsync";
-import { RULES_GROUP, SCOPES, badgeOf, footerText, groupRows, highlightParts, initialEdition, rowOfElement, rowOfHit, showSemanticHint, type ResultRow } from "./searchModel";
+import { RULES_GROUP, SCOPES, badgeOf, footerText, groupRows, highlightParts, initialEdition, rowOfElement, rowOfHit, rowsNeedingClass, showSemanticHint, type ResultRow } from "./searchModel";
 import { useSemanticStatus } from "../../state/semantic";
 import { useCopyToHomebrew } from "../homebrew/CopyToHomebrew";
 import { ChangedByLine } from "../homebrew/Overrides";
@@ -177,6 +177,7 @@ export function CompendiumBrowser({ initialQuery = "", initialSource = "", initi
     return { total: page.total, rows: page.items.map(rowOfElement) };
   }, [api, q, scope, type, source, ruleset, limit, builds]);
   const rows = results.data?.rows ?? [];
+  const sameLooking = rowsNeedingClass(rows);
   const preferred: Ruleset = snapshot?.ruleset ?? settings.defaultRuleset;
   const typeLabel = (t: string) => (t === "rules" ? RULES_GROUP : facets.data?.types.find((x) => x.id === t)?.label ?? t);
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setLimit(PAGE); };
@@ -208,7 +209,7 @@ export function CompendiumBrowser({ initialQuery = "", initialSource = "", initi
                   <li key={r.key}>
                     <button type="button" aria-selected={selected === r.open} title={r.title} onClick={() => setSelected(r.open)}>
                       {r.path && <span className="p">{r.path.split(" > ").slice(0, -1).join(" > ")}</span>}
-                      <span className="n">{r.name}</span>
+                      <span className="n">{r.name}{sameLooking.has(r.key) && ` (${r.subclassOf})`}</span>
                       <span className="s">{r.source}<EditionSuffix marks={{ badge, converted: false, notes: [] }} sourceName={r.source} /></span>
                       <Snippet row={r} />
                     </button>

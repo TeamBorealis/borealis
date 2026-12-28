@@ -7,6 +7,7 @@
 //! documents pass the same edition and type filters as the keyword request.
 
 use crate::compendium::{is_listed, parse_ruleset, MAX_QUERY_CHARS};
+use crate::compendium_class::ClassLabels;
 use crate::dto::Page;
 use crate::elements::summary;
 use crate::error::{ApiError, ApiResult};
@@ -101,6 +102,9 @@ pub struct SearchHit {
     pub highlights: Vec<[usize; 2]>,
     /// The element to open; `None` for a rules section (open it with `get_search_passage`).
     pub element_id: Option<String>,
+    /// The class of a subclass with its edition (`2024 Sorcerer`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subclass_of: Option<String>,
 }
 
 /// A rules-text section for the description pane.
@@ -200,7 +204,12 @@ impl Filters<'_> {
     }
 }
 
-fn element_hit(hub: &ContentHub, hit: &Hit, filters: &Filters<'_>) -> Option<SearchHit> {
+fn element_hit(
+    hub: &ContentHub,
+    classes: &ClassLabels<'_>,
+    hit: &Hit,
+    filters: &Filters<'_>,
+) -> Option<SearchHit> {
     let el = hub.element(base_key(&hit.doc_key))?;
     if !filters.element(el) {
         return None;
@@ -215,6 +224,7 @@ fn element_hit(hub: &ContentHub, hit: &Hit, filters: &Filters<'_>) -> Option<Sea
         snippet: hit.snippet.clone(),
         highlights: utf16_ranges(&hit.snippet, &hit.highlights),
         element_id: Some(el.id.clone()),
+        subclass_of: classes.of(el),
     })
 }
 
@@ -229,6 +239,7 @@ fn section_hit(hit: &Hit, filters: &Filters<'_>) -> Option<SearchHit> {
         snippet: hit.snippet.clone(),
         highlights: utf16_ranges(&hit.snippet, &hit.highlights),
         element_id: None,
+        subclass_of: None,
     })
 }
 
@@ -274,13 +285,14 @@ fn corpus_hits(
         })
         .map_err(|e| ApiError::internal(format!("search failed: {e}")))?;
     }
+    let classes = ClassLabels::new(&hub.store);
     Ok(hits
         .iter()
         .filter_map(|h| {
             if parse_rules_key(&h.doc_key).is_some() {
                 section_hit(h, &filters)
             } else {
-                element_hit(hub, h, &filters)
+                element_hit(hub, &classes, h, &filters)
             }
         })
         .collect())
@@ -418,6 +430,7 @@ impl AppState {
                 snippet: s.short_description,
                 highlights: Vec::new(),
                 element_id: Some(s.id),
+                subclass_of: s.subclass_of,
             })
             .collect();
         Ok(Page {
@@ -512,6 +525,7 @@ mod tests {
             snippet: String::new(),
             highlights: Vec::new(),
             element_id: None,
+            subclass_of: None,
         };
         let out = interleave(
             vec![hit("a"), hit("c#2"), hit("d")],

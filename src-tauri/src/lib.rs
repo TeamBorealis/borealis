@@ -63,6 +63,7 @@ pub mod companion_block;
 pub mod companion_list;
 pub mod companion_stat_lines;
 pub mod compendium;
+mod compendium_class;
 mod compendium_monster;
 mod element_grants;
 mod element_links;

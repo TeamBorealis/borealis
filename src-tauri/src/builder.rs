@@ -563,6 +563,7 @@ fn list_option(item: i64, text: &str, source: &str) -> SlotOptionBase {
             spell: None,
             armor: None,
             weapon: None,
+            subclass_of: None,
         },
         disabled_reason: None,
         edition: None,

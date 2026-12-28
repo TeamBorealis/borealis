@@ -7012,6 +7012,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -7162,6 +7168,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -7293,6 +7305,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {
@@ -10452,6 +10470,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -13563,6 +13587,12 @@
       "k": "prim"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "title": {
      "opt": false,
      "t": {
@@ -14712,6 +14742,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -14857,6 +14893,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {

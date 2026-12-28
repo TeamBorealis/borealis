@@ -105,6 +105,7 @@ pub fn summary(store: &ContentStore, el: &Element) -> ElementSummary {
         spell: crate::gear_facts::spell_facts(el),
         armor: crate::gear_facts::armor_facts(el),
         weapon: crate::gear_facts::weapon_facts(store, el),
+        subclass_of: None,
     }
 }
 

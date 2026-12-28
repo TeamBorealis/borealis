@@ -112,6 +112,9 @@ pub struct ElementSummary {
     /// Weapon columns.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub weapon: Option<crate::gear_facts::WeaponFacts>,
+    /// The class of a subclass with its edition (`2024 Sorcerer`), on Compendium rows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subclass_of: Option<String>,
 }
 
 /// One offered option of a slot (an element, optionally disabled); also one version of a
