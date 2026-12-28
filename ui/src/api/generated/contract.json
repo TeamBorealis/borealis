@@ -11714,6 +11714,38 @@
     }
    }
   },
+  "PlayAction": {
+   "k": "object",
+   "props": {
+    "grantedBy": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "types": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    }
+   }
+  },
   "PlayAdvantage": {
    "k": "object",
    "props": {
@@ -12446,6 +12478,16 @@
   "PlayState": {
    "k": "object",
    "props": {
+    "actions": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "PlayAction"
+      }
+     }
+    },
     "advantages": {
      "opt": false,
      "t": {

@@ -29,7 +29,7 @@ export function resourceMeta(r: PlayResource, rolledMax: string | null): string 
   return [r.source !== r.name ? r.source : null, rechargeText(r), rolledMax ? `max ${rolledMax}` : null].filter(Boolean).join(" · ");
 }
 
-function Pips({ r }: { r: PlayResource }) {
+export function Pips({ r }: { r: PlayResource }) {
   if (r.max > 12) return <span className="v5-count" aria-hidden="true">{r.current}/{r.max}</span>;
   return (
     <span className="v5-pips" aria-hidden="true">
@@ -49,11 +49,11 @@ export const stateOfPool = (toggles: PlayToggle[], r: PlayResource): PlayToggle 
 const hasPool = (resources: PlayResource[], t: PlayToggle): boolean => resources.some((r) => r.id === t.id);
 
 /** A state's tags on its row: switched on but without effect (worn armor), or in effect. */
-function StateTags({ t }: { t: PlayToggle }) {
+export function StateTags({ t }: { t: PlayToggle }) {
   return (<>{t.on && t.blockedBy && <Tag tone="bad">No effect</Tag>}{t.active && <Tag tone="ok">Active</Tag>}</>);
 }
 
-function StateSwitch({ t }: { t: PlayToggle }) {
+export function StateSwitch({ t }: { t: PlayToggle }) {
   const { mutate } = useCharacter();
   return <Switch label={t.name} checked={t.on} onChange={(e) => void mutate((api, id) => api.setToggle({ characterId: id, toggleId: t.id, on: e.target.checked }))} />;
 }

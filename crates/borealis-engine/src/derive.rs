@@ -827,6 +827,7 @@ impl<'u> Evaluation<'u> {
             compatibility: self.compatibility(),
             added_picks,
             features,
+            actions: self.action_list(),
             sheet_summary,
             provenance: prov,
         }

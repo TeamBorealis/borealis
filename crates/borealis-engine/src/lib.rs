@@ -1,6 +1,7 @@
 //! Rules engine: element graph, grants/selects/stats, requirement evaluators, levelling,
 //! multiclass and spellcasting, with ruleset profile hooks.
 
+mod action_list;
 pub mod adapter;
 pub mod added_picks;
 pub mod ammo;

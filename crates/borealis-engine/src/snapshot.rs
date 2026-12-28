@@ -313,6 +313,33 @@ pub struct FeatureDetail {
     pub added: bool,
 }
 
+/// What using a feature takes on a turn (GitHub #123).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionType {
+    /// An action (Attack, Magic, Utilize, ...).
+    Action,
+    /// A Bonus Action.
+    BonusAction,
+    /// A Reaction.
+    Reaction,
+    /// None of them, with limited uses (Action Surge).
+    Other,
+}
+
+/// A feature the character uses on a turn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActionSnapshot {
+    /// Element id.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// What it takes; more than one when it has several uses.
+    pub types: Vec<ActionType>,
+    /// Name of the element that granted or offered it.
+    pub granted_by: String,
+}
+
 /// A statistic group with its sources.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatSnapshot {
@@ -952,6 +979,10 @@ pub struct CharacterSnapshot {
     /// Features, traits and feats with descriptions, in registration order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub features: Vec<FeatureDetail>,
+    /// The features that take an action, a Bonus Action or a Reaction, and the other limited-use
+    /// ones, in registration order (GitHub #123).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<ActionSnapshot>,
     /// The displayed features' sheet text, one `Name: text` line each.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sheet_summary: String,

@@ -4,7 +4,7 @@ import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../compon
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
 import { AbilitiesPanel } from "./AbilitiesPanel";
-import { AttackDetail, AttacksPanel } from "./AttacksPanel";
+import { ActionDetail, type ActionPick, ActionsPanel, actionTitle } from "./ActionsPanel";
 import { HitDiceCard } from "./DiceCards";
 import { HitPointsCard } from "./HitPointsCard";
 import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, TogglesCard } from "./PlayCards";
@@ -21,13 +21,14 @@ import "./play-sheet.css";
 /**
  * GitHub #14 / #1 (U16(b)): a table session needs only this tab. Sub-tabs, not more cards, keep each list short on a
  * phone and give each its own description pane: Play (rests, hit points, hit dice, slots, resources), Abilities (initiative, checks,
- * saves, skills), Attacks, Spells (casters only) and Traits.
+ * saves, skills), Actions (attacks, then what takes an action, a Bonus Action or a Reaction: GitHub #123), Spells (casters
+ * only) and Traits.
  */
 function tabsFor(s: CharacterSnapshot) {
   return [
     { id: "play", label: "Play" },
     { id: "abilities", label: "Abilities" },
-    { id: "attacks", label: "Attacks" },
+    { id: "actions", label: "Actions" },
     ...(s.spellcasting.classes.length > 0 ? [{ id: "spells", label: "Spells" }] : []),
     { id: "traits", label: "Traits" },
   ];
@@ -74,12 +75,11 @@ function Body({ s }: { s: CharacterSnapshot }) {
   const [tab, setTab] = useState("play");
   const [sel, setSel] = useState<PlaySelection>(null);
   const [featId, setFeatId] = useState<string | null>(null);
-  const [attackId, setAttackId] = useState<string | null>(null);
+  const [action, setAction] = useState<ActionPick | null>(null);
   const [spellId, setSpellId] = useState<string | null>(null);
   const tabs = tabsFor(s);
   const active = tabs.some((t) => t.id === tab) ? tab : "play";
   const statRow = <StatTiles s={s} />;
-  const attack = s.attacks.find((a) => a.id === attackId);
   const spell = s.spellcasting.classes.flatMap((c) => c.spells).find((x) => x.id === spellId);
   const feature = play.features.find((f) => f.id === featId);
   const panes: Record<string, () => JSX.Element> = {
@@ -95,8 +95,8 @@ function Body({ s }: { s: CharacterSnapshot }) {
     abilities: () => <PlaySplit label="Abilities" title={null} onClose={() => undefined}
       detail={<><h1 className="v5-desc-title">Abilities</h1><p className="v5-lead">Tap a value to roll it. Long-press, right-click or the arrow beside it rolls with advantage or disadvantage.</p></>}
       list={<div className="pr-cols"><RollBar s={s} /><AbilitiesPanel s={s} /></div>} />,
-    attacks: () => <PlaySplit label="Attacks" title={attack?.name ?? null} onClose={() => setAttackId(null)}
-      detail={<AttackDetail s={s} attack={attack} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><AttacksPanel s={s} selectedId={attackId} onSelect={setAttackId} /></div>} />,
+    actions: () => <PlaySplit label="Actions" title={actionTitle(s, action)} onClose={() => setAction(null)}
+      detail={<ActionDetail s={s} pick={action} />} list={<div className="pr-cols"><RollBar s={s} /><ActionsPanel s={s} selected={action} onSelect={setAction} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
