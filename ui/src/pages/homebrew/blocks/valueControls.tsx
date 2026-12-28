@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { HomebrewAbility, HomebrewChoice } from "../../../api/contract";
 import { CheckBox, ComboBox, EditableComboBox, Icon, NumericUpDown, TextBox } from "../../../components";
 import { ABILITIES, ABILITY_CHOICES, ABILITY_WORDS } from "../builders/words";
@@ -32,18 +33,26 @@ export function NumberOrWords({ label, value, onChange, min = 0, max = 999, choi
   );
 }
 
+type StatValueKind = "number" | "stat" | "minus";
+
+const statValueKind = (v: string): StatValueKind => (isWholeNumber(v) ? "number" : v.startsWith("-") ? "minus" : "stat");
+const writeStat = (kind: StatValueKind, stat: string): string => (kind === "minus" && stat ? `-${stat}` : stat);
+
 /** `statValue`: a number written as text (`"2"`), a statistic, or minus a statistic (`"-strength:modifier"`). */
 export function StatValueControl({ label, value, onChange }: ValueProps<string>) {
   const v = value ?? "";
-  const mode = v === "" || isWholeNumber(v) ? "number" : v.startsWith("-") ? "minus" : "stat";
-  const stat = mode === "minus" ? v.slice(1) : mode === "stat" ? v : "";
+  // until a statistic is picked the value is empty and says nothing of the kind chosen, so the choice is kept here
+  const [chosen, setChosen] = useState<StatValueKind>("number");
+  const mode = v === "" ? chosen : statValueKind(v);
+  const stat = mode === "number" ? "" : v.replace(/^-/, "");
+  const choose = (kind: StatValueKind) => { setChosen(kind); onChange(kind === "number" ? "1" : writeStat(kind, stat)); };
   return (
     <span className="hb-row-controls">
-      <ComboBox aria-label={`${label}: kind`} value={mode} onChange={(m) => onChange(m === "number" ? "1" : "")}
+      <ComboBox aria-label={`${label}: kind`} value={mode} onChange={(m) => choose(m as StatValueKind)}
         options={[{ value: "number", label: "A number" }, { value: "stat", label: "Another statistic" }, { value: "minus", label: "Minus another statistic" }]} />
       {mode === "number"
         ? <NumericUpDown label={label} value={v === "" ? 0 : Number(v)} min={-999} max={999} onChange={(n) => onChange(String(n))} compact />
-        : <StatisticField label={label} value={stat} clearable={false} onChange={(s) => onChange(mode === "minus" ? `-${s}` : s)} />}
+        : <StatisticField label={label} value={stat} clearable={false} onChange={(s) => onChange(writeStat(mode, s))} />}
     </span>
   );
 }
