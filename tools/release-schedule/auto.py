@@ -6,8 +6,10 @@ workflow; a GitHub cron is the backup) a tick reads the planned releases (schedu
 and the live state (tags, CI runs, the draft release, App Store Connect, the website repo), and does what is due:
 
   prep    Sun 23:59 freeze: bump, commit "chore: release X.Y.Z", tag, push, start CI + acceptance + release.yml
-          Mon 20:00 signed builds: check the draft is complete (in-app update files: from 1.4.1 latest.json and the
-                   Windows/AppImage .sig are required; the macOS archive, and every file below 1.4.1, only warn)
+                   from then on every tick starts or re-runs what is missing on the tag (jobs no runner picked up)
+                   and reports a real failure at once, until the signed builds are ready
+          Mon 20:00 signed builds are due: check the draft is complete (in-app update files: from 1.4.1 latest.json and
+                   the Windows/AppImage .sig are required; the macOS archive, and every file below 1.4.1, only warn)
           Tue 12:00 store submission: iOS version + build + What's New, submit for review; the signed Play bundle
                     to closed testing (alpha) for the testers (RL8, never production); notes to #mod-chat
   decide  Thu 18:00 go/no-go: approved + complete + not held, else no-go: a note and the release moves a week
@@ -45,6 +47,8 @@ import website as website_mod  # noqa: E402
 
 REPO = "TeamBorealis/borealis"
 STEPS = ("auto", "plan", "freeze", "signed", "submit", "gonogo", "publish", "slip", "ios-supersede", "notes")
+TAG_CHECKS = ("ci.yml", "acceptance.yml")  # go/no-go needs both green on the tag; release.yml waits for ci.yml
+TAG_WORKFLOWS = (*TAG_CHECKS, "release.yml")
 SCHEDULE_PATH = "tools/release-schedule/schedule.json"
 
 
@@ -90,10 +94,22 @@ class Tick:
         head = self.fact("main", get)
         return head["sha"], head["version"]
 
+    def runs(self, workflow: str, sha: str) -> list[dict]:
+        if f"runs:{workflow}" in self.facts:
+            return self.facts[f"runs:{workflow}"]
+        if f"ci:{workflow}" in self.facts:  # a scenario with only a status has no runs to look at
+            return []
+        return self.fact(f"runs:{workflow}@{sha}", lambda: self.gh.runs(workflow, sha) if self.gh else [])
+
+    def jobs(self, workflow: str, run: dict) -> list[dict]:
+        if f"runs:{workflow}" in self.facts:
+            return self.facts.get(f"jobs:{workflow}", [])
+        return self.fact(f"jobs@{run['id']}", lambda: self.gh.jobs(run["id"]) if self.gh else [])
+
     def ci(self, workflow: str, sha: str) -> str:
         if f"ci:{workflow}" in self.facts:  # a scenario gives one status per workflow
             return self.facts[f"ci:{workflow}"]
-        return self.fact(f"ci:{workflow}@{sha}", lambda: self.gh.ci(workflow, sha) if self.gh else "unknown")
+        return decide.ci_status(self.runs(workflow, sha)) if self.gh else "unknown"
 
     def release(self, version: str) -> Optional[dict]:
         return self.fact("release", lambda: self.gh.release(f"v{version}") if self.gh else None)
@@ -181,6 +197,8 @@ class Tick:
         log(f"{version}: freeze: {d.action} ({d.reason}); main {sha[:7]} at {main_version}")
         if d.action == "wait":
             return
+        if d.action == "red" and self.rerun_no_runner(version, "ci.yml", sha):
+            return
         if d.action in ("red", "error"):
             self.note(version, f"freeze-blocked/{sha[:12]}", "freeze waits (no-go for now)", [
                 f"{d.reason} on {sha[:7]}: the freeze does not tag a red main.",
@@ -189,9 +207,8 @@ class Tick:
             return
         self.cut(version, d.action == "bump")
         tag_ref = f"v{version}"
-        self.gh.dispatch("ci.yml", tag_ref)
-        self.gh.dispatch("acceptance.yml", tag_ref)
-        self.gh.dispatch("release.yml", tag_ref, {"tag": tag_ref})
+        for workflow in TAG_WORKFLOWS:
+            self.start(version, workflow)
         self.note(version, "frozen", "frozen", [
             f"`chore: release {version}` on {sha[:7]}, tag `{tag_ref}`. Started on the tag: CI (all platforms), "
             "import acceptance and the signed release builds (draft release, App Store upload).",
@@ -223,10 +240,15 @@ class Tick:
 
     def signed(self, version: str, publish: date) -> None:
         tag, rel = self.tag(version), self.release(version)
+        checks = {w: self.keep_going(version, w, tag.sha) for w in TAG_CHECKS} if tag else {}
+        if tag and checks["ci.yml"] != "success":
+            return  # release.yml refuses to start without a green CI: re-running it now would waste an attempt
         missing = decide.missing_assets(version, [a["name"] for a in (rel or {}).get("assets", [])])
         if rel:  # from 1.4.1 the update feed and the Windows/AppImage signatures are part of a complete draft (B-215)
             missing = missing + decide.blocking_updater_assets(version, self.missing_updater(version, rel))
         if tag and rel and not missing:
+            if checks["acceptance.yml"] == "wait":
+                return
             self.sync_draft(version, rel)
             installers = len(decide.expected_assets(version))
             updater = (f"; with the in-app update files, {installers + len(decide.updater_assets(version))} files"
@@ -247,10 +269,60 @@ class Tick:
             "Re-run the failed jobs of the release workflow, or run it by hand with the tag. "
             "Go/no-go needs a complete draft."])
 
+    def start(self, version: str, workflow: str) -> None:
+        tag_ref = f"v{version}"
+        self.gh.dispatch(workflow, tag_ref, {"tag": tag_ref} if workflow == "release.yml" else None)
+
+    def rerun_no_runner(self, version: str, workflow: str, sha: str) -> bool:
+        """Re-run the newest run's jobs when all that went wrong is that no runner picked them up; True when done.
+        One note per workflow and commit: the re-runs can go on for hours."""
+        run = decide.newest(self.runs(workflow, sha))
+        if not self.gh or not run or run.get("status") != "completed":
+            return False
+        attempt = int(run.get("run_attempt") or 1)
+        if attempt >= decide.NO_RUNNER_ATTEMPTS or not decide.no_runner(self.jobs(workflow, run)):
+            return False
+        names = ", ".join(j.get("name", "?") for j in decide.bad_jobs(self.jobs(workflow, run)))
+        log(f"{version}: {workflow} run {run['id']}: no runner for {names}; attempt {attempt + 1}")
+        self.gh.rerun_failed(workflow, run["id"])
+        self.note(version, f"no-runner/{workflow}/{sha[:7]}", f"no runner for {workflow}", [
+            f"GitHub had no free runner for: {names}. Nothing is broken; those jobs run again until they get one "
+            f"(at most {decide.NO_RUNNER_ATTEMPTS} attempts)."])
+        return True
+
+    def keep_going(self, version: str, workflow: str, sha: str) -> str:
+        """Move a check on the tag along: 'success', 'wait' (running, just started or just re-run) or 'failed' (a
+        real failure, reported at once)."""
+        status = self.ci(workflow, sha)
+        if status in ("success", "unknown"):
+            return "success"
+        if status == "pending":
+            log(f"{version}: {workflow} is still running on the tag; checking again next tick")
+            return "wait"
+        if status == "none":  # the freeze tick stopped between the tag and this workflow's start
+            self.start(version, workflow)
+            return "wait"
+        if self.rerun_no_runner(version, workflow, sha):
+            return "wait"
+        run = decide.newest(self.runs(workflow, sha)) or {}
+        names = ", ".join(j.get("name", "?") for j in decide.bad_jobs(self.jobs(workflow, run))) if run else ""
+        log(f"{version}: {workflow} on the tag: {status} ({names or 'no job details'})")
+        self.note(version, f"failed/{workflow}/{run.get('id', 'unknown')}.{run.get('run_attempt', 1)}",
+                  f"{workflow} failed on the tag", [
+                      f"Ended `{status}`{': ' + names if names else ''}.",
+                      "This needs a person: go/no-go needs it green"
+                      + (", and the release builds wait for it." if workflow == "ci.yml" else ".")])
+        return "failed"
+
     def retry_release(self, version: str, sha: str) -> bool:
-        """True when the release workflow is still running or was just re-run, so it is not late yet."""
-        runs = self.facts["release_runs"] if "release_runs" in self.facts else self.fact(  # a scenario gives them
-            f"release_runs@{sha}", lambda: self.gh.runs("release.yml", sha) if self.gh else [])
+        """True when the release workflow is still running or was just (re)started, so it is not late yet."""
+        workflow = "release.yml"
+        if self.ci(workflow, sha) == "none":
+            self.start(version, workflow)
+            return True
+        if self.rerun_no_runner(version, workflow, sha):
+            return True
+        runs = self.runs(workflow, sha)
         choice, run = decide.signed_rerun(runs), decide.newest(runs)
         if choice == "wait":
             log(f"{version}: release workflow run {run['id']} is still running; checking again next tick")
@@ -258,10 +330,10 @@ class Tick:
         if choice != "rerun" or not self.gh:
             return False
         attempt = int(run.get("run_attempt") or 1) + 1
-        self.gh.rerun_failed("release.yml", run["id"])
+        self.gh.rerun_failed(workflow, run["id"])
         self.note(version, f"signed-rerun/{attempt}", "re-running the release workflow", [
             f"Run {run['id']} ended `{run.get('conclusion')}`, so its failed jobs run again "
-            f"(attempt {attempt} of {decide.RELEASE_ATTEMPTS}). GitHub cancels jobs no runner picks up."])
+            f"(attempt {attempt} of {decide.RELEASE_ATTEMPTS})."])
         return True
 
     def submit(self, version: str, publish: date) -> None:
@@ -524,8 +596,8 @@ class Tick:
         if current == "prep":
             if self.is_held(version, publish):
                 return 0
-            self.freeze(version, publish)
-            if self.now >= decide.milestone(publish, "signed") and not self.posted(version, "signed"):
+            self.freeze(version, publish)  # `tag` is from before it, so the freeze tick itself does not look yet
+            if (tag or self.now >= decide.milestone(publish, "signed")) and not self.posted(version, "signed"):
                 self.signed(version, publish)
             if self.now >= decide.milestone(publish, "submitted") and not decide.submitted(
                     version, self.discord.posted()):

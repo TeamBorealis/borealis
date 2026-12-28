@@ -86,21 +86,21 @@ class NormalWeek(unittest.TestCase):
         starved = {"id": 41, "status": "completed", "conclusion": "cancelled", "run_attempt": 1,
                    "created_at": "2026-11-08T22:00:00Z", "html_url": "https://example.test/runs/41"}
         status, keys, out = run("normal-1-signed", release={"draft": True, "assets": []},
-                                **{"ci:release.yml": "cancelled", "release_runs": [starved]})
+                                **{"ci:release.yml": "cancelled", "runs:release.yml": [starved]})
         self.assertEqual((status, keys), (0, ["signed-rerun/2"]))
         self.assertIn("would: re-run the failed jobs of release.yml run 41", out)
 
     def test_monday_waits_for_a_running_release_workflow(self):
         running = {"id": 41, "status": "in_progress", "conclusion": None, "run_attempt": 2, "created_at": "1"}
         status, keys, out = run("normal-1-signed", release={"draft": True, "assets": []},
-                                **{"ci:release.yml": "pending", "release_runs": [running]})
+                                **{"ci:release.yml": "pending", "runs:release.yml": [running]})
         self.assertEqual((status, keys), (0, []))
         self.assertIn("still running", out)
 
     def test_monday_calls_the_builds_late_once_the_reruns_are_spent(self):
         spent = {"id": 41, "status": "completed", "conclusion": "failure", "run_attempt": 3, "created_at": "1"}
         status, keys, out = run("normal-1-signed", release={"draft": True, "assets": []},
-                                **{"ci:release.yml": "failure", "release_runs": [spent]})
+                                **{"ci:release.yml": "failure", "runs:release.yml": [spent]})
         self.assertEqual((status, keys), (0, ["signed-late"]))
         self.assertNotIn("re-run the failed jobs of", out)
 
@@ -177,6 +177,109 @@ class NormalWeek(unittest.TestCase):
     def test_published_release_is_left_alone(self):
         posted = json.loads((HERE / "scenarios" / "normal-4-publish.json").read_text())["posted"]
         self.assertEqual(run("normal-4-publish", posted=posted + ["release-auto 1.3.0/published"])[:2], (0, []))
+
+
+NO_RUNNER = {"name": "iOS build", "conclusion": "cancelled", "runner_name": "", "steps": []}
+PASSED = {"name": "audit", "conclusion": "success", "runner_name": "r1", "steps": [{}]}
+BROKEN = {"name": "build+test", "conclusion": "failure", "runner_name": "r2", "steps": [{}]}
+
+
+def ended(run_id: int, conclusion: str = "failure", attempt: int = 1) -> dict:
+    return {"id": run_id, "status": "completed", "conclusion": conclusion, "run_attempt": attempt, "created_at": "1"}
+
+
+class NoRunner(unittest.TestCase):
+    """GitHub cancels a job no runner picks up in 15 minutes, which ended CI red on the 1.6.0 and 1.6.1 tags and kept
+    release.yml from starting. The tick re-runs those jobs from the freeze on, without a person."""
+
+    def after_freeze(self, now: str = "2026-11-09T00:30+02:00", **facts):
+        return run("normal-1-signed", now=now, **{"release": None, **facts})
+
+    def test_ci_on_the_tag_is_rerun_the_same_night_before_the_release_workflow(self):
+        status, keys, out = self.after_freeze(**{
+            "ci:ci.yml": "failure", "runs:ci.yml": [ended(51)], "jobs:ci.yml": [PASSED, NO_RUNNER],
+            "ci:release.yml": "failure", "runs:release.yml": [ended(41)]})
+        self.assertEqual((status, keys), (0, ["no-runner/ci.yml/5ca1ab1"]))
+        self.assertIn("would: re-run the failed jobs of ci.yml run 51", out)
+        self.assertNotIn("release.yml run 41", out)  # it would only fail on the red CI again, and spend an attempt
+
+    def test_the_release_workflow_follows_once_ci_is_green(self):
+        status, keys, out = self.after_freeze(**{
+            "ci:ci.yml": "success", "ci:release.yml": "failure", "runs:release.yml": [ended(41)],
+            "jobs:release.yml": [BROKEN]})
+        self.assertEqual((status, keys), (0, ["signed-rerun/2"]))
+        self.assertIn("would: re-run the failed jobs of release.yml run 41", out)
+
+    def test_running_ci_is_left_alone(self):
+        status, keys, out = self.after_freeze(**{"ci:ci.yml": "pending", "runs:release.yml": [ended(41)]})
+        self.assertEqual((status, keys), (0, []))
+        self.assertNotIn("would: re-run", out)
+
+    def test_a_real_ci_failure_is_reported_at_once_and_not_rerun(self):
+        status, keys, out = self.after_freeze(**{
+            "ci:ci.yml": "failure", "runs:ci.yml": [ended(51)], "jobs:ci.yml": [BROKEN, NO_RUNNER],
+            "runs:release.yml": [ended(41)]})
+        self.assertEqual((status, keys), (0, ["failed/ci.yml/51.1"]))
+        self.assertIn("build+test", out)
+        self.assertNotIn("would: re-run", out)
+
+    def test_acceptance_is_rerun_too(self):
+        status, keys, out = self.after_freeze(**{
+            "ci:acceptance.yml": "cancelled", "runs:acceptance.yml": [ended(61, "cancelled")],
+            "jobs:acceptance.yml": [NO_RUNNER], "ci:release.yml": "pending",
+            "runs:release.yml": [{**ended(41), "status": "in_progress", "conclusion": None}]})
+        self.assertEqual((status, keys), (0, ["no-runner/acceptance.yml/5ca1ab1"]))
+        self.assertIn("would: re-run the failed jobs of acceptance.yml run 61", out)
+
+    def test_release_jobs_without_a_runner_outlast_the_three_attempts(self):
+        facts = {"ci:release.yml": "cancelled", "jobs:release.yml": [PASSED, NO_RUNNER]}
+        status, keys, out = self.after_freeze(**facts, **{"runs:release.yml": [ended(41, "cancelled", 5)]})
+        self.assertEqual((status, keys), (0, ["no-runner/release.yml/5ca1ab1"]))
+        self.assertIn("would: re-run the failed jobs of release.yml run 41", out)
+        spent = [ended(41, "cancelled", auto.decide.NO_RUNNER_ATTEMPTS)]
+        status, keys, out = self.after_freeze(**facts, **{"runs:release.yml": spent})
+        self.assertEqual((status, keys), (0, ["signed-late"]))
+        self.assertNotIn("would: re-run", out)
+
+    def test_a_workflow_that_never_started_on_the_tag_is_started(self):
+        status, keys, out = self.after_freeze(**{
+            "ci:ci.yml": "none", "ci:acceptance.yml": "none", "ci:release.yml": "none"})
+        self.assertEqual((status, keys), (0, []))
+        self.assertIn("would: run ci.yml on v1.3.0", out)
+        self.assertIn("would: run acceptance.yml on v1.3.0", out)
+        self.assertNotIn("run release.yml", out)  # only once CI is green
+        status, keys, out = self.after_freeze(**{"ci:release.yml": "none"})
+        self.assertEqual((status, keys), (0, []))
+        self.assertIn('would: run release.yml on v1.3.0 with {"tag": "v1.3.0"}', out)
+
+    def test_waiting_acceptance_holds_back_only_the_ready_note(self):
+        waiting = {"ci:acceptance.yml": "pending"}
+        status, keys, out = self.after_freeze(**waiting, **{
+            "ci:release.yml": "failure", "runs:release.yml": [ended(41)], "jobs:release.yml": [BROKEN]})
+        self.assertEqual((status, keys), (0, ["signed-rerun/2"]))
+        self.assertEqual(run("normal-1-signed", **waiting)[:2], (0, []))
+
+    def test_a_complete_draft_is_ready_the_same_night(self):
+        self.assertEqual(run("normal-1-signed", now="2026-11-09T03:00+02:00")[:2], (0, ["signed"]))
+
+    def test_the_freeze_tick_itself_starts_every_workflow_once(self):
+        _, _, out = run("red-ci-freeze", **{"ci:ci.yml": "success"})
+        self.assertEqual(out.count("would: run "), 3)
+
+    def test_the_freeze_reruns_mains_ci_instead_of_calling_it_red(self):
+        status, keys, out = run("red-ci-freeze", **{"runs:ci.yml": [ended(71)], "jobs:ci.yml": [PASSED, NO_RUNNER]})
+        self.assertEqual((status, keys), (0, ["no-runner/ci.yml/badc0de"]))
+        self.assertIn("would: re-run the failed jobs of ci.yml run 71", out)
+
+    def test_the_freeze_still_reports_a_really_red_main(self):
+        status, keys, out = run("red-ci-freeze", **{"runs:ci.yml": [ended(71)], "jobs:ci.yml": [BROKEN]})
+        self.assertEqual((status, keys), (0, ["freeze-blocked/badc0de00000"]))
+
+    def test_a_held_release_reruns_nothing(self):
+        status, keys, out = self.after_freeze(hold="1.3.0", **{
+            "ci:ci.yml": "failure", "runs:ci.yml": [ended(51)], "jobs:ci.yml": [NO_RUNNER]})
+        self.assertEqual(keys, ["hold/2026-11-12"])
+        self.assertNotIn("would: re-run", out)
 
 
 UPDATER_MISSING = "in-app updates: the draft lacks latest.json, Borealis_1.3.0_aarch64.app.tar.gz"
@@ -260,7 +363,7 @@ class UpdaterFilesFrom150(unittest.TestCase):
     def test_monday_calls_a_draft_without_the_feed_not_ready(self):
         done = {"id": 41, "status": "completed", "conclusion": "success", "run_attempt": 1, "created_at": "1"}
         rel = as_150("updater-missing-gonogo")["release"]
-        status, keys, out = run_150("normal-1-signed", release=rel, release_runs=[done])
+        status, keys, out = run_150("normal-1-signed", release=rel, **{"runs:release.yml": [done]})
         self.assertEqual((status, keys), (0, ["signed-late"]))
         self.assertIn("signed builds not ready: the draft lacks latest.json", out)
 

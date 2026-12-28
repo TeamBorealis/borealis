@@ -3,6 +3,7 @@ automation (auto.py --scenario). Reads come from the file; writes are only print
 
 A scenario is JSON with any of these keys (each replaces that part of the live state):
   tag {"sha", "date"} | null, main {"sha", "version"}, "ci:ci.yml" / "ci:acceptance.yml" / "ci:release.yml" status,
+  "runs:<workflow>" [workflow run objects], "jobs:<workflow>" [job objects of the newest run],
   release {"id", "draft", "html_url", "body", "name", "assets": [{"name"}]} | null, ios_state, website,
   notes {"text", "source"}, posted [keys already in #mod-chat],
   updater_signing bool (updater signing on for the release commit; else read from its src-tauri/tauri.conf.json),
