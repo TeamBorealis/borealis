@@ -7,7 +7,7 @@ mod common;
 use borealis_bundle::{
     apply_plan, build_bundle, plan_receive, portable_settings, scan_layouts, Action, ApplyTargets,
     BuildRequest, Bundle, BundleError, BundleWriter, CharacterSelection, Item, ItemKind,
-    ItemValidator, Limits, PackIndex, PackSelection,
+    ItemValidator, Limits, PackIndex, PackSelection, Usage,
 };
 use common::{file_entry, manifest_bytes, manifest_of, meta, raw_zip, write};
 use std::io::Cursor;
@@ -82,6 +82,7 @@ fn every_layout_file_travels_and_round_trips() {
         packs: PackSelection::None,
         layouts_dir: Some(&layouts),
         bundled_index: PackIndex::new(),
+        usage: Usage::default(),
         limits: Limits::default(),
     };
     let (cur, manifest, _) = build_bundle(Cursor::new(Vec::new()), &req).unwrap();

@@ -33,7 +33,7 @@ pub use exclude::{
 };
 pub use inventory::{
     list_characters, list_layouts, list_packs, mtime_ms, read_pack_dir, scan_characters,
-    scan_layouts, scan_packs, CharacterFile, LayoutFile, LocalItem, PackFiles, PackIndex,
+    scan_layouts, scan_packs, CharacterFile, LayoutFile, LocalItem, PackFiles, PackIndex, Usage,
 };
 pub use limits::Limits;
 pub use manifest::{
