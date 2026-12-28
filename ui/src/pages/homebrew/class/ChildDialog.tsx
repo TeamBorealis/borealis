@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import type { HomebrewFieldSpec, HomebrewForm, HomebrewKindDescriptor, HomebrewProblem } from "../../../api/contract";
 import { Button, Dialog, NumericUpDown } from "../../../components";
 import { PreservedList } from "../blocks/BlockDialog";
 import { FieldView } from "../FieldView";
 import { editionNote, holdsValue, otherEdition } from "../editions";
+import { useDialogUndoKeys } from "../keymap";
 import { childProblems, levelOfChild, nameOf, withChild, withChildLevel } from "./children";
 
 /** What the class (or any parent) form lends its child editors: the form, its edits and the backend's child maker. */
@@ -16,6 +17,9 @@ export interface ChildEditing {
   edition: string | null;
   /** One undoable edit of the form; `group` merges typing (spec 10.2). */
   edit: (next: (form: HomebrewForm) => HomebrewForm, group?: string | null) => void;
+  /** Steps the draft back or forward (the keys inside a child's dialog). */
+  undo: () => void;
+  redo: () => void;
   /** A new child through the backend (`homebrew_new_draft {parentId}`); `place` adjusts it and its entry in the same
    * undo step. `parentKey` makes it inside that child form of the draft (nested children: a variant's own feature).
    * Resolves with the child's key, null when it could not be made. */
@@ -42,6 +46,8 @@ export function nestedEditing(editing: ChildEditing, childKey: string): ChildEdi
     problems: childProblems(editing.problems, index),
     edition: editing.edition,
     edit: (next, group) => editing.edit((form) => inChild(form, next), group),
+    undo: editing.undo,
+    redo: editing.redo,
     newChild: (kind, place, parentKey) =>
       editing.newChild(kind, place ? (form, key) => inChild(form, (c) => place(c, key)) : undefined, parentKey ?? childKey),
     ...(editing.confirmRemove ? { confirmRemove: editing.confirmRemove } : {}),
@@ -85,7 +91,9 @@ function shown(f: HomebrewFieldSpec, child: HomebrewForm, edition: string | null
 /**
  * A child element edited inside its parent (spec 4.5 Feature editor, 13.6 dialog): name, the level it is gained at (the
  * parent's grid), its generated parts, rule blocks (each can be gained again at other levels), description and sheet
- * text. Every change is one undoable edit of the parent's draft; Remove takes it off the parent.
+ * text. Every change is one undoable edit of the parent's draft; Remove takes it off the parent. Ctrl+Z here steps back
+ * as far as the form the dialog opened with, and redo brings back only what was undone here: never an edit of the
+ * parent that is hidden behind it.
  */
 export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }: {
   editing: ChildEditing; childKey: string;
@@ -93,6 +101,23 @@ export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }
   levelField?: string;
   onRemove: () => void; onClose: () => void;
 }) {
+  const body = useRef<HTMLDivElement>(null);
+  const openedWith = useRef(editing.form);
+  const undone = useRef(0);
+  // typing here never joins a step of an earlier dialog, so the form it opened with is always a step of its own
+  const typingId = useId();
+  useDialogUndoKeys(body, {
+    undo: () => {
+      if (editing.form === openedWith.current) return;
+      undone.current += 1;
+      editing.undo();
+    },
+    redo: () => {
+      if (undone.current === 0) return;
+      undone.current -= 1;
+      editing.redo();
+    },
+  });
   const index = editing.form.children.findIndex((c) => c.key === childKey);
   const child = editing.form.children[index];
   if (!child) return null;
@@ -104,7 +129,7 @@ export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }
     if (!c) return form;
     const next = f.control === "blocks" ? { ...c, blocks: v as HomebrewForm["blocks"] } : { ...c, fields: { ...c.fields, [f.key]: v } };
     return withChild(form, childKey, next);
-  }, typing ? `child:${childKey}:${f.key}` : null);
+  }, typing ? `child:${typingId}:${childKey}:${f.key}` : null);
   const fields = (kind?.fields ?? []).filter((f) => shown(f, child, editing.edition));
   const label = kind?.label ?? "Feature";
   // the child's own children (a variant's feature, a trait's lineage options) are made and edited inside it
@@ -113,7 +138,7 @@ export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }
   return (
     <Dialog title={`${label}: ${nameOf(child, `New ${label.toLowerCase()}`)}`} onClose={onClose} className="hb-child-dialog" wide
       footer={<><Button variant="danger" onClick={onRemove}>Remove from {nameOf(editing.form, "the class")}</Button><Button variant="primary" onClick={onClose}>Done</Button></>}>
-      <div className="hb-child-body" data-child={childKey}>
+      <div className="hb-child-body" data-child={childKey} ref={body}>
         <div className="mg-grid two">
           {fields.filter((f) => f.tab === "general").map((f, i) => (
             <FieldViewWithLevel key={f.key} first={i === 0} level={level} onLevel={(n) => editing.edit((form) => withChildLevel(form, levelField!, childKey, n))}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 
 /**
  * The creator's keyboard map (homebrew creator spec 12.2). Scoped to the creator routes: the handler listens in the capture
@@ -111,4 +111,32 @@ export function useCreatorKeys(handlers: CreatorHandlers): void {
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, []);
+}
+
+/** True when `content` is in the dialog on top: the last one in the document (overlays are appended as they open). */
+function inTopDialog(content: HTMLElement | null): boolean {
+  const open = document.querySelectorAll('[aria-modal="true"]');
+  return content !== null && (open[open.length - 1]?.contains(content) ?? false);
+}
+
+/**
+ * Undo and redo for a dialog that edits the draft itself (a feature, a trait): the creator's keys wait while a dialog is
+ * open, so it answers them while it is the one on top. The keys are always taken there, so the browser's own undo never
+ * rewrites a field behind the draft.
+ */
+export function useDialogUndoKeys(content: RefObject<HTMLElement>, handlers: { undo: () => void; redo: () => void }): void {
+  const ref = useRef(handlers);
+  ref.current = handlers;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || !inTopDialog(content.current)) return;
+      const id = matchCreatorKey(e)?.id;
+      if (id !== "undo" && id !== "redo") return;
+      e.preventDefault();
+      e.stopPropagation();
+      ref.current[id]();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [content]);
 }

@@ -161,6 +161,8 @@ export function Editor({ kind, kinds = [kind], draft, tab, onTab, narrow, previe
   const childEditing: ChildEditing = {
     form, kinds, problems: draft.problems, edition,
     edit: (next, group) => draft.edit(next, group ?? null),
+    undo: draft.undo,
+    redo: draft.redo,
     newChild: actions.onNewChild ?? (async () => null),
     ...(actions.onConfirmRemove ? { confirmRemove: actions.onConfirmRemove } : {}),
   };
