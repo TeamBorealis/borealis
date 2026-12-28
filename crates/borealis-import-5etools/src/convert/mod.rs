@@ -307,9 +307,16 @@ impl State {
             mut partial,
         } = conv;
         let before = elements.len();
+        let both = crate::editions::is_for_both_editions(&ent.raw);
         let elements: Vec<Element> = elements
             .into_iter()
             .filter(|e| self.emitted.insert(e.id.clone()))
+            .map(|mut e| {
+                if both {
+                    e.ruleset = Some(Ruleset::Any);
+                }
+                e
+            })
             .collect();
         if elements.len() < before {
             partial.push(format!(

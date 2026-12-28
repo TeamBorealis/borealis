@@ -230,8 +230,8 @@ export interface FiveToolsSource {
   /** Book abbreviation as used by the data folder (e.g. "PHB", "XPHB"). */
   abbr: string;
   name: string;
-  /** "mixed" when the source has entries of both editions. */
-  ruleset: Ruleset | "mixed";
+  /** "mixed" when the source has entries of both editions, "any" when its entries are for both (IM17). */
+  ruleset: Ruleset | "mixed" | "any";
   category: FiveToolsSourceCategory;
   /** Element counts by type found for this book. */
   counts: Record<string, number>;
