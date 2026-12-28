@@ -74,6 +74,12 @@ fn content_kinds() -> BTreeMap<String, BTreeMap<String, usize>> {
     out
 }
 
+/// Kinds no SRD feature needs, with the reason they exist. Each has its own engine test.
+const HOMEBREW_ONLY: [(&str, &str); 1] = [(
+    "martial_arts_extend",
+    "a homebrew subclass widens Martial Arts (tests/martial_arts_extend.rs)",
+)];
+
 #[test]
 fn registry_matches_the_kinds_in_bundled_content() {
     let found = content_kinds();
@@ -93,6 +99,15 @@ fn registry_matches_the_kinds_in_bundled_content() {
         }
     }
     for s in KNOWN_KINDS {
+        let homebrew_only = HOMEBREW_ONLY.iter().any(|(k, _)| *k == s.kind);
+        assert!(
+            !(homebrew_only && found.contains_key(s.kind)),
+            "{} is in bundled content now: take it off HOMEBREW_ONLY",
+            s.kind
+        );
+        if homebrew_only {
+            continue;
+        }
         let Some(fields) = found.get(s.kind) else {
             problems.push(format!(
                 "registry kind {:?} is used by no bundled content",

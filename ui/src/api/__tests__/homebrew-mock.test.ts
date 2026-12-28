@@ -94,7 +94,7 @@ describe("homebrew creator contract (WB-00)", () => {
     const api = new MockApi();
     const blocks = await api.homebrewBlockCatalog();
     expect(blocks.slice(0, 4).map((b) => b.kind)).toEqual(["grant", "select", "list", "stat"]);
-    expect(blocks.filter((b) => !["basic", "effects"].includes(b.group))).toHaveLength(69);
+    expect(blocks.filter((b) => !["basic", "effects"].includes(b.group))).toHaveLength(70);
     const resource = blocks.find((b) => b.kind === "resource");
     expect(resource).toMatchObject({ group: "uses", common: true, levelGated: true, onlyIf: true });
     const max = resource?.fields.find((f) => f.key === "max");

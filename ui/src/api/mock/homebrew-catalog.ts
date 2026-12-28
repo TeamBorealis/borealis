@@ -3104,6 +3104,74 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
     ]
   },
   {
+    "kind": "martial_arts_extend",
+    "label": "More monk weapons, or light armor",
+    "group": "attacks",
+    "groupLabel": "Attacks & damage",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
+    "fields": [
+      {
+        "key": "weapon_kinds",
+        "label": "These also count as Monk weapons",
+        "tab": "rules",
+        "control": "chips",
+        "required": false,
+        "choices": [
+          {
+            "value": "Simple Melee",
+            "label": "Simple melee"
+          },
+          {
+            "value": "Martial Melee",
+            "label": "Martial melee"
+          },
+          {
+            "value": "Simple Ranged",
+            "label": "Simple ranged"
+          },
+          {
+            "value": "Martial Ranged",
+            "label": "Martial ranged"
+          }
+        ],
+        "bindings": [
+          "weapon_kinds"
+        ]
+      },
+      {
+        "key": "weapons",
+        "label": "And these weapons",
+        "tab": "rules",
+        "control": "references",
+        "required": false,
+        "picker": {
+          "types": [
+            "Weapon"
+          ],
+          "multiple": true
+        },
+        "bindings": [
+          "weapons"
+        ]
+      },
+      {
+        "key": "light_armor",
+        "label": "Monk features also work in light armor",
+        "tab": "rules",
+        "control": "check",
+        "required": false,
+        "bindings": [
+          "light_armor"
+        ],
+        "help": "Martial Arts and Unarmored Movement stay on in light armor. A shield still ends them."
+      }
+    ]
+  },
+  {
     "kind": "movement_mode",
     "label": "Movement mode",
     "group": "checks",
