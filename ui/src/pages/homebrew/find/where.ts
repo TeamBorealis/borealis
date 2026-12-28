@@ -1,5 +1,5 @@
 import type { HomebrewElementSummary, HomebrewFieldSpec, HomebrewForm, HomebrewKindDescriptor, Ruleset } from "../../../api/contract";
-import { entriesOf, generatedOf, levelOfChild, nameOf } from "../class/children";
+import { entriesOf, generatedOf, inChildWindow, levelOfChild, nameOf } from "../class/children";
 import { otherEdition, shownForEdition } from "../editions";
 import { SECTION_FIELDS } from "../problems";
 import { isRulePlace, type Place, plainLabel } from "./places";
@@ -20,8 +20,6 @@ const LEVELS_FIELD = "levels";
 const CASTER_TAB = "spellcasting";
 /** Kinds whose rules belong in their features or traits; their own list is for the rest. */
 const PARTS_FIRST: ReadonlySet<string> = new Set(["class", "subclass", "species", "race", "subRace", "raceVariant", "background"]);
-/** The fields a part's window shows (`ChildDialog`). */
-const PART_FIELDS: ReadonlySet<string> = new Set(["summary", "rules", "description", "sheet", "options", "expandedSpells"]);
 const MADE_BY_CLASS = "Made by the class";
 
 const blocksField = (k: HomebrewKindDescriptor): HomebrewFieldSpec | undefined => k.fields.find((f) => f.control === "blocks");
@@ -58,7 +56,7 @@ export function spotsIn(kind: HomebrewKindDescriptor, place: Place, kinds: reado
     if (!field || otherEdition(field, edition)) return [];
     if (SECTION_FIELDS.includes(field.key) && kind.tabs.some((t) => t.id === CASTER_TAB)) return [{ tab: CASTER_TAB, field: field.key, caster: true }];
     if (field.section === MADE_BY_CLASS) return [{ tab: holder.tab, field: holder.key }];
-    return PART_FIELDS.has(field.key) || field.control === "children" ? [{ tab: holder.tab, field: field.key, part }] : [];
+    return inChildWindow(field) ? [{ tab: holder.tab, field: field.key, part }] : [];
   });
 }
 

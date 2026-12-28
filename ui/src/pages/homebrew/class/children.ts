@@ -1,4 +1,4 @@
-import type { HomebrewChildEntry, HomebrewForm, HomebrewProblem, HomebrewTableColumn } from "../../../api/contract";
+import type { HomebrewChildEntry, HomebrewFieldSpec, HomebrewForm, HomebrewProblem, HomebrewTableColumn } from "../../../api/contract";
 
 /**
  * Children of a form (spec 3.1, WB-16): the class's features and package, a feat's sub-features. They are child forms of
@@ -124,3 +124,16 @@ export function findForm(root: HomebrewForm, key: string): HomebrewForm | undefi
   }
   return undefined;
 }
+
+/** A subclass feature's spells added to its class's list (an expanded spell list, spec 12.4). */
+export const EXPANDED_SPELLS = "expandedSpells";
+/** The parts of a child the editor shows (spec 4.5 Feature editor: name, level gained, sheet text, rule blocks,
+ * description), with the summary line pickers show; a package's lettered options; a subclass feature's added spells. */
+const CHILD_FIELDS: ReadonlySet<string> = new Set(["name", "summary", "rules", "description", "sheet", "options", EXPANDED_SPELLS]);
+/** Sections a trait or its option has of its own, shown under their title after the name and summary: the breath
+ * weapon's saving throw, the ability its spells use, the damage type an option stands for. */
+export const OWN_SECTIONS: readonly string[] = ["Breath weapon", "Spells", "Option"];
+export const inOwnSection = (f: HomebrewFieldSpec): boolean => f.section !== undefined && OWN_SECTIONS.includes(f.section);
+
+/** The window of a child shows the field `f` (when its edition and value allow it). */
+export const inChildWindow = (f: HomebrewFieldSpec): boolean => CHILD_FIELDS.has(f.key) || inOwnSection(f) || f.control === "children";

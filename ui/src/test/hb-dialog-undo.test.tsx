@@ -31,6 +31,22 @@ async function openNewTrait(user: User): Promise<HTMLElement> {
   return traitDialog();
 }
 
+describe("a trait's own fields", () => {
+  it("shows the breath weapon's save and DC and the ability its spells use, and an option's damage type", async () => {
+    const user = userEvent.setup();
+    const dialog = await openNewTrait(user);
+    for (const title of ["Breath weapon", "Spells"]) expect(within(dialog).getByRole("heading", { name: title })).toBeTruthy();
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: /^Saving throw/ }), "dexterity");
+    await user.type(within(dialog).getByRole("textbox", { name: /^Save DC/ }), "8+constitution+proficiency");
+    expect(within(dialog).getByRole("combobox", { name: /^Spellcasting ability/ })).toBeTruthy();
+    expect((within(dialog).getByRole("combobox", { name: /^Saving throw/ }) as HTMLSelectElement).value).toBe("dexterity");
+
+    await user.click(within(within(dialog).getByRole("group", { name: "Lineage options" })).getByRole("button", { name: "Add a species trait option" }));
+    const option = await screen.findByRole("dialog", { name: /^Species trait option:/ });
+    expect(within(option).getByRole("combobox", { name: /^Damage type/ })).toBeTruthy();
+  });
+});
+
 describe("undo in a feature dialog", () => {
   it("Ctrl+Z takes back the typing in the dialog and Ctrl+Shift+Z brings it back", async () => {
     const user = userEvent.setup();
@@ -43,6 +59,23 @@ describe("undo in a feature dialog", () => {
 
     await user.keyboard(REDO);
     expect(nameIn(dialog).value).toBe(`${before}Glow`);
+  });
+
+  it("the buttons do the same without a keyboard, and are off when there is nothing to take back or bring back", async () => {
+    const user = userEvent.setup();
+    const dialog = await openNewTrait(user);
+    const button = (name: string) => within(dialog).getByRole("button", { name }) as HTMLButtonElement;
+    const before = nameIn(dialog).value;
+    expect([button("Undo").disabled, button("Redo").disabled]).toEqual([true, true]);
+    await user.type(nameIn(dialog), "Glow");
+
+    await user.click(button("Undo"));
+    expect(nameIn(dialog).value).toBe(before);
+    expect([button("Undo").disabled, button("Redo").disabled]).toEqual([true, false]);
+
+    await user.click(button("Redo"));
+    expect(nameIn(dialog).value).toBe(`${before}Glow`);
+    expect([button("Undo").disabled, button("Redo").disabled]).toEqual([false, true]);
   });
 
   it("stops at what the dialog opened with: the trait stays and so does the element behind it", async () => {

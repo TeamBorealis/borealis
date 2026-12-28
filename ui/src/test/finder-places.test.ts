@@ -41,8 +41,8 @@ describe("the places the creator's search knows", () => {
   });
 
   it("every place can be reached in some element, except the parts no window shows", () => {
-    // a trait's saving throw fields and a background's characteristics part have no control of their own in the creator
-    expect(PLACES.filter((p) => !canReach(p, KINDS)).map((p) => p.id)).toEqual(["kind:backgroundCharacteristics", "field:save", "field:saveDc", "field:castingAbility"]);
+    // a background's characteristics part has no control of its own in the creator
+    expect(PLACES.filter((p) => !canReach(p, KINDS)).map((p) => p.id)).toEqual(["kind:backgroundCharacteristics"]);
     for (const p of PLACES) for (const k of KINDS.filter((x) => x.group !== "child")) {
       for (const s of spotsIn(k, p, KINDS)) expect(k.tabs.some((t) => t.id === s.tab), `${p.id} in ${k.id}`).toBe(true);
     }

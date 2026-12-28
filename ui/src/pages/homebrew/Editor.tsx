@@ -157,6 +157,7 @@ export function Editor({ kind, kinds = [kind], draft, tab, onTab, narrow, previe
     edit: (next, group) => draft.edit(next, group ?? null),
     undo: draft.undo,
     redo: draft.redo,
+    canRedo: draft.canRedo,
     newChild: actions.onNewChild ?? (async () => null),
     ...(actions.onConfirmRemove ? { confirmRemove: actions.onConfirmRemove } : {}),
   };
