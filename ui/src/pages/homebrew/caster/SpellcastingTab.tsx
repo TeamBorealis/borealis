@@ -4,6 +4,7 @@ import { noteStatus } from "../statusNote";
 import { type ChildEditing, childKind } from "../class/ChildDialog";
 import { childProblems, withChild, withChildLevel } from "../class/children";
 import { FieldView } from "../FieldView";
+import { FindOwner } from "../find/target";
 import { CasterSection } from "./CasterSection";
 
 /** The class's LEVELS field (its Spellcasting feature is on level 1 of it). */
@@ -79,8 +80,8 @@ export function SpellcastingTab({ editing, expert }: { editing: ChildEditing; ex
           <h3 className="hb-section-title">Spellcasting rules</h3>
           <p className="hb-field-help">Spells always prepared (Gives a spell), ritual casting, a spellbook and a spellcasting focus are rules of the {String(child.fields.name || "Spellcasting")} feature.</p>
           <div className="mg-grid two">
-            <FieldView field={rules} value={child.blocks} problems={problems} kindId={child.kind} idPrefix={`c-${child.key}-`}
-              onChange={(b) => editing.edit((f) => withChild(f, child.key!, { ...(f.children.find((x) => x.key === child.key) ?? child), blocks: b as HomebrewForm["blocks"] }))} />
+            <FindOwner owner={child.key ?? ""}><FieldView field={rules} value={child.blocks} problems={problems} kindId={child.kind} idPrefix={`c-${child.key}-`}
+              onChange={(b) => editing.edit((f) => withChild(f, child.key!, { ...(f.children.find((x) => x.key === child.key) ?? child), blocks: b as HomebrewForm["blocks"] }))} /></FindOwner>
           </div>
         </div>
       )}

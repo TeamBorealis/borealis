@@ -10,6 +10,8 @@ export interface DraftController {
   view: HomebrewDraftView | null;
   /** Live problems, then the engine checks' (spec 8.1). */
   problems: HomebrewProblem[];
+  /** The draft open right now, also from a callback made before it was opened (`view` is the one of its render). */
+  openId: () => string | null;
   autosave: AutosaveState;
   error: string | null;
   checking: boolean;
@@ -41,6 +43,7 @@ export function useDraft(api: DraftApi, opts?: DraftSessionOptions): DraftContro
       form: h?.present ?? null,
       view: snap.view,
       problems: mergeProblems(snap.view?.problems ?? [], snap.engineProblems),
+      openId: () => session.getSnapshot().view?.draftId ?? null,
       autosave: snap.autosave,
       error: snap.error,
       checking: snap.checking,

@@ -12,6 +12,8 @@ import { AddBlockDialog } from "./AddBlockDialog";
 import { BlockDialog } from "./BlockDialog";
 import { shownSentence } from "./sentence";
 import { newBlock } from "./values";
+import { useStartFoundRule } from "../find/target";
+import type { RuleStart } from "../find/places";
 
 /** Kinds whose blocks can be gained again at other levels (`borealis-authoring::form::repeat`, WB-16). */
 export const REPEAT_KINDS: readonly string[] = ["classFeature", "subclassFeature"];
@@ -42,7 +44,7 @@ export interface BlockListProps {
   repeat?: boolean;
 }
 
-type Editing = { index: number; block: HomebrewBlock; isNew: boolean; spec: HomebrewBlockSpec };
+type Editing = { index: number; block: HomebrewBlock; isNew: boolean; spec: HomebrewBlockSpec; hint?: string };
 
 /** Problems of block `i`, relative to its fields (`blocks.2.fields.number` -> `number`). */
 export function blockProblems(problems: readonly HomebrewProblem[], i: number): HomebrewBuilderProblem[] {
@@ -74,6 +76,14 @@ export function BlockList({ label, blocks, onChange, kinds, problems, answer, ne
     window.addEventListener(ADD_BLOCK_EVENT, open);
     return () => window.removeEventListener(ADD_BLOCK_EVENT, open);
   }, [nested]);
+
+  /** A new rule, with what the search knows of it filled in. */
+  const start = (spec: HomebrewBlockSpec, known?: Pick<RuleStart, "preset" | "hint">) => {
+    const block = newBlock(spec);
+    setAdding(false);
+    setEditing({ index: blocks.length, block: { ...block, fields: { ...block.fields, ...known?.preset } }, isNew: true, spec, ...(known?.hint ? { hint: known.hint } : {}) });
+  };
+  useStartFoundRule(!nested && env.blocks.length > 0, (rule) => { const spec = specOf(rule.kind); if (spec) start(spec, rule); });
 
   const focusRow = (i: number) => setTimeout(() => list.current?.querySelectorAll<HTMLElement>(".hb-block")[i]?.focus(), 0);
   const move = (i: number, by: -1 | 1) => {
@@ -157,11 +167,10 @@ export function BlockList({ label, blocks, onChange, kinds, problems, answer, ne
         </ul>
       )}
       {adding && (
-        <AddBlockDialog kinds={kinds} onClose={() => setAdding(false)}
-          onPick={(spec) => { setAdding(false); setEditing({ index: blocks.length, block: newBlock(spec), isNew: true, spec }); }} />
+        <AddBlockDialog kinds={kinds} onClose={() => setAdding(false)} onPick={start} />
       )}
       {editing && (
-        <BlockDialog spec={editing.spec} block={editing.block} isNew={editing.isNew} problems={editing.isNew ? [] : blockProblems(problems, editing.index)} repeat={repeat}
+        <BlockDialog spec={editing.spec} block={editing.block} isNew={editing.isNew} problems={editing.isNew ? [] : blockProblems(problems, editing.index)} repeat={repeat} hint={editing.hint}
           onOk={done} onCancel={() => setEditing(null)} />
       )}
     </div>

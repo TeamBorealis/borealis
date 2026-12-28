@@ -8,7 +8,8 @@ import { haptic } from "../../lib/haptics";
 import { setStatus } from "../../state/status";
 import { errorMessage, useAsync } from "../../state/useAsync";
 import { DescriptionPane, ElementDetailView, EmptyPane } from "../builder/DescriptionPane";
-import { Editor, editionOf, editorTabs } from "./Editor";
+import { Editor, editorTabs } from "./Editor";
+import { editionOf } from "./editions";
 import { BulkActions, type BulkDone } from "./BulkActions";
 import { Categories, ElementList, type ExtraCategory, KindChips } from "./ElementList";
 import { KeysDialog } from "./KeysDialog";
@@ -18,7 +19,10 @@ import { SpellLists, type SpellListsHandle } from "./SpellLists";
 import { WhereUsed } from "./WhereUsed";
 import { useCreatorKeys } from "./keymap";
 import { ADD_BLOCK_EVENT } from "./blocks/BlockList";
-import { type CopyChoice, NewElementFlyout, creatableKinds } from "./NewElementFlyout";
+import { type CopyChoice, NewElementFlyout, type StartFrom, creatableKinds } from "./NewElementFlyout";
+import { FindButton } from "./find/FindButton";
+import { FindTargetProvider } from "./find/target";
+import { useFind } from "./find/useFind";
 import { rememberPack } from "./packs";
 import { countProblems, creatorStatus, fieldDomId, fieldKeyOf, tabOf } from "./problems";
 import { useDraft } from "./useDraft";
@@ -93,6 +97,8 @@ export function PackWorkspace() {
   const [written, setWritten] = useState(0);
   const lists = useRef<SpellListsHandle | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  /** What New element starts with when the search opened it (a kind, or where it starts from). */
+  const [newAs, setNewAs] = useState<{ kind: string | null; start?: StartFrom }>({ kind: null });
   const [tryItOpen, setTryItOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"list" | "editor">("list");
   const filterRef = useRef<HTMLInputElement>(null);
@@ -212,17 +218,23 @@ export function PackWorkspace() {
     buttons: [{ id: "keep", label: "Keep editing" }, { id: "discard", label: "Discard" }, { id: "cancel", label: "Cancel" }],
   });
 
-  const openElement = async (row: HomebrewElementSummary) => {
-    if (row.id === openId) { setMobileView("editor"); return; }
+  /** Opens a saved element; its form, or null when the user (or an error) stopped it. */
+  const openElement = async (row: HomebrewElementSummary): Promise<HomebrewForm | null> => {
+    if (row.id === openId) { setMobileView("editor"); return draft.form; }
     try {
       if (row.hasDraft) {
         const saved = (await api.homebrewListDrafts()).find((d) => d.elementId === row.id);
         const r = await askUnsaved(saved);
-        if (r === "cancel") return;
+        if (r === "cancel") return null;
         if (r === "discard" && saved) { await api.homebrewDiscardDraft({ draftId: saved.draftId }); elements.reload(); }
       }
-      await show(await settleBase(await api.homebrewOpenDraft({ packId, elementId: row.id })));
-    } catch (e) { toast.push(errorMessage(e), "error"); }
+      const view = await settleBase(await api.homebrewOpenDraft({ packId, elementId: row.id }));
+      await show(view);
+      return view.form;
+    } catch (e) {
+      toast.push(errorMessage(e), "error");
+      return null;
+    }
   };
 
   /** A new element that was never saved: Keep editing resumes its draft by id; Discard drops it (item IDpe8). */
@@ -323,7 +335,7 @@ export function PackWorkspace() {
       .catch((e) => toast.push(errorMessage(e), "error"));
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const newOfKind = () => { if (listKind) void createElement(listKind.id, "").catch((e) => toast.push(errorMessage(e), "error")); };
+  const newOfKind = () => { if (listKind) void leaveLists().then((left) => (left ? createElement(listKind.id, "") : undefined)).catch((e) => toast.push(errorMessage(e), "error")); };
 
   const duplicate = async () => {
     if (!openId) return;
@@ -363,12 +375,15 @@ export function PackWorkspace() {
   /** A child of the open element (WB-16): what is pending is sent first, then the backend makes the child inside the
    * draft (`homebrew_new_draft {parentId}`), and its answer is one undoable edit (with `place`'s changes). */
   const newChild = async (kindId: string, place?: (form: HomebrewForm, key: string) => HomebrewForm, parentKey?: string): Promise<string | null> => {
-    const draftId = draft.view?.draftId;
+    // the search makes one in an element it has only just opened: never in the draft of an older render
+    const draftId = draft.openId();
     if (!draftId) return null;
     try {
       if (!(await draft.flush())) return null;
       // `parentKey`: inside that child of the draft (a variant's own feature, a trait's lineage option)
       const view = await api.homebrewNewDraft({ packId, kind: kindId, parentId: draftId, ...(parentKey ? { parentKey } : {}) });
+      // another element was opened meanwhile: this answer is not its form
+      if (draft.openId() !== draftId) return null;
       const holder = parentKey ? findForm(view.form, parentKey) : view.form;
       const key = holder?.children[holder.children.length - 1]?.key;
       if (!key) return null;
@@ -401,6 +416,17 @@ export function PackWorkspace() {
       return false;
     }
   };
+
+  const newElement = (kind: string | null = null, start?: StartFrom) => { setNewAs({ kind, ...(start ? { start } : {}) }); setNewOpen(true); };
+  const find = useFind({
+    kinds: kinds.data ?? [], form: draft.form, rows, packId, edition: pack?.rulesets.length === 1 ? pack.rulesets[0]! : null,
+    toEditor: async () => { if (!(await leaveLists())) return false; setMobileView("editor"); return true; },
+    setTab, openElement, show, newChild, tryIt,
+    // SPELL LISTS would hide the element it makes
+    newElement: async (kind, start) => { if (await leaveLists()) newElement(kind, start); },
+    spellLists: () => { setPane("lists"); setMobileView("list"); },
+    keys: () => setKeysOpen(true),
+  });
 
   useCreatorKeys({
     save: () => void (pane === "lists" ? lists.current?.save() : save()),
@@ -460,17 +486,17 @@ export function PackWorkspace() {
   );
   const spellLists = <SpellLists key={packId} packId={packId} narrow={narrow} described={described} onDescribe={setDescribed} handle={lists} onSaved={() => setWritten((n) => n + 1)} />;
   const editor = openKind && draft.form
-    ? <Editor kind={openKind} kinds={kinds.data ?? []} draft={draft} tab={tab} onTab={setTab} narrow={narrow} preview={preview} tryItOpen={tryItOpen}
+    ? <FindTargetProvider value={find.finding}><Editor kind={openKind} kinds={kinds.data ?? []} draft={draft} tab={tab} onTab={setTab} narrow={narrow} preview={preview} tryItOpen={tryItOpen}
       actions={{ onSave: () => void save(), onTryIt: tryIt, onTryItClose: () => setTryItOpen(false), onDuplicate: () => void duplicate(), onJump: jump, onNewChild: newChild, onConfirmRemove: confirmRemove,
         onPackChanged: () => { elements.reload(); packs.reload(); setWritten((n) => n + 1); },
         overrideSaved: rows.some((r) => r.id === openId && r.override),
-        onReverted: () => { void draft.open(null); elements.reload(); packs.reload(); setWritten((n) => n + 1); } }} />
-    : <div className="hb-empty"><p>Choose an element in the list, or make a new one.</p><Button onClick={() => setNewOpen(true)} disabled={offered.length === 0}>New element</Button></div>;
+        onReverted: () => { void draft.open(null); elements.reload(); packs.reload(); setWritten((n) => n + 1); } }} /></FindTargetProvider>
+    : <div className="hb-empty"><p>Choose an element in the list, or make a new one.</p><Button onClick={() => newElement()} disabled={offered.length === 0}>New element</Button></div>;
   const chosen = rows.filter((r) => selected.has(r.id));
   const list = (
     <div className="hb-list-col">
       <ElementList kind={listKind} kinds={offered} rows={rows} unsaved={unsaved} drafts={newDrafts} onOpenDraft={(d) => void openNewDraft(d)} openId={openId} filter={filter} filterRef={filterRef} onFilter={setFilter}
-        onOpen={(r) => void openElement(r)} onNew={() => setNewOpen(true)} onDuplicate={() => void duplicate()}
+        onOpen={(r) => void openElement(r)} onNew={() => newElement()} onDuplicate={() => void duplicate()}
         selected={selected} onSelect={setSelected} selectMode={selectMode} onSelectMode={(on) => { setSelectMode(on); if (!on) setSelected(new Set()); }} />
       {(chosen.length > 1 || (selectMode && chosen.length > 0)) && (
         <BulkActions packId={packId} chosen={chosen} packs={packs.data ?? []} onDone={bulkDone} onClear={() => setSelected(new Set())}
@@ -487,6 +513,7 @@ export function PackWorkspace() {
           <Icon name="back" />{narrow && mobileView === "editor" ? `Back to ${listKind?.pluralLabel.toLowerCase() ?? "the list"}` : "All packs"}
         </button>
         <span className="hb-ws-pack">{pack?.name ?? ""}</span>
+        <FindButton onOpen={find.open} narrow={narrow} />
         {!narrow && <button type="button" className="hb-tool hb-keys-btn" title="Keyboard shortcuts" onClick={() => setKeysOpen(true)}>Keys</button>}
       </div>
       {errors.map((e) => <p key={e} className="hb-error-line" role="alert">{e}</p>)}
@@ -509,7 +536,8 @@ export function PackWorkspace() {
         </div>
       )}
       {keysOpen && <KeysDialog onClose={() => setKeysOpen(false)} />}
-      {newOpen && <NewElementFlyout kinds={kinds.data ?? []} initialKind={listKind?.id ?? null} onCreate={createElement} onClose={() => setNewOpen(false)} />}
+      {newOpen && <NewElementFlyout kinds={kinds.data ?? []} initialKind={newAs.kind ?? listKind?.id ?? null} initialStart={newAs.start} onCreate={createElement} onClose={() => setNewOpen(false)} />}
+      {find.dialog}
       {box}
     </div>
   );

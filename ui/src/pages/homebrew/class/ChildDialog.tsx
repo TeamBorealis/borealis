@@ -3,6 +3,7 @@ import type { HomebrewFieldSpec, HomebrewForm, HomebrewKindDescriptor, HomebrewP
 import { Button, Dialog, NumericUpDown } from "../../../components";
 import { PreservedList } from "../blocks/BlockDialog";
 import { FieldView } from "../FieldView";
+import { FindOwner } from "../find/target";
 import { editionNote, holdsValue, otherEdition } from "../editions";
 import { useDialogUndoKeys } from "../keymap";
 import { childProblems, levelOfChild, nameOf, withChild, withChildLevel } from "./children";
@@ -138,7 +139,7 @@ export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }
   return (
     <Dialog title={`${label}: ${nameOf(child, `New ${label.toLowerCase()}`)}`} onClose={onClose} className="hb-child-dialog" wide
       footer={<><Button variant="danger" onClick={onRemove}>Remove from {nameOf(editing.form, "the class")}</Button><Button variant="primary" onClick={onClose}>Done</Button></>}>
-      <div className="hb-child-body" data-child={childKey} ref={body}>
+      <FindOwner owner={childKey}><div className="hb-child-body" data-child={childKey} ref={body}>
         <div className="mg-grid two">
           {fields.filter((f) => f.tab === "general").map((f, i) => (
             <FieldViewWithLevel key={f.key} first={i === 0} level={level} onLevel={(n) => editing.edit((form) => withChildLevel(form, levelField!, childKey, n))}>
@@ -158,7 +159,7 @@ export function ChildDialog({ editing, childKey, levelField, onRemove, onClose }
           </div>
         ))}
         <PreservedList parts={child.preserved} onRemove={(key) => editing.edit((form) => withChild(form, childKey, { ...child, preserved: child.preserved.filter((p) => p.key !== key) }))} />
-      </div>
+      </div></FindOwner>
     </Dialog>
   );
 }

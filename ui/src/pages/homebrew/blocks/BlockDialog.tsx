@@ -27,6 +27,8 @@ export interface BlockDialogProps {
   onCancel: () => void;
   /** "Also gained again at levels" (a class feature's block, spec 4.5): the levels its copies are written at. */
   repeat?: boolean;
+  /** What is left to do in a rule the search opened. */
+  hint?: string;
 }
 
 /** "A", "A and B", "A, B and C". */
@@ -59,7 +61,7 @@ export function PreservedList({ parts, onRemove, label = "Kept from the original
  * engine reads requirements, an Expert toggle for rarely used fields, and the parts kept from the original with Remove.
  * Swiping the phone sheet down (or Escape) cancels; it asks first only when something was changed (spec 16, O4 B).
  */
-export function BlockDialog({ spec, block, isNew, problems, onOk, onCancel, repeat = false }: BlockDialogProps) {
+export function BlockDialog({ spec, block, isNew, problems, onOk, onCancel, repeat = false, hint }: BlockDialogProps) {
   const env = useCreatorEnv();
   const api = useApi();
   const confirm = useConfirm();
@@ -108,6 +110,7 @@ export function BlockDialog({ spec, block, isNew, problems, onOk, onCancel, repe
       footer={<><Button onClick={() => void cancel()}>Cancel</Button><Button variant="primary" onClick={ok}>OK</Button></>}>
       <WithExpert expert={expert}>
         <div className="hb-block-body">
+          {hint && <p className="hb-rule-hint" role="note">{hint}</p>}
           {spec.levelGated && (
             <div className="mg-f hb-field">
               <label htmlFor={levelId}>From level</label>

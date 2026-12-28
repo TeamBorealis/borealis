@@ -8,7 +8,7 @@ import { type RefObject, useEffect, useRef } from "react";
  */
 export type CreatorActionId =
   | "save" | "undo" | "redo" | "newElement" | "duplicate" | "focusFilter" | "tryIt" | "tab" | "rename"
-  | "addBlock" | "editBlock" | "deleteBlock" | "moveUp" | "moveDown";
+  | "find" | "addBlock" | "editBlock" | "deleteBlock" | "moveUp" | "moveDown";
 
 export interface CreatorAction {
   id: CreatorActionId;
@@ -33,6 +33,7 @@ export const CREATOR_KEYMAP: readonly KeyBinding[] = [
   { keys: "Ctrl+Shift+Z", action: "redo", label: "Redo", scope: "creator" },
   { keys: "Ctrl+Shift+N", action: "newElement", label: "New element of the selected kind", scope: "creator" },
   { keys: "Ctrl+D", action: "duplicate", label: "Duplicate the element", scope: "creator" },
+  { keys: "Ctrl+K", action: "find", label: "Find where to do something", scope: "creator" },
   { keys: "Ctrl+F", action: "focusFilter", label: "Filter the element list", scope: "creator" },
   { keys: "Ctrl+T", action: "tryIt", label: "Try it", scope: "creator" },
   { keys: "Ctrl+1..9", action: "tab", label: "Editor sub-tabs", scope: "creator" },
@@ -53,7 +54,7 @@ export interface KeyLike {
   altKey: boolean;
 }
 
-const CTRL_KEYS: Readonly<Record<string, CreatorActionId>> = { s: "save", d: "duplicate", f: "focusFilter", t: "tryIt" };
+const CTRL_KEYS: Readonly<Record<string, CreatorActionId>> = { s: "save", d: "duplicate", f: "focusFilter", t: "tryIt", k: "find" };
 
 function withModifier(k: string, shift: boolean): CreatorAction | null {
   if (k === "z") return { id: shift ? "redo" : "undo" };
@@ -87,7 +88,7 @@ export function matchBlockKey(e: KeyLike): CreatorAction | null {
 export type CreatorHandlers = Partial<Record<CreatorActionId, (action: CreatorAction) => void>>;
 
 /** True while a modal dialog or flyout is open: its own keys (Escape, typing) win and the creator keys wait. */
-const modalOpen = (): boolean => document.querySelector('[aria-modal="true"]') !== null;
+export const modalOpen = (): boolean => document.querySelector('[aria-modal="true"]') !== null;
 
 /**
  * Runs the creator's global keys while mounted. A key with a handler is taken: its default (the browser's own undo, find,
