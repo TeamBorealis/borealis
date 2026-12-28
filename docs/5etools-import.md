@@ -128,3 +128,5 @@ require at least 97% of entries converted (at most 260 skipped and 440 partial),
 packs and 12,000 elements, and a clean level 1-20 sweep of at least 25 classes and 300
 subclasses.
 - Spell class lists need `generated/gendata-spell-source-lookup.json`; without it spells have no class `supports`.
+  Classes under `classVariant` count when the entry is defined in the spell's own source; a class that another
+  source adds to a spell is an optional rule and is left out.
