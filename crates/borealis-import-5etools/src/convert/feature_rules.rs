@@ -20,6 +20,8 @@ use serde_json::{json, Value};
 pub const MASTERY_KEY: &str = "weapon_mastery";
 /// Class table column holding the Weapon Mastery count.
 const MASTERY_COLUMN: &str = "weapon mastery";
+/// Pact slot columns printed without a spell filter link; the class's casting states them.
+const SLOT_COLUMNS: [&str; 2] = ["spell_slots", "slot_level"];
 /// Prefix of the core skill Expertise options (`ID_EXPERTISE_SKILL_ARCANA`).
 const EXPERTISE_PREFIX: &str = "ID_EXPERTISE_SKILL_";
 const PROFICIENCY_PREFIX: &str = "ID_PROFICIENCY_SKILL_";
@@ -218,9 +220,44 @@ fn weapon_mastery(lower: &str) -> Option<Rule> {
     ))
 }
 
-/// `Class.data.progression` entries read from the class table columns (`weapon_mastery`).
+/// A class table cell as the bundled classes write it: `2`, `"+2"`, `"1d6"`, `"+10ft"`.
+fn table_cell(cell: &Value) -> Option<Value> {
+    let number = |v: &Value| {
+        v.as_i64()
+            .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+    };
+    if let Some(n) = number(cell) {
+        return Some(Value::from(n));
+    }
+    if let Some(text) = cell.as_str() {
+        return Some(Value::from(crate::text::strip_tags(text)));
+    }
+    match cell.get("type").and_then(Value::as_str)? {
+        "bonus" => Some(Value::from(format!("+{}", number(cell.get("value")?)?))),
+        "bonusSpeed" => match number(cell.get("value")?)? {
+            0 => Some(Value::from(0)),
+            n => Some(Value::from(format!("+{n}ft"))),
+        },
+        "dice" => {
+            let dice: Option<Vec<String>> = cell
+                .get("toRoll")?
+                .as_array()?
+                .iter()
+                .map(|d| Some(format!("{}d{}", d.get("number")?, d.get("faces")?)))
+                .collect();
+            dice.filter(|d| !d.is_empty())
+                .map(|d| Value::from(d.join("+")))
+        }
+        _ => None,
+    }
+}
+
+/// `Class.data.progression` read from the class table: one list per column (`rages`,
+/// `sneak_attack`, `weapon_mastery`), keyed as the bundled classes key them. The spell columns
+/// link to a spell filter and are left out: the class's casting states them.
 #[must_use]
 pub fn table_progression(groups: &[Value]) -> Option<Value> {
+    let mut out = serde_json::Map::new();
     for g in groups {
         let (Some(labels), Some(rows)) = (
             g.get("colLabels").and_then(Value::as_array),
@@ -228,23 +265,28 @@ pub fn table_progression(groups: &[Value]) -> Option<Value> {
         ) else {
             continue;
         };
-        let Some(ci) = labels.iter().position(|l| {
-            l.as_str()
-                .is_some_and(|s| crate::text::strip_tags(s).eq_ignore_ascii_case(MASTERY_COLUMN))
-        }) else {
-            continue;
-        };
-        let values: Option<Vec<i64>> = rows
-            .iter()
-            .map(|r| {
-                let cell = r.get(ci)?;
-                cell.as_i64()
-                    .or_else(|| cell.as_str().and_then(|s| s.trim().parse().ok()))
-            })
-            .collect();
-        return values.map(|v| json!({ MASTERY_KEY: v }));
+        for (ci, label) in labels.iter().enumerate() {
+            let Some(label) = label.as_str().filter(|l| !l.contains("{@filter")) else {
+                continue;
+            };
+            let key = crate::text::strip_tags(label)
+                .to_lowercase()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join("_");
+            if SLOT_COLUMNS.contains(&key.as_str()) {
+                continue;
+            }
+            let cells: Option<Vec<Value>> = rows
+                .iter()
+                .map(|r| r.get(ci).and_then(table_cell))
+                .collect();
+            if let Some(cells) = cells.filter(|c| !c.is_empty()) {
+                out.entry(key).or_insert(Value::Array(cells));
+            }
+        }
     }
-    None
+    (!out.is_empty()).then_some(Value::Object(out))
 }
 
 #[cfg(test)]
@@ -424,11 +466,34 @@ mod tests {
             "rows": [["2", "3"], ["2", "4"]]})];
         assert_eq!(
             table_progression(&groups),
-            Some(json!({"weapon_mastery": [3, 4]}))
+            Some(json!({"second_wind": [2, 2], "weapon_mastery": [3, 4]}))
         );
+        assert_eq!(table_progression(&[json!({"title": "Spells"})]), None);
+    }
+
+    #[test]
+    fn every_column_of_the_class_table_is_a_progression_list() {
+        // GitHub #133: Rage's uses, Focus Points and Sneak Attack dice come from these lists
+        let groups = [
+            json!({"colLabels": ["Rages", "Rage Damage", "Martial Arts", "Unarmored Movement"],
+                "rows": [
+                    ["2", {"type": "bonus", "value": 2},
+                     {"type": "dice", "toRoll": [{"number": 1, "faces": 6}]},
+                     {"type": "bonusSpeed", "value": 0}],
+                    [3, {"type": "bonus", "value": 3},
+                     {"type": "dice", "toRoll": [{"number": 1, "faces": 8}]},
+                     {"type": "bonusSpeed", "value": 10}]]}),
+            json!({"colLabels": ["{@filter Cantrips|spells|level=0}", "Spell Slots", "Slot Level"],
+                "rows": [[2, 1, "1st"], [2, 2, "1st"]]}),
+        ];
         assert_eq!(
-            table_progression(&[json!({"colLabels": ["Rages"], "rows": [[2]]})]),
-            None
+            table_progression(&groups),
+            Some(json!({
+                "rages": [2, 3],
+                "rage_damage": ["+2", "+3"],
+                "martial_arts": ["1d6", "1d8"],
+                "unarmored_movement": [0, "+10ft"],
+            }))
         );
     }
 }

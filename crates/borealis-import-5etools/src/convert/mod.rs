@@ -27,6 +27,7 @@ pub mod spell;
 pub mod spell_blocks;
 pub mod spell_choices;
 pub mod spells_extra;
+pub mod srd_carry;
 pub mod stated_choices;
 
 use crate::ids::IdAlloc;
