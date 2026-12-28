@@ -8,10 +8,15 @@ import { setStatus as setStatusBar } from "../../state/status";
 import { describeIndexUpdate } from "./indexUpdateText";
 import { ImportReportDialog } from "./ImportReportDialog";
 import { Section } from "./Section";
+import { wordList } from "./wordList";
 
 /** First-fetch consent: shown before an index is added (nothing is verified until it is fetched). */
 export const sourceConsentText = (host: string) =>
   `This source is not verified by Borealis. Content will be downloaded from ${host} and converted on this device. Only add sources you trust and content you are entitled to use.`;
+
+/** The same consent for the sources of several `.index` files added together. */
+export const sourcesConsentText = (hosts: readonly string[]) =>
+  `These sources are not verified by Borealis. Content will be downloaded from ${wordList(hosts)} and converted on this device. Only add sources you trust and content you are entitled to use.`;
 
 const hostOf = (url: string): string | null => { try { return new URL(url).host || null; } catch { return null; } };
 

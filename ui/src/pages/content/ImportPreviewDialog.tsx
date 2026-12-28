@@ -7,10 +7,11 @@ import { BOTH_HELP, EDITION_OPTIONS } from "./BookEdition";
 import { useApi } from "../../state/ApiContext";
 import { closeInstallReport, dismissImportPreview, setImportBusy, showInstallReport, useImportPreviewState } from "../../state/importPreview";
 import { errorMessage } from "../../state/useAsync";
-import { addIndexSource } from "./addIndexSource";
-import { sourceConsentText } from "./IndexesTab";
+import { addIndexSources } from "./addIndexSource";
+import { sourceConsentText, sourcesConsentText } from "./IndexesTab";
 import { ImportIssues } from "./ImportIssues";
 import { ImportReportDialog } from "./ImportReportDialog";
+import { wordList } from "./wordList";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -20,8 +21,7 @@ const NAMES_SHOWN = 5;
 const listWords = (names: readonly string[]): string => {
   const shown = names.slice(0, NAMES_SHOWN);
   const more = names.length - shown.length;
-  const all = more > 0 ? [...shown, `${more} more`] : shown;
-  return all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
+  return wordList(more > 0 ? [...shown, `${more} more`] : shown);
 };
 
 /** H1OPU (spec 10.3): what Replace takes from local characters, in plain words. */
@@ -70,17 +70,25 @@ export function ImportPreviewDialog({ preview }: { preview: ImportPreview }) {
   const homebrew = preview.homebrew;
   const none = preview.converted === 0 && !preview.homebrew; // a homebrew pack file installs even with only its book
   const confirm = useConfirm();
-  const source = none ? preview.indexUrl : undefined;
+  const indexes = none ? preview.indexSources ?? [] : [];
+  const sources = indexes.flatMap((i) => (i.url ? [{ fileName: i.fileName, url: i.url }] : []));
+  const noAddress = indexes.filter((i) => !i.url).map((i) => i.fileName);
+  const several = sources.length > 1;
   const [progress, setProgress] = useState<ContentProgress | null>(null);
   useEffect(() => api.subscribe("content:progress", setProgress), [api]);
-  /** A lone .index has nothing to import here: add it as a content source and download what it lists, as Indexes > Fetch does. */
-  const addSource = async () => {
-    if (!source) return;
-    const host = new URL(source).host;
-    const known = (await api.listIndexes().catch(() => [])).some((i) => i.url === source);
-    if (!known && (await confirm({ title: "Add content source", body: sourceConsentText(host), confirmLabel: "Add source" })) !== "confirm") return;
+  /** .index files have nothing to import here: add them as content sources and download what they list, as Indexes > Fetch does. */
+  const addSources = async () => {
+    if (!sources.length) return;
+    const known = await api.listIndexes().catch(() => []);
+    const hosts = [...new Set(sources.filter((s) => !known.some((i) => i.url === s.url)).map((s) => new URL(s.url).host))];
+    if (hosts.length) {
+      const consent = several
+        ? { title: `Add ${sources.length} content sources`, body: sourcesConsentText(hosts), confirmLabel: "Add sources" }
+        : { title: "Add content source", body: sourceConsentText(hosts[0]!), confirmLabel: "Add source" };
+      if ((await confirm(consent)) !== "confirm") return;
+    }
     setImportBusy(true);
-    const r = await addIndexSource(api, source);
+    const r = await addIndexSources(api, sources.map((s) => s.url));
     toast.push(r.text, r.tone);
     if (r.tone === "error") { setImportBusy(false); return; }
     dismissImportPreview(api);
@@ -117,18 +125,22 @@ export function ImportPreviewDialog({ preview }: { preview: ImportPreview }) {
   const summaryLine = homebrew
     ? `${plural(preview.converted, "element")} will be added as the homebrew pack "${copyOnly ? homebrew.copyName : preview.packName}", editable in Homebrew.`
     : `${plural(preview.converted, "element")} from ${plural(preview.fileCount, "file")} will be added as "${preview.packName}".`;
+  const sourceLine = several
+    ? `${listWords(sources.map((s) => s.fileName))} list files to download. Add them as content sources to get them.`
+    : `${sources[0]?.fileName ?? preview.packName} lists files to download. Add it as a content source to get them.`;
   const { errors, warnings } = preview.summary;
   return (
     <Modal title="Import preview" wide className="aur-rep-dlg" onClose={() => dismissImportPreview(api)}
-      footer={<><Button onClick={() => dismissImportPreview(api)}>Cancel</Button>{source
-        ? <Button variant="primary" disabled={busy} onClick={() => void addSource()}>Add as source</Button>
+      footer={<><Button onClick={() => dismissImportPreview(api)}>Cancel</Button>{sources.length
+        ? <Button variant="primary" disabled={busy} onClick={() => void addSources()}>{several ? "Add as sources" : "Add as source"}</Button>
         : installButtons}</>}>
       <div className="stack">
-        <Alert tone={none ? "danger" : errors ? "warning" : "success"}>
-          {source ? `${preview.packName} lists files to download. Add it as a content source to get them.` : none ? `Nothing in ${preview.packName} can be imported.` : summaryLine}
+        <Alert tone={sources.length ? "info" : none ? "danger" : errors ? "warning" : "success"}>
+          {sources.length ? sourceLine : none ? `Nothing in ${preview.packName} can be imported.` : summaryLine}
+          {noAddress.length > 0 && ` ${listWords(noAddress)} ${noAddress.length > 1 ? "have" : "has"} no download address, so ${noAddress.length > 1 ? "they" : "it"} can't be added as a source.`}
           {!none && preview.skipped > 0 && ` ${preview.skipped} skipped.`}
         </Alert>
-        {source && busy && progress && progress.phase !== "done" && <div><ProgressBar label="Update progress" value={progress.done} max={Math.max(1, progress.total)} /><span className="small muted" role="status">{progress.message}</span></div>}
+        {sources.length > 0 && busy && progress && progress.phase !== "done" && <div><ProgressBar label="Update progress" value={progress.done} max={Math.max(1, progress.total)} /><span className="small muted" role="status">{progress.message}</span></div>}
         {preview.replacesExisting && !none && !homebrew && <Alert tone="warning">An installed pack named "{preview.packName}" will be replaced.</Alert>}
         {homebrew && preview.replacesExisting && <Alert tone="warning">You already have the pack "{preview.packName}". Replace it (your copy is kept in the trash for 30 days), or import this one as a copy, "{homebrew.copyName}".</Alert>}
         {copyOnly && <Alert tone="warning">Another pack already uses the code {homebrew?.code}, so this one is imported as a copy.</Alert>}
