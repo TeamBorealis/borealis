@@ -359,6 +359,15 @@ pub(crate) fn convert_plain(sh: &Shared, st: &mut State, ent: &Ent, is_subrace: 
         true,
         &spells_extra::inherited_abilities(&race.ability),
     );
+    let spells = {
+        let text = Renderer::plain(&race.entries);
+        let mut spells = spells;
+        spells_extra::slots_by_text(&mut spells.direct, &text);
+        for opt in &mut spells.options {
+            spells_extra::slots_by_text(&mut opt.rules, &text);
+        }
+        spells
+    };
     let spell_gate = gate_for(&["additionalSpells"]);
     let placed = spell_blocks::place(
         &Carrier {
@@ -443,6 +452,10 @@ pub(crate) fn convert_plain(sh: &Shared, st: &mut State, ent: &Ent, is_subrace: 
         let plain = Renderer::plain(&body);
         te.rules.extend(toughness_rule(&plain));
         te.sheet = Some(sheet_text(&short_text(&plain, 300)));
+        if ent.is_srd {
+            let species = if is_subrace { &parent_name } else { &own_name };
+            super::srd_carry::carry_trait(sh, species, &mut te);
+        }
         mech.push(grant(&tid, "Racial Trait"));
         extra_elements.push(te);
     }

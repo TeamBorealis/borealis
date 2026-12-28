@@ -199,6 +199,9 @@ fn normalize(name: &str) -> String {
         .collect()
 }
 
+/// A normalised name and the rules of the element that has it.
+type NamedRules = (String, Vec<Rule>);
+
 /// `(ruleset, class, subclass, feature)`, normalised; the subclass is empty for class features.
 type Key = (Ruleset, String, String, String);
 
@@ -220,6 +223,12 @@ pub struct SrdFeatures {
     /// `Class Feature` elements with a label tag), by `(ruleset, label, name)` normalised. A key
     /// printed twice is ambiguous and left out.
     option_elements: BTreeMap<(Ruleset, String, String), Option<SrdOption>>,
+    /// The SRD's species traits, by `(ruleset, species, trait)` normalised.
+    traits: BTreeMap<(Ruleset, String, String), SrdTrait>,
+    /// The SRD's species trait options, by `(ruleset, support tag)` normalised: name, rules.
+    trait_options: BTreeMap<(Ruleset, String), Vec<NamedRules>>,
+    /// The SRD's feats' rules, by `(ruleset, name)` normalised.
+    feat_rules: BTreeMap<(Ruleset, String), Vec<Rule>>,
     /// Names of the SRD's spells and option elements, by id.
     names: BTreeMap<String, String>,
 }
@@ -241,6 +250,15 @@ pub struct SrdOption {
     pub id: String,
     /// The option's rules.
     pub rules: Vec<Rule>,
+}
+
+/// One SRD species trait: its rules and sheet entry (2014 Breath Weapon: `1/Short Rest`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SrdTrait {
+    /// The trait's rules.
+    pub rules: Vec<Rule>,
+    /// The trait's sheet entry.
+    pub sheet: Option<Sheet>,
 }
 
 /// What a rule does, for [`missing_rules`]: rules of one group overlap (a spell granted by a
@@ -320,6 +338,39 @@ impl SrdFeatures {
         self.feats
             .get(&(ruleset, normalize(name)))
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// The rules of the SRD feat `name`.
+    #[must_use]
+    pub fn feat_rules(&self, ruleset: Ruleset, name: &str) -> &[Rule] {
+        self.feat_rules
+            .get(&(ruleset, normalize(name)))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The SRD trait `name` of `species`.
+    #[must_use]
+    pub fn species_trait(&self, ruleset: Ruleset, species: &str, name: &str) -> Option<&SrdTrait> {
+        self.traits
+            .get(&(ruleset, normalize(species), normalize(name)))
+    }
+
+    /// The rules of the one SRD option of the trait `trait_name` whose name holds `label`
+    /// (`Cloud Giant` in `Cloud's Jaunt (Cloud Giant)`); none when several do.
+    #[must_use]
+    pub fn trait_option(&self, ruleset: Ruleset, trait_name: &str, label: &str) -> &[Rule] {
+        let label = normalize(label);
+        let all = self
+            .trait_options
+            .get(&(ruleset, normalize(trait_name)))
+            .map_or(&[][..], Vec::as_slice);
+        let mut hits = all
+            .iter()
+            .filter(|(n, _)| !label.is_empty() && n.contains(&label));
+        match (hits.next(), hits.next()) {
+            (Some((_, rules)), None) => rules,
+            _ => &[],
+        }
     }
 
     /// Names of the SRD `Class Feature` options that support `tag` (the options of an
@@ -405,6 +456,47 @@ impl SrdFeatures {
         self.map.entry(key).or_default().push(feature);
     }
 
+    /// Index the species traits, their options and the feats of one SRD content file.
+    fn index_species(&mut self, file: &ContentFile, pack_ruleset: Option<Ruleset>) {
+        let by_id: BTreeMap<&str, &Element> =
+            file.elements.iter().map(|e| (e.id.as_str(), e)).collect();
+        for e in &file.elements {
+            let Some(ruleset) = e.ruleset.or(file.ruleset).or(pack_ruleset) else {
+                continue;
+            };
+            match e.ty.as_str() {
+                "Feat" => {
+                    self.feat_rules
+                        .insert((ruleset, normalize(&e.name)), e.rules.clone());
+                }
+                "Species Trait Option" => {
+                    for tag in &e.supports {
+                        self.trait_options
+                            .entry((ruleset, normalize(tag)))
+                            .or_default()
+                            .push((normalize(&e.name), e.rules.clone()));
+                    }
+                }
+                "Race" | "Species" | "Sub Race" => {
+                    let granted = e.rules.iter().filter_map(|r| match r {
+                        Rule::Grant(g) => by_id.get(g.id.as_str()),
+                        _ => None,
+                    });
+                    for t in granted.filter(|t| t.ty == "Racial Trait") {
+                        self.traits.insert(
+                            (ruleset, normalize(&e.name), normalize(&t.name)),
+                            SrdTrait {
+                                rules: t.rules.clone(),
+                                sheet: t.sheet.clone(),
+                            },
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// Index the class and subclass features of one SRD content file. The class comes from the
     /// feature's `data.class` or the file's Class element; the subclass from `data.subclass` or
     /// the Archetype element that grants it; the level from `data.level` or the granting rule.
@@ -414,6 +506,7 @@ impl SrdFeatures {
                 self.names.insert(e.id.clone(), e.name.clone());
             }
         }
+        self.index_species(file, pack_ruleset);
         let class = file.elements.iter().find(|e| e.ty == "Class");
         let mut granted: BTreeMap<&str, (Option<&str>, u32)> = BTreeMap::new();
         for owner in file

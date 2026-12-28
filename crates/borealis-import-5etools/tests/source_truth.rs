@@ -254,6 +254,9 @@ fn new_groups<'a>(before: &CharacterSnapshot, after: &'a CharacterSnapshot) -> V
         .collect()
 }
 
+/// Ids of the core pack's patterns of a two-step ability score increase.
+const COMBINATION: &str = "ID_INTERNAL_ABILITY_SCORE_IMPROVEMENT_COMBINATION_";
+
 fn ability_of(name: &str) -> Option<usize> {
     let n = name.trim();
     let inner = n
@@ -286,6 +289,10 @@ impl Cx<'_> {
     fn ability_sets(&self, after: &CharacterState, groups: &[Group<'_>]) -> Vec<AllocSet> {
         let mut out = Vec::new();
         for g in groups {
+            if let Some(set) = self.two_step_allocs(after, g) {
+                out.push(set);
+                continue;
+            }
             if g.ty == "Ability Score Improvement" {
                 let pool: Vec<(usize, String)> = g.slots[0]
                     .options
@@ -324,6 +331,57 @@ impl Cx<'_> {
             }
         }
         out
+    }
+
+    /// A 2024 background's ability scores, asked in two steps (GitHub #69): the pattern (`+2,
+    /// +1` or `+1, +1, +1`), then the picks the pattern opens. Every pattern is chosen and every
+    /// pick followed, each allocation read from the scores it changes.
+    fn two_step_allocs(&self, after: &CharacterState, g: &Group<'_>) -> Option<AllocSet> {
+        let [slot] = g.slots.as_slice() else {
+            return None;
+        };
+        if slot.options.is_empty() || !slot.options.iter().all(|o| o.id.starts_with(COMBINATION)) {
+            return None;
+        }
+        let base: Vec<i32> = self
+            .engine
+            .derive(after)
+            .abilities
+            .iter()
+            .map(|a| a.score)
+            .collect();
+        let mut set = AllocSet::new();
+        for o in &slot.options {
+            let pattern =
+                commands::select(self.engine, after, &slot.key, Choice::Element(o.id.clone()))
+                    .ok()?;
+            self.follow_picks(&pattern.state, &o.id, &base, &mut set);
+        }
+        Some(set)
+    }
+
+    /// Fill the open slots of `owner` in every way they allow; add what each does to the scores.
+    fn follow_picks(&self, s: &CharacterState, owner: &str, base: &[i32], out: &mut AllocSet) {
+        let snap = self.engine.derive(s);
+        let open = snap
+            .slots
+            .iter()
+            .find(|x| x.owner.id == owner && x.chosen.is_none() && x.requires_selection);
+        let Some(open) = open else {
+            out.insert(
+                (0..6)
+                    .map(|i| (i, snap.abilities[i].score - base[i]))
+                    .filter(|(_, d)| *d != 0)
+                    .collect(),
+            );
+            return;
+        };
+        for o in &open.options {
+            let pick = Choice::Element(o.id.clone());
+            if let Ok(next) = commands::select(self.engine, s, &open.key, pick) {
+                self.follow_picks(&next.state, owner, base, out);
+            }
+        }
     }
 
     /// A one-pick select whose every option is named after an ability (`Resilient (Strength)`):

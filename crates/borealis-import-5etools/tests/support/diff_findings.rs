@@ -16,14 +16,15 @@ const IMPORTER: Owner = Owner::Importer;
 /// Spellcasting feature), F10 (Circle of the Land land type, Nature's Ward), F14 (species
 /// `_versions` as options), F16 (Favored Enemy / Favored Terrain) and the importer half of F13
 /// fixed by det-5e-6; the PHB Warlock half of F13 fixed by the engine's T11 equivalence classes, 8bdb080;
+/// the rest of F13 no longer differs: both sides offer the same repeated names;
 /// F17 (Hunter's Prey family) and F18 (Dragon Ancestor) fixed by det-5e-9: the SRD's own
 /// stat-only Archetype Feature option selects are taken, `SrdFeatures::portable_feature`). The test fails while any Borealis-bug entry is still observed, and when an
 /// entry goes stale.
 pub const FINDINGS: &[Finding] = &[
     ("F8", "Half-Elf", &["select.Racial Trait", "select.List"], &[], Owner::Source,
      "encoding: the PHB Half-Elf's two +1 increases (`ability choose count 2`) import as one engine choice of two different abilities (a List of the 10 pairs, as the SRD 5.2.1 feats' increases); the SRD 5.1 pack offers two picks of five Racial Trait elements. The same allocations are reachable (source_truth ability (choice): 0 wrong) and the fill takes the same abilities; only the select shape differs"),
-    ("F13", "Dnd2024 Sorcerer", &["select.Class Feature", "select.Option"], &[], Owner::Engine,
-     "XPHB Metamagic select offers PHB and XPHB copies of each option (Careful Spell picked twice) (both sides now type it `Option`; det-5e-6)"),
     ("S1", "Dnd2014 Fighter/Champion Dragonborn", &["select.Condition", "select.Racial Trait"], &[], Owner::Source,
      "5etools PHB Dragonborn encodes Draconic Ancestry as `resist` choose-from-5 damage types (the 10-colour table is entry text only); the SRD pack offers the 10 ancestries"),
+    ("S2", "Dnd2024 Fighter/Champion Tiefling", &["play.sense.darkvision"], &[], Owner::Source,
+     "5etools gives the Abyssal Legacy version `darkvision: 120` while its own text (and the SRD) says 60 feet"),
 ];

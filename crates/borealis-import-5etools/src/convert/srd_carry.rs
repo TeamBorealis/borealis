@@ -5,9 +5,10 @@
 use super::build::custom;
 use super::{Ent, Shared};
 use crate::model::Feature;
-use crate::srd_mechanics::{free_casts, mechanics, FreeCast};
+use crate::srd_features::missing_rules;
+use crate::srd_mechanics::{free_casts, mechanics, trait_mechanics, with_usage, FreeCast};
 use crate::text::RefKind;
-use borealis_content::{GrantRule, Rule, Ruleset, Sheet};
+use borealis_content::{Element, GrantRule, Rule, Ruleset, Sheet};
 use serde_json::Value;
 
 /// The SRD feature an imported feature is, and what of it is taken.
@@ -103,21 +104,75 @@ pub fn srd_rules(
         mechanics(&own_range, &has_own)
     };
     let first = levels.iter().min().is_none_or(|m| f.level <= *m);
-    let sheet = srd.sheet.clone().filter(|s| {
-        is_srd
-            && first
-            && (s.usage.is_some()
-                || s.action.is_some()
-                || s.descriptions
-                    .iter()
-                    .any(|d| d.usage.is_some() || d.action.is_some()))
-    });
+    let sheet = srd
+        .sheet
+        .clone()
+        .filter(|s| is_srd && first && states_use(s));
     (!rules.is_empty() || sheet.is_some()).then(|| Carried {
         id: srd.id.clone(),
         whole: whole && !rules.is_empty(),
         rules,
         sheet,
     })
+}
+
+/// A species name without its version: `Goliath` of `Goliath; Cloud Giant Ancestry`,
+/// `Dragonborn` of `Dragonborn (Black)`.
+fn base_species(name: &str) -> &str {
+    name.split([';', '(']).next().unwrap_or(name).trim()
+}
+
+/// Give an SRD species' trait element the play rules and uses of the bundled trait of that
+/// name (Stonecunning's uses, Brave's advantage), which 5etools states in prose only.
+pub fn carry_trait(sh: &Shared, species: &str, el: &mut Element) {
+    let Some(ruleset) = el.ruleset else { return };
+    let index = sh.srd.features();
+    let Some(srd) = index.species_trait(ruleset, base_species(species), &el.name) else {
+        return;
+    };
+    let taken = missing_rules(&el.rules, &trait_mechanics(&srd.rules));
+    el.rules.extend(taken);
+    if let (Some(own), Some(theirs)) = (el.sheet.take(), &srd.sheet) {
+        el.sheet = Some(if states_use(theirs) {
+            with_usage(own, theirs)
+        } else {
+            own
+        });
+    }
+}
+
+/// The play rules of the bundled option of the species trait `trait_name` the import calls
+/// `label` (`Cloud Giant Ancestry`: Cloud's Jaunt's uses), of the kinds `own` lacks.
+#[must_use]
+pub fn option_rules(
+    sh: &Shared,
+    ruleset: Ruleset,
+    trait_name: &str,
+    label: &str,
+    own: &[Rule],
+) -> Vec<Rule> {
+    let short = ["Ancestry", "Lineage", "Legacy"]
+        .iter()
+        .find_map(|w| label.strip_suffix(w))
+        .unwrap_or(label);
+    let srd = sh.srd.features().trait_option(ruleset, trait_name, short);
+    missing_rules(own, &trait_mechanics(srd))
+}
+
+/// The play rules of the bundled feat `name` (Archery's attack bonus) of the kinds `own` lacks.
+#[must_use]
+pub fn feat_play_rules(sh: &Shared, ruleset: Ruleset, name: &str, own: &[Rule]) -> Vec<Rule> {
+    let srd = sh.srd.features().feat_rules(ruleset, name);
+    missing_rules(own, &trait_mechanics(srd))
+}
+
+fn states_use(sheet: &Sheet) -> bool {
+    sheet.usage.is_some()
+        || sheet.action.is_some()
+        || sheet
+            .descriptions
+            .iter()
+            .any(|d| d.usage.is_some() || d.action.is_some())
 }
 
 /// The class or subclass whose spells [`with_free_casts`] reads.

@@ -65,6 +65,33 @@ pub const IMPORTED_KINDS: [&str; 8] = [
     "weapon_mastery",
 ];
 
+/// Engine rule kinds of the SRD species traits and feats that are play mechanics: copied.
+pub const TRAIT_KINDS: [&str; 12] = [
+    "attack_bonus",
+    "carry_capacity_size_bonus",
+    "damage_die_floor",
+    "damage_scaling",
+    "extra_attack_damage_modifier",
+    "heroic_inspiration",
+    "initiative_swap",
+    "movement_mode",
+    "resource",
+    "save_advantage",
+    "save_advantage_check",
+    "spell_replace_on_level",
+];
+
+/// Engine rule kinds of the SRD species and feats the import states from its own fields.
+pub const TRAIT_IMPORTED_KINDS: [&str; 7] = [
+    "ability_increase",
+    "cantrip_swap",
+    "grant_spell",
+    "select_feat",
+    "select_param",
+    "select_size",
+    "spell_free_cast",
+];
+
 /// Grant types copied: elements of the core rules, with no 5etools twin the import grants.
 const GRANT_TYPES: [&str; 4] = ["Proficiency", "Language", "Condition", "Vision"];
 /// Internal grants that are a mechanic (SRD 5.1 Feral Instinct).
@@ -118,6 +145,22 @@ pub fn mechanics(rules: &[Rule], has_own: &dyn Fn(&str) -> bool) -> Vec<Rule> {
                 .is_some_and(gates_spells),
             Rule::Custom(c) => MECHANIC_KINDS.contains(&c.kind.as_str()),
             Rule::Unknown(_) => false,
+        })
+        .cloned()
+        .collect()
+}
+
+/// The play rules of an SRD species trait, trait option or feat: its engine rules of
+/// [`TRAIT_KINDS`] and the texts they read (`draconic ancestry damage type`). Numbers, grants
+/// and choices come from the entry's own fields.
+#[must_use]
+pub fn trait_mechanics(rules: &[Rule]) -> Vec<Rule> {
+    rules
+        .iter()
+        .filter(|r| match r {
+            Rule::Custom(c) => TRAIT_KINDS.contains(&c.kind.as_str()),
+            Rule::Stat(s) => s.inline == Some(true),
+            _ => false,
         })
         .cloned()
         .collect()

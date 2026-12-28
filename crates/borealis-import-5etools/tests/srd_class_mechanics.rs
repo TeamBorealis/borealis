@@ -6,7 +6,9 @@
 use borealis_content::{ContentFile, ContentStoreBuilder, Rule, Ruleset};
 use borealis_engine::commands::{self, slot_key};
 use borealis_engine::{CharacterSnapshot, Choice, Engine};
-use borealis_import_5etools::srd_mechanics::{IMPORTED_KINDS, MECHANIC_KINDS};
+use borealis_import_5etools::srd_mechanics::{
+    IMPORTED_KINDS, MECHANIC_KINDS, TRAIT_IMPORTED_KINDS, TRAIT_KINDS,
+};
 use borealis_import_5etools::{import_folder, ImportOptions};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -23,7 +25,7 @@ fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn bundled_kinds() -> BTreeSet<String> {
+fn bundled_kinds(types: &[&str]) -> BTreeSet<String> {
     let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
     let mut files = Vec::new();
     json_files(&content.join("srd-5.1"), &mut files);
@@ -33,7 +35,7 @@ fn bundled_kinds() -> BTreeSet<String> {
         .filter_map(|p| std::fs::read_to_string(p).ok())
         .filter_map(|t| ContentFile::from_json_str(&t).ok())
         .flat_map(|f| f.elements)
-        .filter(|e| matches!(e.ty.as_str(), "Class Feature" | "Archetype Feature"))
+        .filter(|e| types.contains(&e.ty.as_str()))
         .flat_map(|e| e.rules)
         .filter_map(|r| match r {
             Rule::Custom(c) => Some(c.kind),
@@ -44,11 +46,28 @@ fn bundled_kinds() -> BTreeSet<String> {
 
 #[test]
 fn every_rule_kind_of_the_bundled_classes_is_taken_or_stated_by_the_import() {
-    let kinds = bundled_kinds();
-    assert!(kinds.contains("resource"), "no bundled class rules read");
-    let listed: BTreeSet<String> = MECHANIC_KINDS
+    assert_listed(
+        &["Class Feature", "Archetype Feature"],
+        &MECHANIC_KINDS,
+        &IMPORTED_KINDS,
+    );
+}
+
+#[test]
+fn every_rule_kind_of_the_bundled_species_and_feats_is_taken_or_stated_by_the_import() {
+    assert_listed(
+        &["Species", "Racial Trait", "Species Trait Option", "Feat"],
+        &TRAIT_KINDS,
+        &TRAIT_IMPORTED_KINDS,
+    );
+}
+
+fn assert_listed(types: &[&str], taken: &[&str], stated: &[&str]) {
+    let kinds = bundled_kinds(types);
+    assert!(kinds.contains("resource"), "no bundled rules read");
+    let listed: BTreeSet<String> = taken
         .iter()
-        .chain(&IMPORTED_KINDS)
+        .chain(stated)
         .map(ToString::to_string)
         .collect();
     assert_eq!(
@@ -59,7 +78,7 @@ fn every_rule_kind_of_the_bundled_classes_is_taken_or_stated_by_the_import() {
     assert_eq!(
         listed.difference(&kinds).collect::<Vec<_>>(),
         Vec::<&String>::new(),
-        "listed kinds no bundled class uses"
+        "listed kinds no bundled element uses"
     );
 }
 
