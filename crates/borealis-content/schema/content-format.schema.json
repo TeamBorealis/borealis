@@ -676,6 +676,10 @@
           "type": "string",
           "description": "Supports expression, see content-format.md 8.1 (may contain $(spellcasting:list) / $(spellcasting:slots))."
         },
+        "budget": {
+          "type": "string",
+          "description": "Name of a shared selection_budget rule whose points this selection slot spends."
+        },
         "optional": {
           "type": "boolean",
           "default": false
