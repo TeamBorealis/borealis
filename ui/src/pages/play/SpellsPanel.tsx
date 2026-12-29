@@ -60,7 +60,7 @@ function PrepMark({ spell }: { spell: SpellEntry }) {
   );
 }
 
-function SpellRow({ spell, play, selected, onSelect, other }: { spell: SpellEntry; play: PlayState; selected: boolean; onSelect: (id: string) => void; other: boolean }) {
+export function SpellRow({ spell, play, selected, onSelect, other }: { spell: SpellEntry; play: PlayState; selected: boolean; onSelect: (id: string) => void; other: boolean }) {
   // an Other Spells spell is cast only through its feature: without a slot or with its free cast (#117)
   const castable = !other || otherSpellCastable(spell, play);
   return (

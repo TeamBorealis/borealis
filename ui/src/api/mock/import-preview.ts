@@ -1,4 +1,4 @@
-import type { ImportFileInput, ImportPackResult, ImportPreview, PreviewDiagnostic, PreviewImportRequest, BookRuleset, UnresolvedRef } from "../types";
+import type { ImportFileInput, ImportPackResult, ImportPreview, IndexSource, PreviewDiagnostic, PreviewImportRequest, BookRuleset, UnresolvedRef } from "../types";
 import { apiError } from "./errors";
 import { issue, scanElements, xmlIssues } from "./import-issues";
 import { type MockBookEditions, bookKey, isBookRuleset } from "./book-editions";
@@ -8,7 +8,7 @@ const INSTALLED = /^ID_(PHB|WOTC|INTERNAL)_/;
 const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
 const stem = (n: string) => n.replace(/\.[^.]+$/, "");
 
-/** The https address a lone index updates from (its info/update/file/@url). */
+/** The https address an index updates from (its info/update/file/@url). */
 const sourceOf = (base64: string): string | undefined => {
   try {
     const url = /<update\b[^>]*>\s*<file\s[^>]*>/.exec(atob(base64))?.[0].match(/\burl="([^"]*)"/)?.[1]?.trim();
@@ -35,7 +35,11 @@ export class MockImportPreview {
     const listed: { index: string; name: string }[] = [];
     let skipped = 0;
     const indexFiles = files.filter((f) => /\.index$/i.test(f.fileName));
-    const sourceUrl = indexFiles.length === 1 ? sourceOf(indexFiles[0]!.contentBase64) : undefined;
+    // The real backend also leaves out a repeated address and an index that another one lists.
+    const indexSources = indexFiles.map((f): IndexSource => {
+      const url = sourceOf(f.contentBase64);
+      return { fileName: f.fileName.split("/").pop() ?? f.fileName, ...(url ? { url } : {}) };
+    });
     for (const f of files) {
       let text: string;
       try { text = atob(f.contentBase64); } catch { throw apiError("invalid_argument", "The file content is not valid base64."); }
@@ -78,7 +82,7 @@ export class MockImportPreview {
       converted: [...counts.values()].reduce((a, b) => a + b, 0), skipped,
       counts: [...counts].map(([type, count]) => ({ type, count })), summary: { errors: sev("error"), warnings: sev("warning"), infos: sev("info") },
       diagnostics, diagnosticsTruncated: false, unresolved, unresolvedTotal: unresolved.length, conditions, conditionsTotal: conditions.length, replacesExisting: false,
-      ...(sourceUrl && !texts.length && !folder ? { indexUrl: sourceUrl } : {}),
+      ...(!texts.length && !folder && indexSources.some((s) => s.url) ? { indexSources } : {}),
       books: editions.previewBooks(texts),
     };
     this.staged.set(preview.previewId, { preview, texts });

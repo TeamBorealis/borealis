@@ -315,3 +315,44 @@ fn clear_caches_removes_the_keyword_indexes_and_the_next_search_rebuilds() {
     assert_eq!(app.search_index_status().state, IndexState::Ready);
     assert!(dir.path().join("search/v1/manifest.json").is_file());
 }
+
+/// GitHub #140: a subclass row knows its class and edition, in the listing, before the index is built and from it.
+#[test]
+fn a_subclass_row_names_its_class() {
+    let (_dir, app) = state();
+    let subclasses = CompendiumQuery {
+        query: String::new(),
+        types: Some(vec!["archetype".into()]),
+        sources: None,
+        ruleset: None,
+        limit: 500,
+        offset: 0,
+    };
+    let listed = app.search_compendium(&subclasses).unwrap();
+    assert!(!listed.items.is_empty());
+    for row in &listed.items {
+        let class = row.subclass_of.as_deref().unwrap_or_default();
+        let year = if row.rulesets == [borealis_content::Ruleset::Dnd2024] {
+            "2024 "
+        } else {
+            "2014 "
+        };
+        assert!(class.starts_with(year), "{} belongs to {class:?}", row.id);
+    }
+
+    let champions = |app: &AppState| {
+        let page = app.search(&q(SearchScope::Lore, "champion")).unwrap();
+        let mut classes: Vec<_> = page
+            .items
+            .into_iter()
+            .filter(|h| h.title == "Champion")
+            .filter_map(|h| h.subclass_of)
+            .collect();
+        classes.sort();
+        classes.dedup();
+        classes
+    };
+    assert_eq!(champions(&app), ["2014 Fighter", "2024 Fighter"]);
+    app.build_search_index_now().expect("index builds");
+    assert_eq!(champions(&app), ["2014 Fighter", "2024 Fighter"]);
+}

@@ -954,12 +954,14 @@ pub fn generate_variant_items(variants: &[Value], bases: &[Value]) -> Vec<Value>
         // it did before its edition was known: the items it made keep their ids (a hoopak, a
         // crossbow bolt); a 2014 base yields nothing its 2024 reprint already yields by name
         let by_date = variant.get(crate::editions::EDITION_BY_DATE) == Some(&Value::Bool(true));
+        // a variant of a homebrew book for both editions fits the bases of both
+        let both = crate::editions::is_for_both_editions(variant);
         let mut made: Vec<(bool, Value)> = Vec::new();
         for base in bases {
             let Some(bm) = base.as_object() else { continue };
             // A 2014 variant applies to 2014 base items only, and a 2024 one to 2024 ones.
             let base_rs = crate::source::ruleset_of_entry(base);
-            if base_rs != variant_rs && !(by_date && base_rs == Ruleset::Dnd2014) {
+            if base_rs != variant_rs && !both && !(by_date && base_rs == Ruleset::Dnd2014) {
                 continue;
             }
             if !requires.iter().any(|r| requirement_matches(bm, r)) {

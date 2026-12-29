@@ -11,7 +11,8 @@
 //!   armor class, hit points, speed, the six scores with their modifiers, saving throws, skills, damage and condition
 //!   lines, senses, languages and challenge, then the sections;
 //! * SPELL LISTS edits a subclass's expanded list: the own subclass's `spellcasting.extends`, or the pack's append
-//!   for a loaded subclass, and a character of that subclass is offered the spell.
+//!   for a loaded subclass, and a character of that subclass is offered the spell; a new subclass of a class that casts
+//!   (an SRD class or a homebrew one, whose spellcasting is on a feature) can start its list there or on a feature.
 
 use borealis_authoring::form::FormState;
 use borealis_content::Ruleset as ContentRuleset;
@@ -29,6 +30,7 @@ use serde_json::json;
 use std::path::PathBuf;
 
 const CHAMPION: &str = "ID_2024_SUBCLASS_FIGHTER_CHAMPION";
+const FIGHTER: &str = "ID_WOTC_PHB_CLASS_FIGHTER";
 const WARLOCK: &str = "ID_WOTC_PHB_CLASS_WARLOCK";
 const FIEND: &str = "ID_WOTC_PHB_ARCHETYPE_OTHERWORLDLY_PATRON_FIEND";
 const BURNING_HANDS: &str = "ID_PHB_SPELL_BURNING_HANDS";
@@ -483,6 +485,169 @@ fn spell_lists_edit_an_own_subclass_s_expanded_list_in_its_extends() {
     let spells = warlock_spells(&app.state.hub().unwrap().engine, &sub);
     assert!(spells.contains(&CURE_WOUNDS.to_string()), "{spells:?}");
     assert!(!spells.contains(&BURNING_HANDS.to_string()), "{spells:?}");
+}
+
+/// The names of the subclasses SPELL LISTS offers an expanded list of.
+fn expanded_choices(app: &App) -> Vec<String> {
+    app.state
+        .homebrew_reference_options(
+            &HomebrewPickerTarget {
+                types: vec!["Expanded Spell List".into()],
+                tags: None,
+                multiple: None,
+            },
+            "",
+            &HomebrewPickerFilters::default(),
+            HomebrewPageRequest {
+                offset: 0,
+                limit: 500,
+            },
+            None,
+        )
+        .unwrap()
+        .items
+        .into_iter()
+        .map(|r| r.name)
+        .collect()
+}
+
+/// A new draft of `kind` with a child of kind `child` made inside it: the parent's fields and the child's.
+fn draft_with_child(
+    app: &App,
+    pack: &str,
+    (kind, fields): (&str, serde_json::Value),
+    (child, child_fields): (&str, serde_json::Value),
+) -> HomebrewDraftView {
+    let v = app
+        .state
+        .homebrew_new_draft(pack, kind, None, None, None)
+        .unwrap();
+    let v = app
+        .state
+        .homebrew_new_draft(pack, child, None, Some(&v.draft_id), None)
+        .unwrap();
+    let mut form = v.form.clone();
+    let set = |f: &mut FormState, values: serde_json::Value| {
+        for (k, x) in values.as_object().unwrap() {
+            f.fields.insert(k.clone(), x.clone());
+        }
+    };
+    set(form.children.last_mut().unwrap(), child_fields);
+    set(&mut form, fields);
+    let v = app.update(&v, &form);
+    let errors: Vec<&str> = v
+        .problems
+        .iter()
+        .filter(|p| p.severity == "error")
+        .map(|p| p.message.as_str())
+        .collect();
+    assert_eq!(errors, Vec::<&str>::new());
+    v
+}
+
+/// Saves a draft; the id of its main element.
+fn save(app: &App, v: &HomebrewDraftView) -> String {
+    app.state
+        .homebrew_save_draft(&v.draft_id, &Quiet)
+        .unwrap()
+        .element_ids[0]
+        .clone()
+}
+
+/// A saved new subclass "<name>" of a class, with one feature (no copy, no expanded list).
+fn new_subclass(app: &App, pack: &str, name: &str, class: (&str, &str)) -> String {
+    let v = draft_with_child(
+        app,
+        pack,
+        (
+            "subclass",
+            json!({"name": name, "parentClass": {"id": class.0, "name": class.1, "type": "Class"}}),
+        ),
+        ("subclassFeature", json!({"name": format!("{name} Gift")})),
+    );
+    save(app, &v)
+}
+
+#[test]
+fn spell_lists_offer_a_new_subclass_of_a_class_that_casts_and_start_its_list() {
+    // Arrange: new subclasses of an SRD caster, of a homebrew caster and of a class that doesn't cast
+    let app = App::new();
+    let pack = app.pack(Ruleset::Dnd2014);
+    let patron = new_subclass(&app, &pack, "Gloom Patron", (WARLOCK, "Warlock"));
+    let warden = save(
+        &app,
+        &draft_with_child(
+            &app,
+            &pack,
+            (
+                "class",
+                json!({"name": "Warden", "hitDie": "d10", "skills": {"count": 1, "skills":
+                    [{"id": "ID_PROFICIENCY_SKILL_ATHLETICS", "name": "Athletics", "type": "Proficiency"}]}}),
+            ),
+            (
+                "classFeature",
+                json!({"name": "Spellcasting", "casts": true, "casterType": "full", "ability": "Wisdom",
+                    "preparation": "prepared", "spellList": "Druid"}),
+            ),
+        ),
+    );
+    let circle = new_subclass(&app, &pack, "Circle of Gloom", (&warden, "Warden"));
+    new_subclass(&app, &pack, "Gloom Champion", (FIGHTER, "Fighter"));
+
+    // Assert: the casters' subclasses are choices, beside the lists loaded subclasses have; the Fighter's is not
+    assert_eq!(
+        expanded_choices(&app),
+        ["Circle of Gloom", "Gloom Patron", "The Fiend"]
+    );
+
+    // Act + Assert: a check starts the list, and a warlock of the new patron may learn the spell
+    let view = app.state.homebrew_expanded_list(&pack, &patron).unwrap();
+    assert!(view.own);
+    assert_eq!(view.count, 0);
+    let view = app
+        .state
+        .homebrew_set_expanded_list(&pack, &patron, &[CURE_WOUNDS.into()], &[], &Quiet)
+        .unwrap();
+    assert_eq!(view.count, 1);
+    let spells = warlock_spells(&app.state.hub().unwrap().engine, &patron);
+    assert!(spells.contains(&CURE_WOUNDS.to_string()), "{spells:?}");
+    // the homebrew class's subclass extends the list under its class's name
+    app.state
+        .homebrew_set_expanded_list(&pack, &circle, &[CURE_WOUNDS.into()], &[], &Quiet)
+        .unwrap();
+    let hub = app.state.hub().unwrap();
+    let sc = hub.store.element(&circle).unwrap().spellcasting.clone();
+    assert_eq!(sc.unwrap().name.as_deref(), Some("Warden"));
+}
+
+#[test]
+fn a_new_subclass_feature_s_added_spells_are_on_its_class_s_list() {
+    // Arrange + Act: a new patron whose feature adds Cure Wounds to the warlock's list
+    let app = App::new();
+    let pack = app.pack(Ruleset::Dnd2014);
+    let patron = save(
+        &app,
+        &draft_with_child(
+            &app,
+            &pack,
+            (
+                "subclass",
+                json!({"name": "Gloom Patron", "parentClass": {"id": WARLOCK, "name": "Warlock", "type": "Class"}}),
+            ),
+            (
+                "subclassFeature",
+                json!({"name": "Expanded Spell List", "expandedSpells":
+                    [{"id": CURE_WOUNDS, "name": "Cure Wounds", "type": "Spell"}]}),
+            ),
+        ),
+    );
+
+    // Assert: a warlock of it may learn the spell, and SPELL LISTS shows it as the pack's own
+    let spells = warlock_spells(&app.state.hub().unwrap().engine, &patron);
+    assert!(spells.contains(&CURE_WOUNDS.to_string()), "{spells:?}");
+    let view = app.state.homebrew_expanded_list(&pack, &patron).unwrap();
+    let row = view.rows.iter().find(|r| r.row.id == CURE_WOUNDS).unwrap();
+    assert!(row.on_list && row.removable);
 }
 
 /// A new item draft of `kind` with these field values.

@@ -14,7 +14,8 @@ use crate::universe::{UElem, Universe};
 /// Rule kind.
 pub const KIND: &str = "pact_weapon";
 
-fn covers(kinds: &[String], e: &UElem) -> bool {
+/// Is the weapon of one of `kinds` (`Simple Melee`, `Martial Ranged`, ...)? No kinds = every weapon.
+pub(crate) fn covers(kinds: &[String], e: &UElem) -> bool {
     kinds.is_empty()
         || kinds.iter().any(|k| {
             let tag = format!(

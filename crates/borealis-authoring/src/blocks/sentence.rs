@@ -588,6 +588,22 @@ fn custom(b: &BlockSpec, m: &Map<String, Value>, cx: &dyn SentenceContext) -> St
             f.or("skills", "skills"),
             f.or("value", "0")
         ),
+        "martial_arts_extend" => {
+            let weapons: Vec<_> = [w("weapon_kinds"), w("weapons")]
+                .into_iter()
+                .flatten()
+                .collect();
+            let light = f.m.get("light_armor") == Some(&Value::Bool(true));
+            match (weapons.is_empty(), light) {
+                (false, false) => format!("Monk weapons also include {}", weapons.join(", ")),
+                (false, true) => format!(
+                    "Monk weapons also include {}, and Monk features work in light armor",
+                    weapons.join(", ")
+                ),
+                (true, true) => "Monk features also work in light armor".to_string(),
+                (true, false) => "Adds nothing to Martial Arts yet".to_string(),
+            }
+        }
         "damage_reduction" => {
             let amount = [w("dice"), w("plus")]
                 .into_iter()

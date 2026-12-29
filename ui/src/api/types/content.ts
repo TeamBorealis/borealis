@@ -65,6 +65,8 @@ export interface SearchHit {
   highlights: [number, number][];
   /** The element to open; null for a rules section (`getSearchPassage`). */
   elementId: string | null;
+  /** The class of a subclass with its edition ("2024 Sorcerer"). */
+  subclassOf?: string;
 }
 
 /** A rules-text section with its licence attribution. */
@@ -230,8 +232,8 @@ export interface FiveToolsSource {
   /** Book abbreviation as used by the data folder (e.g. "PHB", "XPHB"). */
   abbr: string;
   name: string;
-  /** "mixed" when the source has entries of both editions. */
-  ruleset: Ruleset | "mixed";
+  /** "mixed" when the source has entries of both editions, "any" when its entries are for both (IM17). */
+  ruleset: Ruleset | "mixed" | "any";
   category: FiveToolsSourceCategory;
   /** Element counts by type found for this book. */
   counts: Record<string, number>;

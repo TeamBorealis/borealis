@@ -47,6 +47,10 @@ html.phone .hb-levels-wrap .hb-counter input { width: 48px; min-height: 36px; te
 .hb-children .hb-pick-btn { margin-top: 4px; }
 .hb-link { background: none; border: 0; padding: 0; color: var(--highlight); font: inherit; text-decoration: underline; cursor: pointer; }
 .hb-child-body { display: flex; flex-direction: column; gap: 8px; }
+/* Undo and Redo at the left end of the window's footer. */
+.hb-dialog-undo { display: flex; gap: 4px; margin-right: auto; }
+.hb-child-dialog .dialog-foot .hb-dialog-undo .btn { flex: 0 0 auto; }
+html.phone .hb-child-dialog .dialog-foot .hb-dialog-undo .btn { width: var(--ph-hit); padding: 0; }
 /* A subclass's grid (WB-18): the rows at the levels its class gives subclass features at. */
 .hb-marked-level th[scope="row"] { color: var(--highlight); }
 .hb-level-hint { color: var(--text-muted); font-style: italic; }

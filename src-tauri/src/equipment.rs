@@ -654,6 +654,7 @@ fn proxy_row(p: &ProxyEntry<'_>) -> ItemSummary {
             spell: None,
             armor: None,
             weapon: None,
+            subclass_of: None,
         },
         category: p.category.clone(),
         cost_cp: 0,

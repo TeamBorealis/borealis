@@ -14,6 +14,13 @@ export function tagsOf(form: HomebrewForm): string[] {
   return strings(form.kind === "spell" ? form.fields.spellLists : form.fields.tags);
 }
 
+/** The spell lists a class or subclass form declares: its casting features' Spell list, else the name they are cast
+ * under (the backend reads each saved feature's `spellcasting.list.supports`). */
+export function declaredLists(form: HomebrewForm): string[] {
+  return form.children.filter((c) => c.fields.casts === true)
+    .map((c) => str(c.fields.spellList) || str(c.fields.casterName) || str(form.fields.name)).filter(Boolean);
+}
+
 /** The new tags of a form: `tags` (or a spell's lists) with `add` added once and `remove` taken out (any case). */
 export function withTags(form: HomebrewForm, add: readonly string[], remove: readonly string[]): HomebrewForm {
   const key = form.kind === "spell" ? "spellLists" : "tags";

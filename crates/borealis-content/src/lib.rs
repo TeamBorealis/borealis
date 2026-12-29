@@ -9,6 +9,7 @@
 //!
 //! Bundled game content is SRD 5.1 / 5.2 only (CC-BY-4.0).
 
+pub mod edition_guess;
 pub mod element;
 pub mod error;
 pub mod expr;

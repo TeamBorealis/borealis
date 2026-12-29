@@ -109,6 +109,8 @@ export interface ElementSummary extends ElementRef {
   armor?: ArmorFacts;
   /** Weapon columns (weapons only). */
   weapon?: WeaponFacts;
+  /** The class of a subclass with its edition ("2024 Sorcerer"), on Compendium rows. */
+  subclassOf?: string;
 }
 
 export interface ElementFact {

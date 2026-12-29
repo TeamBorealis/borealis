@@ -13,9 +13,9 @@ export type EditionFilter = "all" | "dnd2014" | "dnd2024";
 export const groupOf = (s: FiveToolsSource): SourceGroupId =>
   s.category === "book" || s.category === "adventure" ? s.category : "other";
 
-/** Mixed sources have entries of both editions, so they match either filter. */
+/** Mixed sources have entries of both editions, and `any` ones are for both: they match either filter. */
 export const matchesEdition = (s: FiveToolsSource, edition: EditionFilter): boolean =>
-  edition === "all" || s.ruleset === edition || s.ruleset === "mixed";
+  edition === "all" || s.ruleset === edition || s.ruleset === "mixed" || s.ruleset === "any";
 
 export const matchesQuery = (s: FiveToolsSource, query: string): boolean => {
   const q = query.trim().toLowerCase();
@@ -23,7 +23,7 @@ export const matchesQuery = (s: FiveToolsSource, query: string): boolean => {
 };
 
 export const editionLabel = (r: FiveToolsSource["ruleset"]): string =>
-  r === "dnd2024" ? "2024" : r === "mixed" ? "Mixed" : "2014";
+  r === "dnd2024" ? "2024" : r === "mixed" ? "Mixed" : r === "any" ? "Both editions" : "2014";
 
 /** Visible sources of each non-empty group. */
 export function visibleGroups(sources: FiveToolsSource[], edition: EditionFilter, query: string) {

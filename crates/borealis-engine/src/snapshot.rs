@@ -213,6 +213,10 @@ pub struct SlotSnapshot {
     /// options, or when nothing would match even without the edition and the source restriction.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub empty_reason: Option<EmptyReason>,
+    /// An open Class list that offers classes: the ones only the other edition has. `None` without
+    /// option lists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_out: Option<OtherEditionOptions>,
     /// Content behind this choice that can't be read (GitHub #11, C1): its own filter, or options
     /// whose requirements can't be parsed. `None` without option lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -251,7 +255,7 @@ pub struct EmptyReason {
     pub restricted: u32,
 }
 
-/// Options of the other edition behind an empty slot.
+/// Options of the other edition that a slot does not offer.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OtherEditionOptions {
     /// Their edition.
@@ -328,6 +332,33 @@ pub struct FeatureDetail {
     /// B3 (GitHub #35): a pick added in the builder for an extra the DM grants.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub added: bool,
+}
+
+/// What using a feature takes on a turn (GitHub #123).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionType {
+    /// An action (Attack, Magic, Utilize, ...).
+    Action,
+    /// A Bonus Action.
+    BonusAction,
+    /// A Reaction.
+    Reaction,
+    /// None of them, with limited uses (Action Surge).
+    Other,
+}
+
+/// A feature the character uses on a turn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActionSnapshot {
+    /// Element id.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// What it takes; more than one when it has several uses.
+    pub types: Vec<ActionType>,
+    /// Name of the element that granted or offered it.
+    pub granted_by: String,
 }
 
 /// A statistic group with its sources.
@@ -969,6 +1000,10 @@ pub struct CharacterSnapshot {
     /// Features, traits and feats with descriptions, in registration order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub features: Vec<FeatureDetail>,
+    /// The features that take an action, a Bonus Action or a Reaction, and the other limited-use
+    /// ones, in registration order (GitHub #123).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<ActionSnapshot>,
     /// The displayed features' sheet text, one `Name: text` line each.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sheet_summary: String,

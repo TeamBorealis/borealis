@@ -242,7 +242,21 @@ pub fn scan_packs(library: &Path, limits: &Limits) -> Result<Vec<LocalItem>> {
         .collect()
 }
 
-/// Which pack defines which element id, to work out the packs a character needs.
+/// The file of a pack's overrides: elements that replace loaded ones, by id
+/// (`borealis_content::OVERRIDES_FILE`).
+const OVERRIDES_FILE: &str = "overrides.borealis-overrides";
+
+/// What the app knows about the selected characters and packs beyond their files.
+#[derive(Debug, Clone, Default)]
+pub struct Usage {
+    /// Ids of the elements each built character has, by character key: a class grants features
+    /// the character's file never names.
+    pub elements: BTreeMap<String, BTreeSet<String>>,
+    /// Packs that are switched off: what they change does not apply to any character.
+    pub disabled_packs: BTreeSet<String>,
+}
+
+/// Which pack defines or changes which element id, to work out the packs a character needs.
 #[derive(Debug, Clone, Default)]
 pub struct PackIndex {
     by_element: BTreeMap<String, BTreeSet<PackRef>>,
@@ -266,21 +280,31 @@ impl PackIndex {
         }
     }
 
-    /// Index every user pack in `library` by reading the `"id"` strings of its `.json` files.
+    /// Index every user pack in `library`: the ids of the elements its files define, and of the
+    /// elements it overrides or extends unless the pack is in `disabled`.
     ///
     /// # Errors
     /// I/O failure. Unparseable JSON files are skipped (the pack validator owns that complaint).
-    pub fn add_user_library(&mut self, library: &Path, limits: &Limits) -> Result<()> {
+    pub fn add_user_library(
+        &mut self,
+        library: &Path,
+        limits: &Limits,
+        disabled: &BTreeSet<String>,
+    ) -> Result<()> {
         for (key, dir) in list_packs(library)? {
             let pack = read_pack_dir(&dir, limits)?;
             let mut ids = Vec::new();
             for (rel, path) in &pack.files {
-                if !rel.ends_with(".json") {
+                if !rel.ends_with(".json") && rel != OVERRIDES_FILE {
                     continue;
                 }
                 let bytes = fs::read(path).map_err(|e| BundleError::io_at(path, e))?;
                 if let Ok(v) = serde_json::from_slice::<Value>(&bytes) {
-                    collect_ids(&v, &mut ids);
+                    ids.extend(ids_in(&v, "elements"));
+                    if !disabled.contains(&key) {
+                        ids.extend(ids_in(&v, "overrides"));
+                        ids.extend(ids_in(&v, "appends"));
+                    }
                 }
             }
             self.add_pack(&key, false, ids);
@@ -288,33 +312,31 @@ impl PackIndex {
         Ok(())
     }
 
-    /// Packs a character document refers to: every pack defining an element id that appears as a
-    /// string anywhere in the document. Sorted, without duplicates.
+    /// Packs a character needs: every pack defining or changing an element id that appears as a
+    /// string anywhere in its document or among the elements the built character has (`used`).
+    /// Sorted, without duplicates.
     #[must_use]
-    pub fn required_for(&self, character: &Value) -> Vec<PackRef> {
+    pub fn required_for(&self, character: &Value, used: &BTreeSet<String>) -> Vec<PackRef> {
         let mut found = BTreeSet::new();
-        visit_strings(character, &mut |s| {
-            if let Some(packs) = self.by_element.get(s) {
+        let mut look_up = |id: &str| {
+            if let Some(packs) = self.by_element.get(id) {
                 found.extend(packs.iter().cloned());
             }
-        });
+        };
+        visit_strings(character, &mut look_up);
+        used.iter().for_each(|id| look_up(id));
         found.into_iter().collect()
     }
 }
 
-fn collect_ids(v: &Value, out: &mut Vec<String>) {
-    match v {
-        Value::Object(map) => {
-            for (k, child) in map {
-                match (k.as_str(), child) {
-                    ("id", Value::String(s)) => out.push(s.clone()),
-                    _ => collect_ids(child, out),
-                }
-            }
-        }
-        Value::Array(items) => items.iter().for_each(|c| collect_ids(c, out)),
-        _ => {}
-    }
+/// The `id` of each entry of the content file's list `key`. Ids deeper inside an element name what
+/// it grants or offers, not what the pack defines.
+fn ids_in<'a>(file: &'a Value, key: &str) -> impl Iterator<Item = String> + 'a {
+    file.get(key)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.get("id")?.as_str().map(str::to_owned))
 }
 
 fn visit_strings(v: &Value, f: &mut impl FnMut(&str)) {

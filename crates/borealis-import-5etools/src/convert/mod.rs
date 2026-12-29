@@ -27,6 +27,7 @@ pub mod spell;
 pub mod spell_blocks;
 pub mod spell_choices;
 pub mod spells_extra;
+pub mod srd_carry;
 pub mod stated_choices;
 
 use crate::ids::IdAlloc;
@@ -307,9 +308,16 @@ impl State {
             mut partial,
         } = conv;
         let before = elements.len();
+        let both = crate::editions::is_for_both_editions(&ent.raw);
         let elements: Vec<Element> = elements
             .into_iter()
             .filter(|e| self.emitted.insert(e.id.clone()))
+            .map(|mut e| {
+                if both {
+                    e.ruleset = Some(Ruleset::Any);
+                }
+                e
+            })
             .collect();
         if elements.len() < before {
             partial.push(format!(

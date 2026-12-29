@@ -1,0 +1,29 @@
+/* Find in the creator: the search box in the pack's header, its dialog, and the mark on the place it leads to */
+.hb-find-btn { display: inline-flex; align-items: center; gap: 6px; height: 22px; min-height: 22px; width: 240px; margin-left: auto; padding: 0 8px; background: #1f1f1f; border: 1px solid #3a3a3a; border-radius: 2px; color: var(--text-secondary); font-size: 11px; text-align: left; cursor: pointer; }
+.hb-find-btn .icon { width: 12px; height: 12px; flex: none; }
+.hb-find-btn kbd { margin-left: auto; font: inherit; font-size: 10px; }
+@media (hover: hover) and (pointer: fine) { .hb-find-btn:hover { border-color: var(--accent); color: var(--text); } }
+.hb-find-btn + .hb-keys-btn { margin-left: 0; }
+
+.hb-find .dialog-body { min-height: 300px; }
+.hb-find-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.hb-find-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; cursor: pointer; }
+.hb-find-row[aria-selected="true"] { background: var(--accent-80); }
+@media (hover: hover) and (pointer: fine) { .hb-find-row:hover { background: var(--accent-20); } }
+.hb-find-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.hb-find-path { font-size: 10px; color: var(--text-secondary); }
+.hb-find-path > span { white-space: nowrap; }
+.hb-find-path .icon { width: 10px; height: 10px; vertical-align: -1px; margin: 0 2px; }
+.hb-find-help { margin-right: auto; font-size: 11px; color: var(--text-secondary); }
+.hb-find .hb-link { color: var(--text); }
+.hb-rule-hint { margin: 0 0 10px; padding: 6px 8px; border-left: 2px solid var(--accent); background: var(--accent-20); font-size: 11px; color: var(--text-body); }
+
+.hb-found-mark { background: var(--accent-20); outline: 2px solid var(--text-secondary); outline-offset: -2px; }
+
+html.phone .hb-find-btn { width: auto; background: var(--ph-raised); border-color: transparent; color: var(--ph-text); min-height: var(--ph-hit); height: auto; padding: 0 14px; border-radius: var(--ph-r-md); font: 600 var(--ph-t-foot)/1.2 var(--ph-font-ui); }
+html.phone .hb-find-btn .icon { width: 16px; height: 16px; }
+html.phone .hb-find-list { max-height: none; }
+html.phone .hb-find-row { min-height: 48px; justify-content: center; padding: 8px 4px; }
+html.phone .hb-find-name { font-size: var(--ph-t-body, 16px); }
+html.phone .hb-find-path, html.phone .hb-find-help, html.phone .hb-rule-hint { font-size: var(--ph-t-foot, 13px); }
+html.phone .hb-find-row[aria-selected="true"] { background: var(--ph-accent-soft); }

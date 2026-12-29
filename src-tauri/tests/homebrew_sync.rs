@@ -11,7 +11,7 @@
 use borealis_lib::content_dto::{ContentProgress, PackKind};
 use borealis_lib::content_packs::{EventSink, NullSink};
 use borealis_lib::device_sync::{DeviceSync, StateRef, SyncConfig, SyncEvents};
-use borealis_lib::dto::Ruleset;
+use borealis_lib::dto::{AbilityMethodDto, NewCharacterRequest, OptionsPatch, Ruleset};
 use borealis_lib::homebrew_dto::HomebrewPackRequest;
 use borealis_lib::picked_paths::PickPurpose;
 use borealis_lib::state::{AppPaths, AppState};
@@ -295,4 +295,65 @@ fn a_pack_s_overrides_travel_in_their_own_file() {
     assert!(rows
         .iter()
         .any(|r| r.id == FIREBALL && r.override_info.is_some()));
+}
+
+/// A saved 2024 character with `class`.
+fn hero(d: &Dev, class: &str) -> String {
+    let request = NewCharacterRequest {
+        name: "Wren".into(),
+        ruleset: Ruleset::Dnd2024,
+        starting_level: 1,
+        gender: "f".into(),
+        ability_method: AbilityMethodDto::Manual,
+        options: OptionsPatch::default(),
+        portrait: None,
+        group: None,
+    };
+    let snap = d
+        .state
+        .create_character(Ruleset::Dnd2024, &request)
+        .unwrap();
+    let slot = snap.slots.iter().find(|s| s.title == "Class").unwrap();
+    d.state.apply_selection(&snap.id, &slot.id, class).unwrap();
+    d.state.save_character(&snap.id).unwrap();
+    snap.id
+}
+
+/// The packs that "Packs these characters use" sends with `id`.
+fn packs_sent_with(d: &Dev, id: &str) -> Vec<String> {
+    let built = d
+        .sync
+        .build_bundle_file(&LinkSelection {
+            character_ids: vec![id.to_string()],
+            packs: LinkPackChoice::Required,
+        })
+        .unwrap();
+    built
+        .manifest
+        .items
+        .iter()
+        .filter(|i| i.kind == borealis_bundle::ItemKind::Pack)
+        .map(|i| i.key.clone())
+        .collect()
+}
+
+#[test]
+fn a_pack_that_only_overrides_what_a_character_has_travels_with_it() {
+    // GitHub #136: Second Wind is granted by the class, so its id is not in the character's file
+    let (a, _) = with_pack("Mac");
+    let v = a
+        .state
+        .homebrew_new_override(PACK, "ID_2024_CLASS_FEATURE_FIGHTER_SECOND_WIND")
+        .unwrap();
+    let mut form = v.form.clone();
+    form.fields.insert("name".into(), json!("Third Wind"));
+    let v = a.state.homebrew_update_draft(&v.draft_id, &form).unwrap();
+    a.state.homebrew_save_draft(&v.draft_id, &Sink).unwrap();
+    let fighter = hero(&a, "ID_2024_CLASS_FIGHTER");
+    let wizard = hero(&a, "ID_2024_CLASS_WIZARD");
+    assert_eq!(packs_sent_with(&a, &fighter), [PACK]);
+    assert!(packs_sent_with(&a, &wizard).is_empty());
+    // a pack that is switched off changes nothing here, so it must not change anything there
+    a.state.set_pack_enabled(PACK, false, &Sink).unwrap();
+    assert!(packs_sent_with(&a, &fighter).is_empty());
 }

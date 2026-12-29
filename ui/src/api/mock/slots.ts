@@ -9,7 +9,7 @@ import { casterMaxSpellLevel, cantripsAt, spellbookSize } from "./spell-tables";
 import { isClassless } from "./edition-classes";
 import { backgroundAbilityList } from "./background-options";
 
-export interface SlotDef extends Omit<SelectionSlot, "chosen" | "gainedOnLevel" | "replaced" | "emptyReason" | "problem" | "prerequisitesUnmet"> {
+export interface SlotDef extends Omit<SelectionSlot, "chosen" | "gainedOnLevel" | "replaced" | "emptyReason" | "leftOut" | "problem" | "prerequisitesUnmet"> {
   candidates: MockElement[];
   dup: string | null;
   lockedTo: string | null;

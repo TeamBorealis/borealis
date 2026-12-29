@@ -125,7 +125,7 @@ describe("rolling from the keyboard", () => {
 describe.each(LAYOUTS)("attacks (%s)", (_layout, phone) => {
   it("a roll in the crit range offers doubled damage dice", async () => {
     const { user, snap } = await openPlay("Brannoc", { phone, dice: [19, 5, 3] });
-    await tab(user, "Attacks");
+    await tab(user, "Actions");
     const sword = snap.attacks.find((a) => a.name === "Longsword")!;
     await user.click(await screen.findByRole("button", { name: new RegExp(`^Roll Longsword attack, \\+${sword.toHit}`) }));
     await waitFor(() => expect(result().textContent).toContain(`Longsword attack ${19 + sword.toHit!}`));
@@ -136,7 +136,7 @@ describe.each(LAYOUTS)("attacks (%s)", (_layout, phone) => {
 
   it("a normal hit offers the plain damage, and the damage button rolls on its own", async () => {
     const { user } = await openPlay("Brannoc", { phone, dice: [12, 4, 6] });
-    await tab(user, "Attacks");
+    await tab(user, "Actions");
     await user.click(await screen.findByRole("button", { name: /^Roll Longsword attack, / }));
     await user.click(await within(screen.getByTestId("roll-result")).findByRole("button", { name: "Roll damage" }));
     await waitFor(() => expect(result().textContent).toMatch(/1d8 \[4\] \+\d+ = \d+/));
@@ -146,7 +146,7 @@ describe.each(LAYOUTS)("attacks (%s)", (_layout, phone) => {
 
   it("the attack's name opens its description, not a roll", async () => {
     const { user } = await openPlay("Brannoc", { phone });
-    await tab(user, "Attacks");
+    await tab(user, "Actions");
     await user.click(await screen.findByRole("button", { name: "Handaxe, description" }));
     if (phone) {
       const sheet = await screen.findByRole("dialog", { name: "Handaxe" });
@@ -154,7 +154,7 @@ describe.each(LAYOUTS)("attacks (%s)", (_layout, phone) => {
       await user.click(within(sheet).getByRole("button", { name: "Close" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     } else {
-      const pane = screen.getByRole("complementary", { name: "Attacks details" });
+      const pane = screen.getByRole("complementary", { name: "Actions details" });
       expect(within(pane).getByText("Thrown (range 20/60). Light.")).toBeTruthy();
       expect(screen.queryByRole("dialog")).toBeNull();
     }
@@ -253,6 +253,6 @@ describe("history, hit dice, resource dice and exhaustion", () => {
   it("a character without spellcasting has no Spells tab", async () => {
     await openPlay("Brannoc");
     await screen.findByRole("tab", { name: "Abilities" });
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Play", "Abilities", "Attacks", "Traits"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Play", "Abilities", "Actions", "Traits"]);
   });
 });

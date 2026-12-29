@@ -75,6 +75,21 @@ def auto_supersede(old: str, scheduled: set[str], old_tag_date: Optional[datetim
 
 RELEASE_ATTEMPTS = 3  # a release workflow run is tried at most this often (the first run plus two re-runs)
 RERUN_CONCLUSIONS = frozenset({"failure", "cancelled", "timed_out", "startup_failure"})
+# Runs that only lacked a runner are not broken, so they get many more tries: one takes up to 15 minutes at GitHub plus
+# the wait for the next tick, so 20 cover a night (1.6.0 and 1.6.1 both froze while no macOS runner was free).
+NO_RUNNER_ATTEMPTS = 20
+JOB_FINE = frozenset({"success", "skipped", "neutral"})
+
+
+def bad_jobs(jobs: Sequence[dict]) -> list[dict]:
+    return [j for j in jobs if j.get("conclusion") not in JOB_FINE]
+
+
+def no_runner(jobs: Sequence[dict]) -> bool:
+    """Whether a finished run went wrong only because GitHub cancelled jobs no runner picked up: every bad job is
+    cancelled and never had a runner. A job cancelled while it ran, or a failed one, is a person's business."""
+    bad = bad_jobs(jobs)
+    return bool(bad) and all(j.get("conclusion") == "cancelled" and not j.get("runner_name") for j in bad)
 
 
 def newest(runs: Sequence[dict]) -> Optional[dict]:
@@ -313,7 +328,8 @@ def needs(now: datetime, releases: Sequence[tuple[str, date]], posted: frozenset
         done = lambda name: key(version, name) in posted  # noqa: E731
         if p == "prep":
             todo = [] if done("frozen") else ["freeze"]
-            if now >= milestone(publish, "signed") and not done("signed"):
+            # The builds are watched from the freeze on, so a run without a runner does not wait for Monday 20:00.
+            if (done("frozen") or now >= milestone(publish, "signed")) and not done("signed"):
                 todo.append("signed")
             if now >= milestone(publish, "submitted") and not submitted(version, posted):
                 todo.append("submit")

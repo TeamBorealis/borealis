@@ -379,7 +379,7 @@ impl AppState {
             conditions: found.conditions,
             conditions_total: found.conditions_total,
             replaces_existing: installed,
-            index_url: None,
+            index_sources: Vec::new(),
             books: Vec::new(),
             homebrew: Some(HomebrewImportInfo {
                 code: pack.creator.code.clone(),

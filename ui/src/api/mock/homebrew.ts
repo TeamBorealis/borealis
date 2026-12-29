@@ -4,14 +4,14 @@ import type {
   HomebrewPickerRow, HomebrewProblem, HomebrewSaveResult, HomebrewSpellListRow, HomebrewSpellListView, Ruleset,
   HomebrewExportResult, HomebrewOverrideInfo, ImportFileInput, ImportPackResult, ImportPreview, TypeCount, ElementChangedBy,
 } from "../types";
-import { copiedGenerated, formUse, generatedOf, hasTag, listingClasses, loadedListRow, tagsOf, textOf, withTags } from "./homebrew-expert";
+import { copiedGenerated, declaredLists, formUse, generatedOf, hasTag, listingClasses, loadedListRow, tagsOf, textOf, withTags } from "./homebrew-expert";
 import { apiError } from "./errors";
-import { descriptionHtml, formProblems, pickerRow, spellListProblems } from "./homebrew-check";
+import { classCasts, type DeclaredList, descriptionHtml, formProblems, pickerRow, spellListProblems } from "./homebrew-check";
 import { addChild, addChildIn, newChildKey, newClassForm, newForm } from "./homebrew-class";
 import { backgroundProblems, FEAT_PARAMETER_PICKER, featParameterWords } from "./homebrew-background";
 import { creatureFacts, creatureHtml, creatureProblems } from "./homebrew-creature";
 import { featPrerequisite } from "./homebrew-feat";
-import { refreshSubclass, subclassProblems } from "./homebrew-subclass";
+import { picked, refreshSubclass, subclassProblems } from "./homebrew-subclass";
 import { MOCK_BLOCK_CATALOG } from "./homebrew-catalog";
 import { CORE_PICKER_ROWS } from "./homebrew-core-rows";
 import { MOCK_COPY_SOURCES, type MockCopySource } from "./homebrew-copies";
@@ -432,10 +432,23 @@ export class MockHomebrew {
    * subclass's `extends`, or the pack's append for a loaded one). The mock's loaded subclasses have none of their own. */
   private expanded = new Map<string, Map<string, string[]>>();
 
-  /** SPELL LISTS' expanded-list choices: the loaded subclasses of casting classes and every own subclass. */
+  /** The spell lists the packs' saved classes and subclasses declare. */
+  declaredLists(): DeclaredList[] {
+    return [...this.packs.values()].flatMap((p) => [...p.elements.values()].flatMap(({ form }) => declaredLists(form).map((name) => ({ name, sourceName: p.pack.name }))));
+  }
+
+  /** The class an own subclass picked casts: a saved class of a pack with a casting feature, or a loaded caster. */
+  private ofCaster(form: HomebrewForm, loaded: readonly ElementSummary[]): boolean {
+    const parent = picked(form);
+    if (!parent) return false;
+    const own = [...this.packs.values()].map((p) => p.elements.get(parent.id)).find((e) => e !== undefined);
+    return own ? declaredLists(own.form).length > 0 : classCasts(loaded, parent);
+  }
+
+  /** SPELL LISTS' expanded-list choices: the loaded and the own subclasses of casting classes (`homebrew_refs`). */
   expandedListRows(loaded: readonly ElementSummary[]): HomebrewPickerRow[] {
     const casters = new Set(["evoker", "diviner", "life-domain", "light-domain", "circle-of-the-land", "circle-of-the-moon"]);
-    const own = [...this.packs.values()].flatMap((p) => [...p.elements.values()].filter(({ form }) => form.kind === "subclass")
+    const own = [...this.packs.values()].flatMap((p) => [...p.elements.values()].filter(({ form }) => form.kind === "subclass" && this.ofCaster(form, loaded))
       .map(({ summary }): HomebrewPickerRow => ({ id: summary.id, name: summary.name, type: "Expanded Spell List", summary: "", prerequisites: null,
         sourceName: p.pack.name, edition: summary.edition, draft: false })));
     const others = loaded.filter((e) => e.type === "archetype" && casters.has(e.id)).map((e) => ({ ...pickerRow(e), type: "Expanded Spell List" }));
@@ -479,7 +492,8 @@ export class MockHomebrew {
     }));
     const others = loaded.filter((e) => e.type === "spell").map((e) => loadedListRow(e, tag, own.appends.get(e.id) ?? []));
     const rows = [...mine, ...others].sort((a, b) => a.name.localeCompare(b.name));
-    return { listTag: tag, expandedOf: null, own: false, count: rows.filter((r) => r.onList).length, rows };
+    const declared = [...own.elements.values()].some(({ form }) => declaredLists(form).some((name) => name.toLowerCase() === tag.trim().toLowerCase()));
+    return { listTag: tag, expandedOf: null, own: declared, count: rows.filter((r) => r.onList).length, rows };
   }
 
   /** Put spells on a list and take them off: own spells by their lists, loaded ones by the pack's append (HC5). */

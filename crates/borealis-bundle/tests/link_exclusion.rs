@@ -5,6 +5,7 @@ mod common;
 
 use borealis_bundle::{
     build_bundle, is_excluded, BuildRequest, CharacterSelection, Limits, PackIndex, PackSelection,
+    Usage,
 };
 use borealis_link::registry::registry_path;
 use borealis_link::{CertFingerprint, DeviceRegistry, PairedDevice, Platform, DATA_PATHS};
@@ -62,6 +63,7 @@ fn a_registry_inside_a_pack_is_left_out_of_the_bundle() {
         packs: PackSelection::All,
         layouts_dir: None,
         bundled_index: PackIndex::new(),
+        usage: Usage::default(),
         limits: Limits::default(),
     };
     let (cur, _, _) = build_bundle(Cursor::new(Vec::new()), &req).unwrap();

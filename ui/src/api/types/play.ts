@@ -147,6 +147,12 @@ export interface PlayEquipmentPackage {
   options: PackageOption[];
 }
 
+/** What using a feature takes on a turn; `other` = none of them, with limited uses (Action Surge). */
+export type PlayActionType = "action" | "bonus_action" | "reaction" | "other";
+
+/** #123: a feature used on a turn. `types` has several entries when it has several uses. */
+export interface PlayAction { id: string; name: string; types: PlayActionType[]; grantedBy: string }
+
 /** A feature, trait or feat with its sanitized HTML description. */
 export interface PlayFeature {
   id: string;
@@ -253,6 +259,8 @@ export interface PlayState {
   equipmentPackages: PlayEquipmentPackage[];
   compatibility: PlayCompatibility;
   features: PlayFeature[];
+  /** #123: the features that take an action, a Bonus Action or a Reaction, and the other limited-use ones. */
+  actions: PlayAction[];
   freeCasts: PlayFreeCast[];
   saveDcs: Record<string, unknown>[];
   /** Spell slots per level that has slots (the multiclass table when multiclassed); back on a long rest. */

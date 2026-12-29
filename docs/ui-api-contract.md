@@ -74,7 +74,9 @@ Clean-room note: sample data in the mock is original and SRD-generic.
   the pick is rejected (kept in the file, not applied) and a notice names it until the rule is on again or the pick changes.
   An open slot that offers nothing carries `emptyReason` (U14): `otherEdition` (`{ edition, rejected, notAllowed }`:
   options only a character of that edition can use, R4, and options the "other edition" switch would show) and
-  `restricted` (options only the source restriction hides). `problem` (C1, GitHub #11) says what content behind the
+  `restricted` (options only the source restriction hides). An open Class list that offers classes carries `leftOut`
+  instead, in the shape of `otherEdition`: the classes only the other edition has, each name once (else `null`).
+  `problem` (C1, GitHub #11) says what content behind the
   choice can't be read (its own filter, or options whose requirements can't be parsed); such a problem is not repeated
   in `notices`, and an unreadable expression of content the character neither holds nor meets is not a notice at all.
   `apply_selection` must re-validate and fail with `requirement_failed` if the element is no longer valid.

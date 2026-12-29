@@ -121,6 +121,22 @@ class SignedRerun(unittest.TestCase):
         self.assertEqual(decide.newest(runs)["id"], 8)
 
 
+class NoRunner(unittest.TestCase):
+    CANCELLED = {"name": "ios", "conclusion": "cancelled", "runner_name": "", "steps": []}
+    PASSED = {"name": "audit", "conclusion": "success", "runner_name": "r1", "steps": [{}]}
+
+    def test_only_jobs_that_never_got_a_runner_count(self):
+        self.assertTrue(decide.no_runner([self.PASSED, self.CANCELLED, {"conclusion": "skipped"}]))
+        self.assertTrue(decide.no_runner([{**self.CANCELLED, "runner_name": None}]))
+        for other in ({"conclusion": "failure", "runner_name": "r2"}, {"conclusion": "timed_out", "runner_name": "r2"},
+                      {"conclusion": "cancelled", "runner_name": "r2"}):  # cancelled while it ran: a person did that
+            self.assertFalse(decide.no_runner([self.CANCELLED, other]), other)
+
+    def test_no_bad_job_is_not_starvation(self):
+        self.assertFalse(decide.no_runner([]))
+        self.assertFalse(decide.no_runner([self.PASSED]))
+
+
 class GoNoGo(unittest.TestCase):
     def test_everything_ready_is_go(self):
         self.assertEqual(decide.go_problems(go()), [])
@@ -317,6 +333,12 @@ class Needs(unittest.TestCase):
     def test_freeze_needs_no_environment(self):
         n = decide.needs(at("2026-11-08T23:59+02:00"), SCHEDULE, frozenset())
         self.assertEqual((n.run, n.env), (True, False))
+
+    def test_the_builds_are_watched_from_the_freeze_until_they_are_ready(self):
+        k, night = lambda n: decide.key("1.3.0", n), at("2026-11-09T00:30+02:00")  # noqa: E731
+        n = decide.needs(night, SCHEDULE, frozenset({k("frozen")}))
+        self.assertEqual((n.run, n.env), (True, False))
+        self.assertFalse(decide.needs(night, SCHEDULE, frozenset({k("frozen"), k("signed")})).run)
 
     def test_tuesday_needs_the_environment_until_submitted(self):
         k = lambda n: decide.key("1.3.0", n)  # noqa: E731

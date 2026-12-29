@@ -141,8 +141,8 @@ fn every_engine_kind_has_a_block_and_every_block_an_engine_kind() {
     );
     assert_eq!(
         KNOWN_KINDS.len(),
-        69,
-        "spec 6.2 names 69 kinds; update the spec with the registry"
+        70,
+        "spec 6.2 names 70 kinds; update the spec with the registry"
     );
     assert_eq!(
         custom_blocks().len(),

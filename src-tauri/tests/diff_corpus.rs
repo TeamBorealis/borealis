@@ -278,7 +278,7 @@ fn verdicts(
     stage: &str,
 ) -> Verdicts {
     let results = diff::par_map(pairs, diff::threads(), &|p: &Pair| {
-        diff::differences(left, right, p, prefer)
+        diff::differences(left, right, p, prefer, diff::normalise)
     });
     let mut v = Verdicts::default();
     for (p, r) in pairs.iter().zip(results) {

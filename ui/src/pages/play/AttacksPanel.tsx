@@ -51,7 +51,7 @@ function AttackRow({ a, selected, onSelect }: { a: Attack; selected: boolean; on
   );
 }
 
-/** Attacks sub-tab (GitHub #1, #14): each row's name opens its description; Hit rolls the attack, the damage rolls damage. */
+/** The attacks, first on the Actions sub-tab (GitHub #1, #14): each row's name opens its description; Hit rolls the attack, the damage rolls damage. */
 export function AttacksPanel({ s, selectedId, onSelect }: { s: CharacterSnapshot; selectedId: string | null; onSelect: (id: string) => void }) {
   const rows = s.attacks.filter((a) => a.showInCombat);
   return (
@@ -67,7 +67,7 @@ export function AttacksPanel({ s, selectedId, onSelect }: { s: CharacterSnapshot
 
 /** Description pane body for an attack: its numbers, then the weapon's own description when it is an item. */
 export function AttackDetail({ s, attack }: { s: CharacterSnapshot; attack: Attack | undefined }) {
-  if (!attack) return (<><h1 className="v5-desc-title">Attacks</h1><p className="v5-lead">Select an attack to read its details. Tap Hit or the damage to roll.</p></>);
+  if (!attack) return (<><h1 className="v5-desc-title">Actions</h1><p className="v5-lead">Select an attack or a feature to read its description. Tap Hit or the damage to roll.</p></>);
   const item = s.inventory.items.find((i) => i.id === attack.id);
   const facts = [
     attack.toHit !== null && attack.toHit !== undefined ? `Attack roll ${signed(attack.toHit)}` : attack.attackBonus,

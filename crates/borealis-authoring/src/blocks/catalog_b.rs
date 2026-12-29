@@ -416,6 +416,28 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
         ],
     ),
     gated(
+        "martial_arts_extend",
+        "More monk weapons, or light armor",
+        G::Attacks,
+        &[
+            f(
+                "weapon_kinds",
+                "These also count as Monk weapons",
+                C::Chips {
+                    choices: WEAPON_KINDS,
+                    custom: false,
+                },
+            ),
+            f(
+                "weapons",
+                "And these weapons",
+                C::References { types: &["Weapon"] },
+            ),
+            f("light_armor", "Monk features also work in light armor", C::Check)
+                .help("Martial Arts and Unarmored Movement stay on in light armor. A shield still ends them."),
+        ],
+    ),
+    gated(
         "pact_weapon",
         "Pact weapon",
         G::Attacks,

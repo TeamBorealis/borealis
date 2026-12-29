@@ -16,7 +16,7 @@ const OPTIONS = ["Intelligence +1, Charisma +2", "Intelligence +1, Wisdom +1, Ch
 const listSlot = (chosen: string | null): SelectionSlot => ({
   id: SLOT_ID, tab: "background", groupId: null, groupLabel: null, classSlotId: null, title: "Ability Scores (Acolyte)", elementType: "list",
   ordinal: 1, of: 1, required: true, locked: false, requiredLevel: null, allowReplace: false, hint: null, gainedOnLevel: 1, replaced: [],
-  emptyReason: null, problem: null, prerequisitesUnmet: false,
+  emptyReason: null, leftOut: null, problem: null, prerequisitesUnmet: false,
   chosen: chosen ? { id: String(OPTIONS.indexOf(chosen) + 1), name: chosen, type: "list", source: "" } : null,
 } as unknown as SelectionSlot);
 

@@ -108,6 +108,66 @@ fn a_list_with_options_or_a_2014_character_carries_no_reason() {
     assert_eq!((offered, reason), (13, None));
 }
 
+fn left_out(e: &Engine, s: &CharacterState) -> Option<OtherEditionOptions> {
+    slot(&e.derive(s), "Class").left_out.clone()
+}
+
+/// The SRD classes exist in both editions, so a 2024 character misses only the homebrew one.
+#[test]
+fn a_class_list_with_options_counts_the_classes_only_the_other_edition_has() {
+    let e = engine(&["core", "srd-5.1", "srd-5.2.1"]);
+    let s = hero(&e, Ruleset::Dnd2024, &[]);
+    assert_eq!(left_out(&e, &s), other(Ruleset::Dnd2014, 1, 0));
+    // a 2014 character is offered every class by name
+    assert_eq!(left_out(&e, &hero(&e, Ruleset::Dnd2014, &[])), None);
+    // restricted away: the user hid it on purpose
+    assert_eq!(
+        left_out(&e, &hero(&e, Ruleset::Dnd2024, &["Test Book"])),
+        None
+    );
+    // an empty list says so through its reason
+    assert_eq!(left_out(&e, &hero(&e, Ruleset::Dnd2024, &[SRD24])), None);
+}
+
+/// Two books with the same class are one row of the list, so one class is missing.
+#[test]
+fn a_class_two_books_have_counts_once() {
+    let class = |id: &str, source: &str| {
+        json!({"id": id, "name": "Test Twin", "type": "Class", "source": source,
+               "setters": [{"name": "hd", "value": "d8"}]})
+    };
+    let twins: ContentFile = serde_json::from_value(json!({
+        "format": "borealis-content/1",
+        "ruleset": "dnd2014",
+        "elements": [class("ID_T_TWIN_A", "Twin Book"), class("ID_T_TWIN_B", "Twin Book Two")]}))
+    .expect("synthetic content");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+    let store = ContentStoreBuilder::new()
+        .add_pack_dir(&root.join("core"))
+        .and_then(|b| b.add_pack_dir(&root.join("srd-5.2.1")))
+        .expect("bundled packs")
+        .add_file("twins.json", PackOrigin::Custom, twins)
+        .build();
+    let e = Engine::new(&store);
+    let s = hero(&e, Ruleset::Dnd2024, &[]);
+    assert_eq!(left_out(&e, &s), other(Ruleset::Dnd2014, 1, 0));
+}
+
+#[test]
+fn a_chosen_class_no_longer_names_the_classes_left_out() {
+    let e = engine(&["core", "srd-5.1", "srd-5.2.1"]);
+    let s = hero(&e, Ruleset::Dnd2024, &[]);
+    let snap = e.derive(&s);
+    let class = slot(&snap, "Class");
+    let pick = Choice::Element(class.options[0].id.clone());
+    let s = commands::select(&e, &s, &class.key, pick)
+        .expect("class")
+        .state;
+    assert_eq!(left_out(&e, &s), None);
+    // only the Class list says it
+    assert!(e.derive(&s).slots.iter().all(|x| x.left_out.is_none()));
+}
+
 #[test]
 fn only_the_restriction_hides_the_classes() {
     let e = engine(&["core", "srd-5.1"]);

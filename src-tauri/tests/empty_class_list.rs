@@ -142,6 +142,8 @@ fn a_class_list_with_classes_has_no_reason() {
         let v = app.checked("create_character", &snap);
         assert_eq!(class_rows(&app, &snap), 12);
         assert_eq!(class_slot(&v)["emptyReason"], Value::Null, "{rs:?}");
+        // the same 12 classes in both editions: nothing is missing
+        assert_eq!(class_slot(&v)["leftOut"], Value::Null, "{rs:?}");
     }
 }
 

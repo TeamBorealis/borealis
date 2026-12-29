@@ -5,6 +5,7 @@ import { noteStatus } from "../statusNote";
 import { optionsOf, PackageOptionsField } from "../fields/ItemParts";
 import { RefField, rememberRefs } from "../pickers/RefField";
 import { ReferencePicker } from "../pickers/ReferencePicker";
+import { useOpenFoundPart } from "../find/target";
 import { ChildDialog, type ChildEditing, childKind, removeChecked } from "./ChildDialog";
 import { childOf, entriesOf, entryName, nameOf, withChild, withField, withoutChild, withoutEntry } from "./children";
 
@@ -97,6 +98,7 @@ export function ChildrenField({ editing, field, label, type }: { editing: ChildE
   const [picking, setPicking] = useState(false);
   const kind = childKind(editing, type);
   const entries = entriesOf(form, field);
+  useOpenFoundPart((key) => entries.some((e) => e.child === key), setOpen);
   const add = async () => {
     if (!kind) return;
     const key = await editing.newChild(kind.id);

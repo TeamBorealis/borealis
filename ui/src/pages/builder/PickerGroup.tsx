@@ -11,7 +11,7 @@ import { PickerFilterBar } from "./PickerFilterBar";
 import { ElementSource, PickerRow } from "./PickerRow";
 import { usePickerRows, useSwitchVersion } from "./usePickerRows";
 import { VersionMenu } from "./VersionMenu";
-import { EmptyListNote } from "./EmptyListNote";
+import { EmptyListNote, LeftOutNote } from "./EmptyListNote";
 import { useStartOver } from "./useStartOver";
 import { useCharacter } from "../../state/CharacterContext";
 import { openEditionFlyout } from "../manage/EditionFlyout";
@@ -193,6 +193,7 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
               </Fragment>
             ))}
           </ul>
+          {rows.length > 0 && slot.leftOut && !slot.chosen && <LeftOutNote leftOut={slot.leftOut} ruleset={ruleset} onStartOver={(ed) => void startOver(ed)} />}
         </Expander>
         {menu && menuRow && (
           <VersionMenu anchor={menu.anchor} rowName={menuRow.name} versions={menuRow.versions} charEd={picker.charEd} shownId={menuRow.shown.id}

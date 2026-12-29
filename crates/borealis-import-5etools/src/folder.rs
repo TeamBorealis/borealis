@@ -234,7 +234,7 @@ pub fn load(
         loaded.files.push(rel.clone());
         absorb(&mut loaded, rel, value);
     }
-    crate::editions::mark_late_entries(&mut loaded);
+    crate::editions::mark_entries(&mut loaded);
     Ok(loaded)
 }
 

@@ -77,6 +77,8 @@ pub struct PlayStateDto {
     pub equipment_packages: Value,
     pub compatibility: Value,
     pub features: Value,
+    /// The features used on a turn, by action type (GitHub #123).
+    pub actions: Value,
     pub free_casts: Value,
     pub save_dcs: Value,
     /// Spell slot uses per level with slots (GitHub #2).
@@ -126,6 +128,7 @@ pub fn play_state(s: &Engine, tracker: &TrackerView, play: &PlayState) -> PlaySt
         equipment_packages: dto(&s.equipment_packages),
         compatibility: dto(&s.compatibility),
         features: dto(&s.features),
+        actions: dto(&s.actions),
         free_casts: dto(&s.free_casts),
         save_dcs: dto(&s.save_dcs),
         spell_slots: dto(&tracker.spell_slots),

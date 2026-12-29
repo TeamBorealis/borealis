@@ -89,6 +89,18 @@ pub fn range_text(range: Option<&Value>) -> String {
     }
 }
 
+/// The classes a spell names itself (`classes.fromClassList`), as homebrew does: the generated
+/// lookup covers published spells only (GitHub #134).
+fn own_class_list(raw: &Value) -> Vec<String> {
+    raw.pointer("/classes/fromClassList")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c.get("name").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect()
+}
+
 /// `Instantaneous`, `Concentration, up to 10 minutes`, `1 hour`, `Until dispelled`.
 #[must_use]
 pub fn duration_text(durations: &[Value]) -> (String, bool) {
@@ -229,6 +241,9 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
     // Class lists become the supports tags (legacy content convention).
     let mut supports = sh.spell_classes.classes(&spell.name, &ent.source);
     supports.extend(sh.spell_classes.subclasses(&spell.name, &ent.source));
+    if supports.is_empty() {
+        supports = own_class_list(&ent.raw);
+    }
     supports.sort();
     supports.dedup();
     el.supports = supports;
@@ -423,6 +438,32 @@ mod tests {
         for required in borealis_content::validate::required_setters("Spell") {
             assert!(el.setter(required).is_some(), "{required}");
         }
+    }
+
+    /// GitHub #134: homebrew spells are not in the generated lookup; they name their own classes.
+    #[test]
+    fn a_spell_the_lookup_does_not_know_takes_its_own_class_list() {
+        let raw = json!({
+            "name": "Moss Step", "source": "ZZZ", "level": 1, "school": "T",
+            "time": [{"number": 1, "unit": "action"}],
+            "range": {"type": "point", "distance": {"type": "self"}},
+            "components": {"v": true}, "duration": [{"type": "instant"}], "entries": ["x"],
+            "classes": {"fromClassList": [
+                {"name": "Wizard", "source": "PHB"}, {"name": "Druid", "source": "PHB"},
+                {"name": "Druid", "source": "XPHB"}]}
+        });
+        let supports = |lookup: Option<Value>| {
+            let sh = Shared {
+                spell_classes: SpellClassLookup::new(lookup),
+                ..Shared::default()
+            };
+            convert(&sh, &mut State::default(), &ent(raw.clone())).elements[0]
+                .supports
+                .clone()
+        };
+        assert_eq!(supports(None), ["Druid", "Wizard"]);
+        let known = json!({"zzz": {"moss step": {"class": {"ZZZ": {"Bard": true}}}}});
+        assert_eq!(supports(Some(known)), ["Bard"], "the lookup wins");
     }
 
     #[test]

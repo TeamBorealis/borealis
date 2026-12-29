@@ -1585,7 +1585,10 @@ impl<'u> Graph<'u> {
                     Some(format!("needs level {}, level here is {lvl}", st.level))
                 } else if table && st.name == "proficiency" && n.e.el.ty == "Level" {
                     Some("replaced by the ruleset's proficiency table".to_string())
-                } else if !crate::eval::equipped_holds(&st.equipped, &eq) {
+                } else if !crate::eval::equipped_holds(
+                    &st.equipped,
+                    &crate::martial_arts_extend::equip_for(self, st.bonus.as_deref(), &eq),
+                ) {
                     Some("equipped condition is false".to_string())
                 } else if !requirement_holds(&st.req, &env) {
                     Some("requirements are not met".to_string())

@@ -313,7 +313,10 @@ fn a_lone_index_preview_names_its_source_and_adding_it_downloads_the_listed_file
         .preview_import_pack(&upload("hb.index", LONE_INDEX.as_bytes()))
         .unwrap();
     assert_eq!(preview.converted, 0);
-    let url = preview.index_url.clone().expect("source offered");
+    let [source] = preview.index_sources.as_slice() else {
+        panic!("one source offered: {:?}", preview.index_sources);
+    };
+    let url = source.url.clone().expect("an address");
     assert_eq!(url, format!("{BASE}hb.index"));
     // The offered outcome is the Indexes tab's: add the address, then update.
     app.cancel_import_preview(&preview.preview_id).unwrap();
@@ -338,12 +341,129 @@ fn an_index_with_files_beside_it_or_no_https_source_offers_no_source() {
         folder: None,
     };
     let preview = app.preview_import_pack(&beside).unwrap();
-    assert!(preview.converted > 0 && preview.index_url.is_none());
+    assert!(preview.converted > 0 && preview.index_sources.is_empty());
     let plain = LONE_INDEX.replace("https://", "http://");
     let preview = app
         .preview_import_pack(&upload("hb.index", plain.as_bytes()))
         .unwrap();
-    assert!(preview.index_url.is_none());
+    assert!(preview.index_sources.is_empty());
+}
+
+fn index_file(name: &str, url: Option<&str>, lists: &[&str]) -> ImportFileInput {
+    let update = url.map_or(String::new(), |u| {
+        format!(r#"<update version="1.0"><file name="{name}" url="{u}"/></update>"#)
+    });
+    let files: String = lists
+        .iter()
+        .map(|u| {
+            let file = u.rsplit('/').next().unwrap_or(u);
+            format!(r#"<file name="{file}" url="{u}"/>"#)
+        })
+        .collect();
+    let xml =
+        format!("<index><info><name>{name}</name>{update}</info><files>{files}</files></index>");
+    upload(name, xml.as_bytes()).files.remove(0)
+}
+
+fn offered(files: Vec<ImportFileInput>) -> Vec<(String, Option<String>)> {
+    let (_dir, app) = app();
+    app.preview_import_pack(&PreviewImportRequest {
+        files,
+        folder: None,
+    })
+    .unwrap()
+    .index_sources
+    .into_iter()
+    .map(|s| (s.file_name, s.url))
+    .collect()
+}
+
+const INDEX_A: &str = "https://example.invalid/a/a.index";
+const INDEX_B: &str = "https://example.invalid/b/b.index";
+
+#[test]
+fn several_indexes_at_once_are_all_offered_as_sources() {
+    let got = offered(vec![
+        index_file(
+            "a.index",
+            Some(INDEX_A),
+            &["https://example.invalid/a/a.xml"],
+        ),
+        index_file(
+            "b.index",
+            Some(INDEX_B),
+            &["https://example.invalid/b/b.xml"],
+        ),
+        index_file("c.index", None, &["https://example.invalid/c/c.xml"]),
+    ]);
+    assert_eq!(
+        got,
+        [
+            ("a.index".to_string(), Some(INDEX_A.to_string())),
+            ("b.index".to_string(), Some(INDEX_B.to_string())),
+            ("c.index".to_string(), None),
+        ],
+        "the one without an address is named, not dropped silently"
+    );
+}
+
+#[test]
+fn an_index_another_one_lists_or_repeats_is_not_a_second_source() {
+    // a lists b, so adding a downloads b too; listed by name when b has no address of its own
+    for b in [Some(INDEX_B), None] {
+        let got = offered(vec![
+            index_file("b.index", b, &[]),
+            index_file("a.index", Some(INDEX_A), &[INDEX_B]),
+        ]);
+        assert_eq!(got, [("a.index".to_string(), Some(INDEX_A.to_string()))]);
+    }
+    // the same address twice, and two that list each other (or themselves), leave one
+    let got = offered(vec![
+        index_file("a.index", Some(INDEX_A), &[INDEX_A]),
+        index_file("copy.index", Some(INDEX_A), &[]),
+    ]);
+    assert_eq!(got, [("a.index".to_string(), Some(INDEX_A.to_string()))]);
+    let got = offered(vec![
+        index_file("a.index", Some(INDEX_A), &[INDEX_B]),
+        index_file("b.index", Some(INDEX_B), &[INDEX_A]),
+    ]);
+    assert_eq!(got.len(), 1);
+}
+
+#[test]
+fn an_index_reached_through_another_one_is_not_a_source_in_any_order() {
+    const INDEX_C: &str = "https://example.invalid/c/c.index";
+    // a lists b, b lists c; the download follows both, also when b itself names no address
+    for b_url in [Some(INDEX_B), None] {
+        let files = || {
+            [
+                index_file("a.index", Some(INDEX_A), &[INDEX_B]),
+                index_file("b.index", b_url, &[INDEX_C]),
+                index_file("c.index", Some(INDEX_C), &[]),
+            ]
+        };
+        for order in [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+        ] {
+            let got = offered(order.iter().map(|&i| files()[i].clone()).collect());
+            let only_a = [("a.index".to_string(), Some(INDEX_A.to_string()))];
+            assert_eq!(got, only_a, "{order:?} {b_url:?}");
+        }
+    }
+}
+
+#[test]
+fn indexes_without_any_address_offer_no_source() {
+    let got = offered(vec![
+        index_file("a.index", None, &[]),
+        index_file("b.index", None, &[]),
+    ]);
+    assert!(got.is_empty());
 }
 
 /// Issue 8: references a book of the set names (`TBK` = Test Book) but does not define, one to a

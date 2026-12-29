@@ -1,5 +1,6 @@
 //! Read-only inventory of a 5etools data folder (the `scan_5etools_folder` command).
 
+use crate::editions::{is_for_both_editions, stated_sources};
 use crate::error::ImportError;
 use crate::folder::{self, Loaded};
 use crate::source::{default_source_name, ruleset_of_entry};
@@ -91,7 +92,11 @@ fn summarize(loaded: &Loaded) -> Vec<SourceSummary> {
                 .or_insert_with(|| source.to_string());
             let a = acc.entry(upper).or_default();
             *a.counts.entry(kind.to_string()).or_default() += 1;
-            a.rulesets.insert(ruleset_of_entry(&e.value));
+            a.rulesets.insert(if is_for_both_editions(&e.value) {
+                Ruleset::Any
+            } else {
+                ruleset_of_entry(&e.value)
+            });
         }
     }
     for (prop, e) in &loaded.unsupported {
@@ -108,6 +113,7 @@ fn summarize(loaded: &Loaded) -> Vec<SourceSummary> {
             .entry(prop.clone())
             .or_default() += 1;
     }
+    let stated = stated_sources(loaded);
     let present: BTreeSet<String> = acc.keys().chain(loaded.books.keys()).cloned().collect();
     acc.into_iter()
         .map(|(upper, a)| {
@@ -119,7 +125,11 @@ fn summarize(loaded: &Loaded) -> Vec<SourceSummary> {
                 .unwrap_or_else(|| default_source_name(&abbr));
             let ruleset = match a.rulesets.len() {
                 // only entries Borealis does not import: the source's own edition
-                0 => crate::source::ruleset_for(&abbr, None).as_str(),
+                0 => stated
+                    .get(&upper)
+                    .copied()
+                    .unwrap_or_else(|| crate::source::ruleset_for(&abbr, None))
+                    .as_str(),
                 1 => a.rulesets.iter().next().map_or("mixed", |r| r.as_str()),
                 _ => "mixed",
             };

@@ -138,4 +138,28 @@ describe("P2b creator previews (mock)", () => {
     await waitFor(() => expect(within(view).getByRole("status").textContent).toBe("1 spell on this list"));
     expect((within(grid).getByRole("checkbox", { name: "Choose Bless" }) as HTMLInputElement).checked).toBe(true);
   });
+
+  it("SPELL LISTS offers the lists own classes declare and the own subclasses of casters, as the backend does", async () => {
+    const user = userEvent.setup();
+    const api = new MockApi({ creatorEnabled: true });
+    const pack = await api.homebrewCreatePack({ request: { name: "Ember Isles", code: "EMB", edition: "dnd2024" } });
+    const make = async (kind: "class" | "subclass", fields: Record<string, unknown>, casts?: Record<string, unknown>) => {
+      const v = await api.homebrewNewDraft({ packId: pack.id, kind });
+      const withChild = casts ? await api.homebrewNewDraft({ packId: pack.id, kind: "classFeature", parentId: v.draftId }) : v;
+      const children = casts ? withChild.form.children.map((c, i, all) => (i === all.length - 1 ? { ...c, fields: { ...c.fields, ...casts } } : c)) : withChild.form.children;
+      await api.homebrewUpdateDraft({ draftId: v.draftId, form: { ...withChild.form, fields: { ...withChild.form.fields, ...fields }, children } });
+      return (await api.homebrewSaveDraft({ draftId: v.draftId })).elementIds[0]!;
+    };
+    const warden = await make("class", { name: "Warden", hitDie: "d10", skills: { count: 0, skills: [] } }, { name: "Spellcasting", casts: true, ability: "Wisdom", spellList: "" });
+    await make("subclass", { name: "Circle of Embers", parentClass: { id: warden, name: "Warden", type: "class" } });
+    await make("subclass", { name: "Ember Champion", parentClass: { id: "fighter", name: "Fighter", type: "class" } });
+    renderApp(`/homebrew/${pack.id}`, { api });
+    await user.click(await screen.findByRole("button", { name: "Spell Lists" }));
+    const view = await screen.findByRole("region", { name: "Spell lists" });
+    const chooser = within(view).getByRole("combobox", { name: "Spell list" });
+    await waitFor(() => expect(within(chooser).getByRole("option", { name: "Circle of Embers (expanded list)" })).toBeTruthy());
+    expect(within(chooser).queryByRole("option", { name: "Ember Champion (expanded list)" })).toBeNull();
+    await user.selectOptions(chooser, "Warden");
+    expect(await within(view).findByText("Warden is a list of this pack.")).toBeTruthy();
+  });
 });

@@ -286,8 +286,130 @@ pub fn normalise(snap: &CharacterSnapshot) -> BTreeMap<String, String> {
     m
 }
 
+/// A name as both sides spell it: lower case, straight apostrophes.
+fn plain(name: &str) -> String {
+    name.replace('\u{2019}', "'").to_lowercase()
+}
+
+/// What a class does at the table, id-free, one key per entry (`play.*`): pools and their
+/// recharge, on/off states, dice and DCs, advantages, defenses, senses, free casts and the notes
+/// of the play rules (GitHub #133: the numbers of [`normalise`] match while Rage has no uses).
+pub fn normalise_play(snap: &CharacterSnapshot) -> Normalised {
+    let mut m = BTreeMap::new();
+    let mut put = |key: String, value: String| {
+        // several entries of one name (a resistance from two features) are one line
+        let entry: &mut BTreeSet<String> = m.entry(key).or_default();
+        entry.insert(value);
+    };
+    for r in &snap.resources {
+        put(
+            format!("play.resource.{}", plain(&r.name)),
+            format!(
+                "max={} short={:?} long_all={}",
+                r.max, r.short_rest_regain, r.long_rest_regain_all
+            ),
+        );
+    }
+    for t in &snap.toggles {
+        put(
+            format!("play.toggle.{}", plain(&t.name)),
+            format!(
+                "{} blocks={:?} effects={:?}",
+                t.activation, t.blocks, t.effects
+            ),
+        );
+    }
+    if let Some(a) = &snap.martial_arts {
+        put("play.martial_arts".into(), format!("{a:?}"));
+    }
+    put(
+        "play.attacks_extra".into(),
+        snap.stat("attacks:extra").to_string(),
+    );
+    put(
+        "play.initiative_advantage".into(),
+        snap.initiative_advantage.to_string(),
+    );
+    for a in &snap.advantages {
+        put(
+            format!("play.advantage.{}.{}", a.roll, plain(&a.text)),
+            format!("while={:?}", a.while_toggle),
+        );
+    }
+    let d = &snap.defenses;
+    for (kind, list) in [
+        ("resistance", &d.resistances),
+        ("immunity", &d.immunities),
+        ("condition_immunity", &d.condition_immunities),
+    ] {
+        for e in list {
+            put(
+                format!("play.{kind}.{}", plain(&e.name)),
+                format!("while={:?}", e.while_toggle),
+            );
+        }
+    }
+    for s in &snap.senses {
+        // 120 ft. is `Superior Darkvision` in Aurora's vocabulary (the import), a range of
+        // `Darkvision` in the SRD pack: the same sense
+        let name = s.name.strip_prefix("superior ").unwrap_or(&s.name);
+        put(format!("play.sense.{name}"), s.range.to_string());
+    }
+    for c in &snap.free_casts {
+        put(
+            format!("play.free_cast.{}", plain(&c.name)),
+            format!(
+                "uses={:?} {} slots={}",
+                c.uses, c.recharge, c.also_with_slots
+            ),
+        );
+    }
+    for c in &snap.save_dcs {
+        put(format!("play.dc.{}", c.id), format!("{:?}", c.value));
+    }
+    for s in &snap.inspiration_sources {
+        put(
+            format!("play.inspiration.{}", plain(&s.source)),
+            s.trigger.clone(),
+        );
+    }
+    for n in &snap.notes {
+        put(
+            format!("play.note.{}.{}", n.kind, plain(&n.source)),
+            n.text.clone(),
+        );
+    }
+    if let Some(w) = &snap.wild_shape {
+        // with unlimited forms the number is that of the store's Beasts
+        let forms = if w.unlimited_forms {
+            "any".to_string()
+        } else {
+            w.max_forms.to_string()
+        };
+        put(
+            "play.wild_shape".into(),
+            format!(
+                "forms={forms} cr={} fly={} swim={} hours={} temp_hp={}",
+                w.max_cr, w.fly_allowed, w.swim_allowed, w.duration_hours, w.temp_hp
+            ),
+        );
+    }
+    m.into_iter()
+        .map(|(k, v)| (k, v.into_iter().collect::<Vec<_>>().join(" & ")))
+        .collect()
+}
+
 /// Normalised outputs of one snapshot (key -> value).
 pub type Normalised = BTreeMap<String, String>;
+/// What to compare of a snapshot ([`normalise`], [`normalise_with_play`]).
+pub type Outputs = fn(&CharacterSnapshot) -> Normalised;
+
+/// The numbers and choices of [`normalise`] and the play rules of [`normalise_play`].
+pub fn normalise_with_play(snap: &CharacterSnapshot) -> Normalised {
+    let mut all = normalise(snap);
+    all.extend(normalise_play(snap));
+    all
+}
 
 /// The normalised outputs at [`CHECK_LEVELS`] of a character built from `side`, or why it
 /// could not be built.
@@ -296,6 +418,7 @@ pub fn build(
     rs: Ruleset,
     side: &Side,
     prefer: Prefer<'_>,
+    outputs: Outputs,
 ) -> Result<Vec<(u32, Normalised)>, String> {
     let wanted = side.wanted();
     let s = commands::new_character(e, rs);
@@ -330,7 +453,7 @@ pub fn build(
                     return Err(format!("{id} not on the character at level {level}"));
                 }
             }
-            out.push((level, normalise(&snap)));
+            out.push((level, outputs(&snap)));
         }
     }
     Ok(out)
@@ -362,9 +485,12 @@ pub fn differences(
     right: &Engine,
     p: &Pair,
     prefer: Prefer<'_>,
+    outputs: Outputs,
 ) -> Result<Vec<Diff>, String> {
-    let l = build(left, p.ruleset, &p.left, prefer).map_err(|e| format!("left side: {e}"))?;
-    let r = build(right, p.ruleset, &p.right, prefer).map_err(|e| format!("right side: {e}"))?;
+    let l =
+        build(left, p.ruleset, &p.left, prefer, outputs).map_err(|e| format!("left side: {e}"))?;
+    let r = build(right, p.ruleset, &p.right, prefer, outputs)
+        .map_err(|e| format!("right side: {e}"))?;
     let mut out = Vec::new();
     for ((level, a), (_, b)) in l.iter().zip(&r) {
         let keys: BTreeSet<_> = a.keys().chain(b.keys()).collect();

@@ -7,7 +7,7 @@ import { SpellcastingTab } from "./caster/SpellcastingTab";
 import type { ChildEditing } from "./class/ChildDialog";
 import { CreatorEnvProvider } from "./env";
 import { DataView } from "./DataView";
-import { editionNote, otherEdition, shownForEdition } from "./editions";
+import { editionNote, editionOf, otherEdition, shownForEdition } from "./editions";
 import { Band } from "../spells/TwoPane";
 import "../equipment/equipment.css";
 import { FieldView } from "./FieldView";
@@ -66,12 +66,6 @@ function sections(fields: readonly HomebrewFieldSpec[]): [string, HomebrewFieldS
     else out.push([name, [f]]);
   }
   return out;
-}
-
-/** The element's own edition, when it has one (the description toolbar's higher-level paragraph follows it). */
-export function editionOf(form: HomebrewForm | null): Ruleset | null {
-  const e = form?.fields.edition;
-  return e === "dnd2014" || e === "dnd2024" ? e : null;
 }
 
 /** A feat's "Prerequisite as shown": left empty or as it was read, the save writes it from the condition (WB-13). */
@@ -161,6 +155,9 @@ export function Editor({ kind, kinds = [kind], draft, tab, onTab, narrow, previe
   const childEditing: ChildEditing = {
     form, kinds, problems: draft.problems, edition,
     edit: (next, group) => draft.edit(next, group ?? null),
+    undo: draft.undo,
+    redo: draft.redo,
+    canRedo: draft.canRedo,
     newChild: actions.onNewChild ?? (async () => null),
     ...(actions.onConfirmRemove ? { confirmRemove: actions.onConfirmRemove } : {}),
   };

@@ -421,7 +421,7 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
 
     // Class level additional spells (Artificer's expanded lists and similar).
     let (spell_rules, spell_partial, spell_helpers) =
-        spells_extra_class(sh, &class, &el, has_block);
+        spells_extra_class(sh, &class, &el, has_block, ent.is_srd);
     for r in spell_rules {
         mech.push(r);
     }
@@ -542,6 +542,7 @@ fn spells_extra_class(
     class: &Class,
     el: &borealis_content::Element,
     has_block: bool,
+    is_srd: bool,
 ) -> (Vec<Rule>, Vec<String>, Vec<borealis_content::Element>) {
     if class.additional_spells.is_empty() {
         return (Vec::new(), Vec::new(), Vec::new());
@@ -558,6 +559,17 @@ fn spells_extra_class(
     if !r.options.is_empty() {
         partial.push("alternative additional spell groups of a class were not converted".into());
     }
+    let direct = if is_srd {
+        let owner = super::srd_carry::SpellOwner {
+            class: &class.name,
+            subclass: "",
+            source: &class.source,
+            ruleset: el.ruleset.unwrap_or(borealis_content::Ruleset::Dnd2014),
+        };
+        super::srd_carry::with_free_casts(sh, &owner, r.direct)
+    } else {
+        r.direct
+    };
     let carrier = super::spell_blocks::Carrier {
         id: &el.id,
         name: &el.name,
@@ -565,8 +577,8 @@ fn spells_extra_class(
         ruleset: el.ruleset.unwrap_or(borealis_content::Ruleset::Dnd2014),
         free: false,
     };
-    let placed = super::spell_blocks::place(&carrier, &r.casting, &r.direct, own_block);
-    let mut rules = r.direct;
+    let placed = super::spell_blocks::place(&carrier, &r.casting, &direct, own_block);
+    let mut rules = direct;
     rules.extend(placed.rules);
     (rules, partial, placed.elements)
 }

@@ -19,7 +19,9 @@
 //!
 //! Accepted differences: `diff_bundled.rs`'s LOSSY list (same entries), plus [`CORPUS`]: what
 //! follows from the store holding every book instead of the SRD fixture subset. Nothing else is
-//! accepted; every difference is printed with its pair, level and key, and recorded as a gate
+//! accepted; besides the numbers and choices, what the class does at the table is compared
+//! (`normalise_play`: uses, toggles, dice, advantages, free casts; GitHub #133). Every difference
+//! is printed with its pair, level and key, and recorded as a gate
 //! outcome. The always-on test `lossy_copy_matches_diff_bundled` keeps the LOSSY copy in step.
 
 #[path = "support/diff.rs"]
@@ -44,14 +46,80 @@ const SUITE: &str = "diff_corpus";
 /// Differences that follow from the corpus holding every book (not a Borealis defect).
 /// `select.*` keys other than these are accepted only when the imported side offers at least
 /// as many options as the bundled one on the same selects ([`diff::dominates`]).
-const CORPUS: &[Accepted] = &[(
-    "",
-    "select.Sub Race",
-    &[],
-    "the corpus adds other books' subraces to every SRD race, so the imported race opens a Sub \
-     Race select with more options (or one the bundled race lacks; the imported side then picks \
-     the race's own unnamed PHB subrace)",
-)];
+const CORPUS: &[Accepted] = &[
+    (
+        "",
+        "select.Sub Race",
+        &[],
+        "the corpus adds other books' subraces to every SRD race, so the imported race opens a Sub \
+         Race select with more options (or one the bundled race lacks; the imported side then picks \
+         the race's own unnamed PHB subrace)",
+    ),
+    (
+        "Dnd2014 Monk",
+        "play.free_cast.sanctuary",
+        &[],
+        MORE_FREE_CASTS,
+    ),
+    (
+        "Dnd2014 Monk",
+        "play.resource.sanctuary",
+        &[],
+        MORE_FREE_CASTS,
+    ),
+    ("Dnd2014 Warlock", "play.free_cast.", &[], MORE_FREE_CASTS),
+    (
+        "Dnd2014 Warlock",
+        "play.resource.compulsion",
+        &[],
+        MORE_FREE_CASTS,
+    ),
+    (
+        "Dnd2014 Warlock",
+        "play.resource.confusion",
+        &[],
+        MORE_FREE_CASTS,
+    ),
+    (
+        "Dnd2024 Warlock",
+        "play.advantage.saving_throw.advantage on constitution",
+        &[],
+        OTHER_PICK,
+    ),
+    (
+        "Dnd2024 Warlock",
+        "play.note.cantrip_range_bonus.eldritch spear",
+        &[],
+        OTHER_PICK,
+    ),
+    (
+        "Dnd2024 Fighter/Champion Dragonborn",
+        "play.resistance.",
+        &[],
+        OTHER_PICK,
+    ),
+    (
+        "Dnd2024 Fighter/Champion Gnome",
+        "play.free_cast.speak with animals",
+        &[],
+        OTHER_PICK,
+    ),
+    (
+        "Dnd2024 Fighter/Champion Gnome",
+        "play.resource.speak with animals",
+        &[],
+        OTHER_PICK,
+    ),
+];
+
+/// A spell the 5etools entry lists as cast once per rest and the SRD 5.1 pack states in text.
+const MORE_FREE_CASTS: &str =
+    "5etools lists the spell (Tranquility's Sanctuary, a 2014 invocation's once-a-day spell) with \
+     its free cast; the SRD 5.1 pack has it in the feature's text only";
+/// The two sides name an option differently, so the fill picks another one.
+const OTHER_PICK: &str =
+    "the fill picks another option: the imported ones are named otherwise (`Black` / `Black \
+     Dragon`, `Rock Gnome Lineage` / `Rock Gnome`) or come from more books (invocations)";
 
 /// SRD classes: name, bundled class, bundled subclass, imported subclass name.
 type ClassRow = (&'static str, &'static str, &'static str, &'static str);
@@ -545,6 +613,10 @@ fn accept(d: &Diff) -> Option<String> {
     if let Some(i) = diff::covered(CORPUS, d) {
         return Some(format!("CORPUS {}", CORPUS[i].1));
     }
+    if d.key.starts_with("select.") && d.left == "[0]" && d.right == "-" {
+        // the SRD 5.1 Human and Half-Orc keep Aurora's Race Variant select, which offers nothing
+        return Some("CORPUS empty bundled select".into());
+    }
     (d.key.starts_with("select.") && diff::dominates(&d.left, &d.right))
         .then(|| "CORPUS select superset".to_string())
 }
@@ -598,7 +670,13 @@ fn run(data: &Path) {
         return;
     }
     let results = diff::par_map(&all, diff::threads(), &|p: &Pair| {
-        diff::differences(&left, &engine, p, prefer.get(&p.ruleset))
+        diff::differences(
+            &left,
+            &engine,
+            p,
+            prefer.get(&p.ruleset),
+            diff::normalise_with_play,
+        )
     });
     let mut v = Verdicts::default();
     for (p, r) in all.iter().zip(results) {

@@ -17,7 +17,7 @@ import { MockImportReports } from "./import-report";
 import * as rolled from "./rolled-charges";
 import * as added from "./added-picks";
 import { MockAppUpdate, recordOpenedLink } from "./app-update";
-import { classCounts, setClasslessEdition, startedOver } from "./edition-classes";
+import { classCounts, setClasslessEdition, setOtherEditionClasses, startedOver } from "./edition-classes";
 import { setBackgroundAbilityList } from "./background-options";
 import { MockDataFiles } from "./data-files";
 import { MockPortraitLibrary } from "./portrait-library";
@@ -90,6 +90,8 @@ export interface MockApiOptions {
   semantic?: Partial<MockSemanticOptions>;
   /** U14 scenario: this edition has no classes (as with every book of it switched off). */
   classlessEdition?: Ruleset | null;
+  /** Classes only the character's other edition has: an open Class list says it leaves them out (U14). */
+  otherEditionClasses?: number;
   /** Tester B5: 2024 backgrounds offer their ability increases as one list of options, as the engine does (`?mockAbilityOptions=1`). */
   backgroundAbilityList?: boolean;
   /** C1 scenario (GitHub #11): the seeded characters carry content notices, as with a large homebrew set installed. */
@@ -169,6 +171,7 @@ export class MockApi implements Api {
     this.settings = { ...this.settings, mobile: this.mobile, storeBuild: this.storeBuild, aiAvailable: this.aiCli, ai: { ...this.settings.ai, enabled: this.aiCli && (opts.aiEnabled ?? false) } };
     this.rng = opts.rng ?? Math.random;
     setClasslessEdition(opts.classlessEdition ?? null);
+    setOtherEditionClasses(opts.otherEditionClasses ?? 0);
     setBackgroundAbilityList(opts.backgroundAbilityList ?? false);
     setMockDeities(opts.deities ?? []);
     this.creatorOn = opts.creatorEnabled ?? true;
@@ -1083,7 +1086,7 @@ export class MockApi implements Api {
     // adds them to the rest
     const copying = filters?.srdOnly === true ? "srd" : filters?.srdOnly === false ? "any" : undefined;
     const loaded = copying === "srd" ? [] : this.content.search({ query, limit: Number.MAX_SAFE_INTEGER, offset: 0 }).items;
-    return referenceRows(loaded, this.homebrew.pickerRows(draftId, copying, target.tags ?? []), target, query, page, filters ?? {});
+    return referenceRows(loaded, this.homebrew.pickerRows(draftId, copying, target.tags ?? []), target, query, page, filters ?? {}, this.homebrew.declaredLists());
   }
   async homebrewWhereUsed({ elementId }: { elementId: string }) { await this.tick(); return this.homebrew.whereUsed(elementId, this.loadedElements()); }
   async homebrewSpellList({ packId, listTag, expandedOf }: Parameters<Api["homebrewSpellList"]>[0]) {

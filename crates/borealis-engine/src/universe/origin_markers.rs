@@ -126,6 +126,9 @@ impl Universe {
         );
         rebuilt.legacy_accepted = u.legacy_accepted;
         rebuilt.user_edition_book.clone_from(&u.user_edition_book);
+        // `u.el` is already normalised, so the build finds no list choice to expand (GitHub #135);
+        // the rule is appended last, so the rule indices the effects are keyed by stay
+        rebuilt.list_effects.clone_from(&u.list_effects);
         rebuilt.touched = true;
         self.elems[i] = rebuilt;
     }
