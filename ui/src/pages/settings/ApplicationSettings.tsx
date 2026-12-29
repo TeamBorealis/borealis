@@ -40,8 +40,9 @@ export function ApplicationSettings({ initialTab, onClose }: { initialTab: strin
   const { snapshot } = useCharacter();
   const { settings: persisted, replace } = useSettings();
   const { aiAvailable, aiEnabled, storeBuild, mobile } = usePlatform();
-  const tabs = visibleSettingsTabs({ aiAvailable, aiEnabled, storeBuild });
   const [picked, setTab] = useState(initialTab);
+  const [aiOpened, setAiOpened] = useState(initialTab === "ai");
+  const tabs = visibleSettingsTabs({ aiAvailable, aiEnabled, storeBuild, aiOpened });
   const tab = resolveSettingsTab(picked, tabs);
   const [form, setForm] = useState<AppSettings | null>(null);
   const [dirs, setDirs] = useState<DataDirs | null>(null);
@@ -156,6 +157,9 @@ export function ApplicationSettings({ initialTab, onClose }: { initialTab: strin
           <div className="aur-set-version">{version.data ? `v${version.data}` : ""}</div>
           <p className="aur-set-text">A character builder for fifth edition. Borealis collects no telemetry. Import bug reports are only sent when you choose to send one.</p>
           <ModelLicence />
+          {aiAvailable && !tabs.some((t) => t.id === "ai") && (
+            <button type="button" className="aur-set-quiet" onClick={() => { setAiOpened(true); setTab("ai"); }}>AI assistant (optional)</button>
+          )}
         </div>
       );
     }

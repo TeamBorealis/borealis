@@ -14,6 +14,8 @@ export interface SettingsTabDef {
   ai?: boolean;
   /** Only while the AI assistant is on (saved settings). */
   aiOn?: boolean;
+  /** Hidden while the AI assistant is off, until About's link (or `/settings?tab=ai`) opens it in this window. */
+  whenOpened?: boolean;
   /** Not in store builds (iOS, Google Play, Mac App Store): they get updates from the store. */
   directOnly?: boolean;
 }
@@ -30,7 +32,7 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   { id: "display", label: "Display", borealis: true, wide: true },
   { id: "content", label: "Content", borealis: true },
   { id: "search", label: "Search", borealis: true },
-  { id: "ai", label: "AI assistant", borealis: true, ai: true },
+  { id: "ai", label: "AI assistant", borealis: true, ai: true, whenOpened: true },
   { id: "phones", label: "Phones", borealis: true, ai: true, aiOn: true },
   { id: "devices", label: "Devices", borealis: true },
   { id: "updates", label: "Updates", borealis: true, wide: true, directOnly: true },
@@ -38,11 +40,11 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
   { id: "about", label: "About" },
 ];
 
-export interface TabGates { aiAvailable: boolean; aiEnabled: boolean; storeBuild: boolean }
+export interface TabGates { aiAvailable: boolean; aiEnabled: boolean; storeBuild: boolean; aiOpened?: boolean }
 
 /** The tabs this build and the saved settings show. */
-export function visibleSettingsTabs({ aiAvailable, aiEnabled, storeBuild }: TabGates): SettingsTabDef[] {
-  return SETTINGS_TABS.filter((t) => (!t.ai || aiAvailable) && (!t.aiOn || aiEnabled) && !(t.directOnly && storeBuild));
+export function visibleSettingsTabs({ aiAvailable, aiEnabled, storeBuild, aiOpened = false }: TabGates): SettingsTabDef[] {
+  return SETTINGS_TABS.filter((t) => (!t.ai || aiAvailable) && (!t.aiOn || aiEnabled) && (!t.whenOpened || aiEnabled || aiOpened) && !(t.directOnly && storeBuild));
 }
 
 /** The tab to show for a requested id: the request when it is visible here, else GENERAL. */

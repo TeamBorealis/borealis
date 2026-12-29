@@ -102,7 +102,7 @@ describe("AI program override", () => {
 
   it("the old auto-update toggle is gone", async () => {
     const user = userEvent.setup();
-    renderApp("/characters");
+    renderApp("/characters", { api: new MockApi({ aiEnabled: true }) });
     await openSettingsTab(user, "AI assistant");
     expect(screen.queryByText(/Update content automatically/)).toBeNull();
   });

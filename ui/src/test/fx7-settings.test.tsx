@@ -24,7 +24,7 @@ describe("Application Settings window", () => {
     expect(list.getAttribute("aria-orientation")).toBe("vertical");
     expect(within(list).getAllByRole("tab").map((t) => t.textContent)).toEqual([
       "General", "Appearance", "Character build", "Data files", "Equipment", "Character sheet",
-      "Rules", "Saving", "Display", "Content", "Search", "AI assistant", "Devices", "Updates",
+      "Rules", "Saving", "Display", "Content", "Search", "Devices", "Updates",
       "License", "About",
     ]);
     expect((within(list).getByRole("tab", { name: "General" })).getAttribute("aria-selected")).toBe("true");

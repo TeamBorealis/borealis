@@ -59,19 +59,14 @@ Generate a clean PDF: stats, skills, attacks, features, spell pages and cards. C
 <td width="50%" valign="top" align="center">
 <img src=".github/readme/import-1400.webp" alt="Importing a homebrew pack with a preview before install" width="100%">
 <h4>Bring the content you already have</h4>
-Imports Aurora Builder XML content and <code>.dnd5e</code> character files, shows a preview of what will be added, then installs it. It can also read your own local 5etools data folder. Plain offline parsing, no AI involved.
+Imports Aurora Builder XML content and <code>.dnd5e</code> character files, shows a preview of what will be added, then installs it. It can also read your own local 5etools data folder. Plain offline parsing.
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top" align="center">
-<img src=".github/readme/homebrew-1400.webp" alt="A homebrew spell in the compendium" width="100%">
+<td colspan="2" valign="top" align="center">
+<img src=".github/readme/homebrew-1400.webp" alt="A homebrew spell in the compendium" width="50%">
 <h4>Homebrew, in the compendium</h4>
 Drop a file, check the preview, install. Imported content can target either edition, and the compendium filters by rule set.
-</td>
-<td width="50%" valign="top" align="center">
-<img src=".github/readme/ai-1400.webp" alt="A rules answer with links to its sources" width="100%">
-<h4>Bring your own AI, if you want one</h4>
-Optional, off by default, and nothing needs it. When on, it runs locally through the command-line tool you already have, with your own account, and answers link to the rules text you have installed. Desktop only.
 </td>
 </tr>
 </table>
@@ -115,7 +110,6 @@ Only import content you own or are licensed to use. Borealis reads the files fro
 
 - **No account.** No sign-up, no cloud save, no ads. Characters are files you can copy, back up and share.
 - **No telemetry.** Borealis does not phone home; it goes online only when you ask it to.
-- **AI only if you say so.** Optional and off by default.
 - **Free, forever.** MIT OR Apache-2.0, so anyone can build it from source.
 
 > **First launch:** the builds are not code-signed yet, so macOS and Windows warn you once. Step-by-step instructions are in the [FAQ on the website](https://borealisbuilder.com/#faq).

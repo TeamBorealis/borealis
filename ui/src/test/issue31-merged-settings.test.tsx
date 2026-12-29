@@ -70,10 +70,13 @@ describe("#31 one settings window: tabs", () => {
     expect(new Set(SETTINGS_TABS.map((t) => t.id)).size).toBe(SETTINGS_TABS.length);
   });
 
-  it("shows AI tabs only with the AI CLI integration, Phones only while AI is on, Updates only outside the stores", () => {
+  it("shows the AI tabs only while AI is on (or its tab was opened from About), Updates only outside the stores", () => {
     const ids = (g: Parameters<typeof visibleSettingsTabs>[0]) => visibleSettingsTabs(g).map((t) => t.id);
     expect(ids({ aiAvailable: true, aiEnabled: true, storeBuild: false })).toEqual(SETTINGS_TABS.map((t) => t.id));
     expect(ids({ aiAvailable: true, aiEnabled: false, storeBuild: false })).not.toContain("phones");
+    expect(ids({ aiAvailable: true, aiEnabled: false, storeBuild: false })).not.toContain("ai");
+    expect(ids({ aiAvailable: true, aiEnabled: false, storeBuild: false, aiOpened: true })).toContain("ai");
+    expect(ids({ aiAvailable: false, aiEnabled: false, storeBuild: true, aiOpened: true })).not.toContain("ai");
     const mas = ids({ aiAvailable: false, aiEnabled: false, storeBuild: true });
     for (const hidden of ["ai", "phones", "updates"]) expect(mas).not.toContain(hidden);
     expect(resolveSettingsTab("updates", visibleSettingsTabs({ aiAvailable: false, aiEnabled: false, storeBuild: true }))).toBe("general");
@@ -197,7 +200,8 @@ describe("#31 Borealis tabs follow the window's Save and Cancel", () => {
   it("AI setup saves a just-enabled AI switch before it leaves", async () => {
     const user = userEvent.setup();
     const { api } = renderApp("/characters", { api: fast({ aiSetup: { completed: true } }) });
-    await openSettingsTab(user, "AI assistant");
+    await openSettingsTab(user, "About");
+    await user.click(screen.getByRole("button", { name: "AI assistant (optional)" }));
     await user.click(await screen.findByLabelText("Enable AI assistant (optional)"));
     await user.click(await screen.findByRole("button", { name: "AI setup…" }));
     expect(await screen.findByRole("heading", { name: "Set up AI assistance" })).toBeTruthy();

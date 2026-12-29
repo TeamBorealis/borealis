@@ -58,10 +58,41 @@ describe("AI is optional on desktop", () => {
     expect((await openMenu(user, "Help")).join("|")).not.toMatch(AI_TEXT);
   });
 
+  it("while off, Settings has no AI tab: only a link at the bottom of About opens it", async () => {
+    const user = userEvent.setup();
+    renderApp("/characters");
+    await openSettingsTab(user, "About");
+    const dialog = screen.getByRole("dialog", { name: "Application Settings" });
+    const tabs = () => within(dialog).getAllByRole("tab").map((t) => t.textContent);
+    expect(tabs()).not.toContain("AI assistant");
+    await user.click(within(dialog).getByRole("button", { name: "AI assistant (optional)" }));
+    expect(tabs()).toContain("AI assistant");
+    // An unsaved switch stays reachable after looking at another tab.
+    await user.click(within(dialog).getByRole("tab", { name: "General" }));
+    expect(tabs()).toContain("AI assistant");
+  });
+
+  it("while on, Settings shows the AI tab and About has no link to it", async () => {
+    const user = userEvent.setup();
+    renderApp("/characters", { api: mock({ aiEnabled: true }) });
+    await openSettingsTab(user, "About");
+    const dialog = screen.getByRole("dialog", { name: "Application Settings" });
+    expect(within(dialog).getByRole("tab", { name: "AI assistant" })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "AI assistant (optional)" })).toBeNull();
+  });
+
+  it("a build without the AI integration has no link in About", async () => {
+    const user = userEvent.setup();
+    renderApp("/characters", { api: mock({ mobile: true }) });
+    await openSettingsTab(user, "About");
+    expect(screen.getByRole("dialog", { name: "Application Settings" }).textContent).not.toMatch(AI_TEXT);
+  });
+
   it("the Settings switch reveals the provider controls and every AI entry", async () => {
     const user = userEvent.setup();
     const { api } = renderApp("/characters");
-    await openSettingsTab(user, "AI assistant");
+    await openSettingsTab(user, "About");
+    await user.click(screen.getByRole("button", { name: "AI assistant (optional)" }));
     const toggle = await screen.findByRole("checkbox", { name: "Enable AI assistant (optional)" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     expect(screen.getByText("Uses your own Claude or Codex command-line tool.")).toBeTruthy();
@@ -174,16 +205,16 @@ describe("Import without AI", () => {
     await waitFor(() => expect(previewImportPack).toHaveBeenCalledTimes(1));
   });
 
-  it("explains that PDFs and photos need the optional AI assistant, without opening the AI wizard", async () => {
-    // Same race as ItXcI: before the settings are read the build counts as one without AI (the shorter message), so
-    // the file is dropped once they were: all of them, the SettingsProvider's included (I0Ya0).
+  it("gives a neutral message with no AI text for a PDF while AI is off", async () => {
+    // Dropped once every settings read was answered (I0Ya0), so the app knows this build has the AI integration.
     const api = mock();
     const read = settingsRead(api, SLOW_SETTINGS_MS);
     renderApp("/characters", { api });
     await screen.findByRole("heading", { name: "Characters" });
     await act(async () => { await read; await new Promise((r) => setTimeout(r, 0)); });
     drop([file("sheet.pdf", "%PDF", "application/pdf")]);
-    expect(await screen.findByText(/sheet\.pdf cannot be imported directly\. PDFs, photos and plain text need the optional AI assistant/)).toBeTruthy();
+    const msg = await screen.findByText(/sheet\.pdf cannot be imported here/);
+    expect(msg.textContent).not.toMatch(AI_TEXT);
     expect(screen.queryByRole("heading", { name: "Import" })).toBeNull();
   });
 
