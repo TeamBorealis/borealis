@@ -7,6 +7,7 @@ import { usePhone } from "../../../lib/phone";
 import { noteStatus } from "../statusNote";
 import { NumbersControl } from "../blocks/valueControls";
 import { ChildDialog, type ChildEditing, childKind, removeChecked } from "./ChildDialog";
+import { useOpenFoundPart } from "../find/target";
 import "./class.css";
 import { usePinnedHead } from "./pinnedHead";
 import { isSpellcastingColumn } from "../caster/slots";
@@ -45,6 +46,7 @@ export function LevelsGrid({ editing, featureType = "Class Feature" }: { editing
   const [sheetLevel, setSheetLevel] = useState<number | null>(null);
   const isClass = featureType === "Class Feature";
   const entries = entriesOf(form, LEVELS_FIELD);
+  useOpenFoundPart((key) => entries.some((e) => e.child === key), setOpen);
   const columns = isClass ? columnsOf(form) : [];
   // the spellcasting columns (a 2024 class's cantrips, prepared spells and slots) are the SPELLCASTING tab's
   const counters = counterColumns(columns).filter(({ column }) => !isSpellcastingColumn(column.key));
@@ -159,7 +161,7 @@ export function LevelsGrid({ editing, featureType = "Class Feature" }: { editing
           </table>
         </div>
         )}
-        {isClass && <div className="hb-add-column">
+        {isClass && <div className="hb-add-column" data-field="table">
           <label htmlFor="hb-new-column">New column</label>
           <TextBox id="hb-new-column" value={newColumn} placeholder="Rage uses" onChange={(e) => setNewColumn(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addColumn(); }} />

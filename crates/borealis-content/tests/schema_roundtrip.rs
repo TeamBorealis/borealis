@@ -68,6 +68,7 @@ fn rich_element() -> Element {
             level: Some(3),
             requirements: Some("ID_AA".into()),
             supports: Some("A".into()),
+            budget: Some("shared_pool".into()),
             optional: Some(true),
             default_id: Some("ID_D".into()),
             spellcasting: Some("W".into()),

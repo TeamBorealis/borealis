@@ -549,10 +549,8 @@ export interface CompanionState {
   languages: string;
   /** Damage and condition lines ("Damage Resistances": "Poison"), in stat block order. */
   defenses: CompanionFeature[];
-  /** Creature, feature-granted, and user-authored traits in display order. */
+  /** The creature's traits, then the user's own (`customTraits`). */
   traits: CompanionFeature[];
-  /** Traits granted by active class, subclass, feat, or other content features. */
-  grantedTraits?: CompanionFeature[];
   actions: CompanionFeature[];
   reactions: CompanionFeature[];
   notes: string;
@@ -585,16 +583,9 @@ export interface CompanionSkill {
   bonus: number;
 }
 
-/** Structured effect payload attached to a companion trait. Supported kinds are applied by the companion runtime. */
-export type CompanionTraitEffect = Record<string, unknown>;
-
 export interface CompanionFeature {
   name: string;
   text: string;
-  /** Origin identifier, such as a creature trait or class feature. */
-  source?: string;
-  /** Structured mechanical effects; absent for descriptive-only traits. */
-  effects?: CompanionTraitEffect[];
 }
 
 /* ---------- Snapshot ---------- */

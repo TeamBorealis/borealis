@@ -159,6 +159,11 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Option<Conv> {
             .filter(|(_, read)| !base_rules.contains(read))
             .map(|(rule, _)| rule)
             .collect();
+        if ent.is_srd {
+            let taken =
+                super::srd_carry::option_rules(sh, ent.ruleset, &trait_name, &label, &oe.rules);
+            oe.rules.extend(taken);
+        }
         if vel.spellcasting != conv.elements[0].spellcasting {
             oe.spellcasting.clone_from(&vel.spellcasting);
         }

@@ -27,6 +27,8 @@ const NOT_INHERITED: &[&str] = &[
     "legacy",
     "_versions",
     "alias",
+    // a copy in another book is not for both editions because its original is
+    crate::editions::BOTH_EDITIONS,
 ];
 
 /// Identity fields used to look up the base of a `_copy` for a property array.

@@ -249,14 +249,14 @@ fn has_any(t: &str, words: &[&str]) -> bool {
 }
 
 /// Lower case, tags dropped, curly apostrophes straight, single spaces.
-fn normalize(t: &str) -> String {
+pub(crate) fn normalize(t: &str) -> String {
     crate::play_rules::plain_text(t)
         .to_lowercase()
         .replace(['\u{2019}', '\u{2018}'], "'")
 }
 
 /// Sentences of normalized text (split after `.`, `;`, `!` or `?` and a space).
-fn sentences(t: &str) -> Vec<&str> {
+pub(crate) fn sentences(t: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
     let bytes = t.as_bytes();

@@ -100,7 +100,7 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
             }
         }
     }
-    let spells = spells_extra::convert_inheriting(
+    let mut spells = spells_extra::convert_inheriting(
         sh,
         ent.ruleset,
         &feat.name,
@@ -108,6 +108,11 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
         true,
         &spells_extra::inherited_abilities(&feat.ability),
     );
+    let text = Renderer::plain(&feat.entries);
+    spells_extra::slots_by_text(&mut spells.direct, &text);
+    for opt in &mut spells.options {
+        spells_extra::slots_by_text(&mut opt.rules, &text);
+    }
     let placed = spell_blocks::place(
         &Carrier {
             id: &id,
@@ -184,6 +189,12 @@ pub fn convert(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
             if matches!(r, Rule::Stat(s) if !have.contains(&s.name)) {
                 mech.push(r.clone());
             }
+        }
+    }
+    if ent.is_srd {
+        let taken = super::srd_carry::feat_play_rules(sh, ent.ruleset, &feat.name, &mech.rules);
+        for r in taken {
+            mech.push(r);
         }
     }
     if feat.repeatable == Some(true) {

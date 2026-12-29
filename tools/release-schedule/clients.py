@@ -87,8 +87,9 @@ class GitHub:
     def runs(self, workflow: str, sha: str) -> list[dict]:
         return self.call("GET", f"/actions/workflows/{workflow}/runs?head_sha={sha}&per_page=30")["workflow_runs"]
 
-    def ci(self, workflow: str, sha: str) -> str:
-        return decide.ci_status(self.runs(workflow, sha))
+    def jobs(self, run_id: int) -> list[dict]:
+        """The jobs of a run's latest attempt."""
+        return self.call("GET", f"/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
 
     def rerun_failed(self, workflow: str, run_id: int) -> None:
         self.write("POST", f"/actions/runs/{run_id}/rerun-failed-jobs", {},

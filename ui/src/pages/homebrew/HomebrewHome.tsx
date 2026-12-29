@@ -12,6 +12,12 @@ import { openSendToDevice } from "../transfer/openTransfer";
 import { ExportPackDialog } from "./ExportPackDialog";
 import { FoundElements, foundKey, kindLabelOf } from "./FoundElements";
 import { NewPackFlyout } from "./NewPackFlyout";
+import { FindButton } from "./find/FindButton";
+import { FindDialog } from "./find/FindDialog";
+import type { ActionId, Place } from "./find/places";
+import { useFinder } from "./find/useFinder";
+import { FIND_PARAM, FIND_QUERY_PARAM, HOME_ACTIONS, SHOW_PARAM } from "./find/useFind";
+import { showWhenThere } from "./find/target";
 import { editionLabel, lastPackId, rememberPack } from "./packs";
 import { searchElements, type FoundElement } from "./search";
 import "../builder/builder.css";
@@ -50,6 +56,10 @@ export function HomebrewHome() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const { finder, error: findError } = useFinder(finding, kinds.data ?? []);
+  /** Where a pack made now opens (a place the search leads to). */
+  const [afterNew, setAfterNew] = useState("");
   const [exporting, setExporting] = useState<ContentPack | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
@@ -74,7 +84,35 @@ export function HomebrewHome() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsNew, packs.data]);
 
-  const onCreated = (pack: ContentPack) => { setCreating(false); packs.reload(); openPack(pack, wantsNew ? "?new=1" : ""); };
+  const onCreated = (pack: ContentPack) => { setCreating(false); packs.reload(); openPack(pack, wantsNew ? "?new=1" : afterNew); };
+
+  /** The search leads to a command of this page: New pack and Send open; the others are shown, to press. */
+  const showAction = (id: ActionId) => {
+    if (id === "newPack") { setCreating(true); return; }
+    if (id === "sendToDevice") { openSendToDevice(); return; }
+    const label = id === "exportPack" ? "Export pack" : "Import pack";
+    const pack = own.find((p) => p.id === lastPackId()) ?? own[0];
+    if (id === "exportPack" && !selected && pack) selectPack(pack.id);
+    showWhenThere(() => document.querySelector<HTMLElement>(`.v4-grid-cmds [aria-label="${label}"]`), () => undefined);
+  };
+  /** ...or to a place in the creator: the last pack worked on opens there; with no pack, a pack is made first. */
+  const goTo = (place: Place, typed: string) => {
+    setFinding(false);
+    const id = place.key as ActionId;
+    if (place.group === "action" && HOME_ACTIONS.has(id)) { showAction(id); return; }
+    const suffix = `?${FIND_PARAM}=${encodeURIComponent(place.id)}&${FIND_QUERY_PARAM}=${encodeURIComponent(typed)}`;
+    const pack = selected ?? own.find((p) => p.id === lastPackId()) ?? own[0];
+    if (pack) { openPack(pack, suffix); return; }
+    setAfterNew(suffix);
+    setCreating(true);
+  };
+  // the search inside a pack leads here for the pack commands
+  const wantedAction = params.get(SHOW_PARAM);
+  useEffect(() => {
+    if (!wantedAction || !packs.data) return;
+    setParams({}, { replace: true });
+    if (HOME_ACTIONS.has(wantedAction as ActionId)) showAction(wantedAction as ActionId);
+  }, [wantedAction, packs.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const onImport = async (list: FileList | null) => {
     const files = Array.from(list ?? []);
     if (fileRef.current) fileRef.current.value = "";
@@ -100,6 +138,7 @@ export function HomebrewHome() {
         <h1 className="sr-only">Homebrew</h1>
         <div className="v4-grid-tools">
           <SearchInput value={query} onChange={setQuery} label="Search packs and elements" placeholder="Search packs and elements" />
+          <FindButton onOpen={() => setFinding(true)} narrow />
           <span className="v4-grid-cmds" role="toolbar" aria-label="Pack commands">
             <button type="button" className="v4-grid-cmd" aria-label="New pack" title="New pack" onClick={() => setCreating(true)}><Svg d={mdiPlus} /></button>
             <button type="button" className="v4-grid-cmd" aria-label="Import pack" title="Import a pack file" onClick={() => fileRef.current?.click()}><Svg d={mdiUpload} /></button>
@@ -148,7 +187,8 @@ export function HomebrewHome() {
           </PaneShell>
         ) : <aside className="desc-pane" aria-label="Description" />}
       </div>
-      {creating && <NewPackFlyout onCreated={onCreated} onClose={() => setCreating(false)} />}
+      {creating && <NewPackFlyout onCreated={onCreated} onClose={() => { setCreating(false); setAfterNew(""); }} />}
+      {finding && <FindDialog finder={finder} error={findError} kinds={kinds.data ?? []} form={null} rows={[]} onPlace={goTo} onGo={() => undefined} onClose={() => setFinding(false)} />}
       {exporting && <ExportPackDialog pack={exporting} onClose={() => setExporting(null)} />}
     </div>
   );

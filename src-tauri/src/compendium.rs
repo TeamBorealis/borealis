@@ -1,5 +1,6 @@
 //! Compendium services: ranked search with filters, element detail and facets.
 
+use crate::compendium_class::ClassLabels;
 use crate::compendium_monster::monster_html;
 use crate::dto::{ElementSummary, Page};
 use crate::dto_ext::{CompendiumFacets, CompendiumQuery, ElementDetail, ElementFact, Facet};
@@ -166,11 +167,15 @@ impl AppState {
         } else {
             q.limit.min(MAX_PAGE)
         };
+        let classes = ClassLabels::new(&hub.store);
         let items = hits
             .into_iter()
             .skip(q.offset)
             .take(take)
-            .map(|(_, e)| summary(&hub.store, e))
+            .map(|(_, e)| ElementSummary {
+                subclass_of: classes.of(e),
+                ..summary(&hub.store, e)
+            })
             .collect();
         Ok(Page { total, items })
     }

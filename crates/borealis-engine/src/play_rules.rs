@@ -710,13 +710,12 @@ pub fn martial_arts(graph: &Graph<'_>, stats: &StatSet) -> Option<MartialArtsSna
     martial_arts_rule(graph).or_else(|| martial_arts_stat(graph, stats))
 }
 
-/// Is the character wearing armour, and holding a shield?
+/// Is the character wearing armour that ends Martial Arts, and holding a shield?
 fn armor_and_shield(graph: &Graph<'_>) -> (bool, bool) {
-    let armor = graph
-        .equip
-        .armor
-        .as_ref()
-        .is_some_and(|a| !a.armor_kind.is_empty());
+    let armor = graph.equip.armor.as_ref().is_some_and(|a| {
+        !a.armor_kind.is_empty()
+            && !(a.armor_kind == "light" && crate::martial_arts_extend::allows_light_armor(graph))
+    });
     let shield = graph.equip.secondary.as_ref().is_some_and(|s| s.shield)
         || graph.equip.primary.as_ref().is_some_and(|s| s.shield);
     (armor, shield)

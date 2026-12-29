@@ -9,6 +9,7 @@ use borealis_bundle::{
     apply_plan, build_bundle, is_plain_key, plan_receive, scan_characters, scan_layouts,
     scan_packs, sweep_trash, trash_dir, ApplyReport, ApplyTargets, BuildRequest, Bundle,
     BundleMeta, CharacterSelection, ItemKind, Limits, Manifest, PackIndex, PackSelection, Plan,
+    Usage,
 };
 use borealis_transfer::ReceiveHost;
 
@@ -52,6 +53,40 @@ fn character_label(path: &std::path::Path) -> Option<String> {
     let text = std::fs::read_to_string(path).ok()?;
     let v: serde_json::Value = serde_json::from_str(&text).ok()?;
     v.pointer("/meta/name")?.as_str().map(str::to_string)
+}
+
+/// What the selected characters have once built, and which packs are switched off (GitHub #136: a
+/// pack that overrides a granted feature is one the character uses). A character that cannot be
+/// read or built counts by its file alone.
+fn usage_of(state: &AppState, character_ids: &[String]) -> Usage {
+    let disabled_packs = state.content_prefs().disabled_packs;
+    let hub = match state.hub() {
+        Ok(hub) => hub,
+        Err(e) => {
+            tracing::warn!("packs are chosen from the character files alone: {e}");
+            return Usage {
+                disabled_packs,
+                ..Usage::default()
+            };
+        }
+    };
+    let elements = character_ids
+        .iter()
+        .filter_map(|id| {
+            let path = state.characters_dir().join(format!("{id}.json"));
+            let mut character = borealis_character::Character::load(&path)
+                .inspect_err(|e| tracing::warn!("cannot build {id} to find its packs: {e}"))
+                .ok()?;
+            let _ = crate::renamed_ids::migrate(&mut character.build, &hub.store);
+            let snap = hub.derive(&character.build);
+            let ids = snap.elements.iter().map(|e| e.element.id.clone()).collect();
+            Some((id.clone(), ids))
+        })
+        .collect();
+    Usage {
+        elements,
+        disabled_packs,
+    }
 }
 
 /// Build the bundle for `selection` into `<data>/sync/outgoing`, with every user sheet layout when `with_layouts`
@@ -100,6 +135,7 @@ pub fn build_outgoing(
         },
         layouts_dir: with_layouts.then_some(layouts_dir.as_path()),
         bundled_index: PackIndex::new(),
+        usage: usage_of(state, &selection.character_ids),
         limits: Limits::default(),
     };
     let out = file

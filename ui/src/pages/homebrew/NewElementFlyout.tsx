@@ -77,14 +77,14 @@ export function creatableKinds(kinds: readonly HomebrewKindDescriptor[]): Homebr
  * New element (spec 13.11), in the New Character flyout's look: one dashed option card per kind with its one-line
  * explanation, the name field, CREATE / CANCEL.
  */
-export function NewElementFlyout({ kinds, initialKind, onCreate, onClose }: {
-  kinds: readonly HomebrewKindDescriptor[]; initialKind: string | null;
+export function NewElementFlyout({ kinds, initialKind, initialStart = "blank", onCreate, onClose }: {
+  kinds: readonly HomebrewKindDescriptor[]; initialKind: string | null; initialStart?: StartFrom;
   onCreate: (kindId: string, name: string, copy?: CopyChoice) => Promise<void>; onClose: () => void;
 }) {
   const offered = creatableKinds(kinds);
   const [kindId, setKindId] = useState(initialKind ?? offered[0]?.id ?? "");
   const [name, setName] = useState("");
-  const [start, setStart] = useState<StartFrom>("blank");
+  const [start, setStart] = useState<StartFrom>(initialStart);
   const [deep, setDeep] = useState(true);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);

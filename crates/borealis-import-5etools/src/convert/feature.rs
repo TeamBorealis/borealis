@@ -7,6 +7,7 @@ use super::optfeat::{feat_selects, optional_feature_selects};
 use super::spell_blocks;
 use super::spell_choices::school_rule;
 use super::spells_extra;
+use super::srd_carry::{srd_rules, with_free_casts, SpellOwner};
 use super::{
     append_fluff, drain_renderer, new_element, note_unmapped, sheet_text, short_text, Conv, Ent,
     Shared, State,
@@ -14,6 +15,8 @@ use super::{
 use crate::ids::IdKind;
 use crate::model::{self, Feature, Subclass};
 use crate::srd::SrdKind;
+use crate::srd_features::missing_rules;
+use crate::srd_mechanics::with_usage;
 use crate::text::{RefKind, Renderer};
 use crate::util::supports_token;
 use borealis_content::{Rule, Spellcasting};
@@ -268,10 +271,11 @@ pub fn convert_feature(sh: &Shared, st: &mut State, ent: &Ent, sub: bool) -> Con
         }
         mech.push(rule);
     }
-    let srd = srd_rules(sh, &f, ent.ruleset, sub);
-    let took_srd = srd.is_some();
+    let carried = srd_rules(sh, &f, ent.ruleset, sub, ent.is_srd);
+    let took_srd = carried.as_ref().is_some_and(|c| c.whole);
     let mut book_options = Vec::new();
-    if let Some((srd_id, mut rules)) = srd {
+    if let Some(srd) = carried.as_ref().filter(|c| c.whole) {
+        let mut rules = srd.rules.clone();
         // the SRD's option selects offer the book's own list (PHB Underdark terrain)
         let text = Renderer::plain(&f.entries);
         book_options = super::book_options::extend(
@@ -288,9 +292,6 @@ pub fn convert_feature(sh: &Shared, st: &mut State, ent: &Ent, sub: bool) -> Con
             &mut rules,
         );
         // the bundled SRD models this very feature: its rules replace what the prose gives
-        el.data.insert("srd_feature".into(), Value::String(srd_id));
-        el.data
-            .insert("class".into(), Value::String(f.class_name.clone()));
         for r in rules {
             mech.push(r);
         }
@@ -374,6 +375,17 @@ pub fn convert_feature(sh: &Shared, st: &mut State, ent: &Ent, sub: bool) -> Con
         }
     }
     el.rules = std::mem::take(&mut mech.rules);
+    if let Some(srd) = &carried {
+        // the engine reads the class table (Rages, Focus Points) through `data.class`
+        el.data
+            .insert("srd_feature".into(), Value::String(srd.id.clone()));
+        el.data
+            .insert("class".into(), Value::String(f.class_name.clone()));
+        if !srd.whole {
+            let taken = missing_rules(&el.rules, &srd.rules);
+            el.rules.extend(taken);
+        }
+    }
     if let Some((rules, block)) = (!sub).then(|| st.feature_casting.remove(&id)).flatten() {
         // the class's spellcasting starts with this feature (class.rs)
         el.rules.extend(rules);
@@ -387,7 +399,11 @@ pub fn convert_feature(sh: &Shared, st: &mut State, ent: &Ent, sub: bool) -> Con
     let mut description = renderer.entries(&f.entries);
     append_fluff(sh, kind, ent, &mut description, &mut renderer);
     el.description = description;
-    el.sheet = Some(sheet_text(&short_text(&Renderer::plain(&f.entries), 300)));
+    let sheet = sheet_text(&short_text(&Renderer::plain(&f.entries), 300));
+    el.sheet = Some(match carried.and_then(|c| c.sheet) {
+        Some(srd) => with_usage(sheet, &srd),
+        None => sheet,
+    });
     el.data.insert("level".into(), Value::from(f.level));
     drain_renderer(st, &renderer, &ent.file, &f.name);
     let mut elements = vec![el];
@@ -397,69 +413,6 @@ pub fn convert_feature(sh: &Shared, st: &mut State, ent: &Ent, sub: bool) -> Con
         elements,
         partial: mech.partial,
     }
-}
-
-/// The rules of the bundled SRD feature this 5etools feature is (same ruleset, class, subclass
-/// and name, printed in its class's own book), when all of them are portable
-/// ([`crate::srd_features::portable`]), with the SRD element id. A feature 5etools prints at
-/// several levels takes the SRD rules of its own level range.
-fn srd_rules(
-    sh: &Shared,
-    f: &Feature,
-    ruleset: borealis_content::Ruleset,
-    sub: bool,
-) -> Option<(String, Vec<Rule>)> {
-    if f.source != f.class_source
-        || (sub && f.subclass_source.as_deref() != Some(f.class_source.as_str()))
-    {
-        return None;
-    }
-    let index = sh.srd.features();
-    let srd = if sub {
-        index.subclass_feature(
-            ruleset,
-            &f.class_name,
-            f.subclass_short_name.as_deref()?,
-            &f.name,
-        )?
-    } else {
-        index.class_feature(ruleset, &f.class_name, &f.name)?
-    };
-    if !index.portable_feature(ruleset, &f.name, &srd.rules) {
-        return None;
-    }
-    let field = |e: &Ent, k: &str| e.raw.get(k).and_then(Value::as_str).map(str::to_string);
-    let same = |e: &&Ent| {
-        field(e, "name").as_deref() == Some(f.name.as_str())
-            && field(e, "className").as_deref() == Some(f.class_name.as_str())
-            && field(e, "classSource").as_deref() == Some(f.class_source.as_str())
-            && field(e, "source").as_deref() == Some(f.source.as_str())
-            && field(e, "subclassShortName") == f.subclass_short_name
-            && field(e, "subclassSource") == f.subclass_source
-    };
-    let pool = if sub {
-        &sh.subclass_features
-    } else {
-        &sh.class_features
-    };
-    let levels: Vec<u32> = pool
-        .iter()
-        .filter(same)
-        .filter_map(|e| e.raw.get("level").and_then(Value::as_u64))
-        .filter_map(|l| u32::try_from(l).ok())
-        .collect();
-    // a stat the class table already counts (`monk:unarmored movement`) is not counted twice
-    let table = sh.class_table_stats.get(&format!(
-        "{}|{}",
-        f.class_name.to_lowercase(),
-        f.class_source.to_uppercase()
-    ));
-    let rules: Vec<Rule> = srd
-        .rules_for(f.level, &levels)
-        .into_iter()
-        .filter(|r| !matches!(r, Rule::Stat(s) if table.is_some_and(|t| t.contains(&s.name))))
-        .collect();
-    (!rules.is_empty()).then(|| (srd.id.clone(), rules))
 }
 
 /// Alternative spell groups of a 2024 subclass whose every rule is a prepared class spell (the
@@ -769,7 +722,17 @@ pub fn convert_subclass(sh: &Shared, st: &mut State, ent: &Ent) -> Conv {
         sc.name.clone()
     };
     let own_block = !class_casts;
-    let spells = spells_extra::convert(sh, ent.ruleset, &label, &sc.additional_spells, own_block);
+    let mut spells =
+        spells_extra::convert(sh, ent.ruleset, &label, &sc.additional_spells, own_block);
+    if ent.is_srd {
+        let owner = SpellOwner {
+            class: &sc.class_name,
+            subclass: &sc.short_name,
+            source: &sc.source,
+            ruleset: ent.ruleset,
+        };
+        spells.direct = with_free_casts(sh, &owner, spells.direct);
+    }
     for r in &spells.direct {
         mech.push(r.clone());
     }

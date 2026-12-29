@@ -771,6 +771,27 @@ pub fn no_slot_by_text(rules: &mut [Rule], owner_text: &str) {
     }
 }
 
+/// What the owner's text says when a spell with free casts can be cast with slots as well.
+const WITH_SLOTS_TEXT: &str = "spell slots you have";
+
+/// 5etools gives the free casts of a species' or feat's spells and leaves "you can also cast the
+/// spell using any spell slots you have" to the text (2024 lineages, Magic Initiate): such
+/// spells get `also_with_slots`, as the bundled ones have it.
+pub fn slots_by_text(rules: &mut [Rule], owner_text: &str) {
+    if !owner_text.to_lowercase().contains(WITH_SLOTS_TEXT) {
+        return;
+    }
+    for rule in rules {
+        if let Rule::Custom(c) = rule {
+            let free = c.kind == "spell_free_cast"
+                || (c.kind == "grant_spell" && c.fields.contains_key("free_cast"));
+            if free && !c.fields.contains_key("also_with_slots") {
+                c.fields.insert("also_with_slots".into(), json!(true));
+            }
+        }
+    }
+}
+
 /// A ritual-only spell that is also granted plainly is cast normally as well: the plain grant's
 /// mode wins.
 fn widen_ritual_only(fields: &mut Map<String, Value>, plain: &GrantRule) {

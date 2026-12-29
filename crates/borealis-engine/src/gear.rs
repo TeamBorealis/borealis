@@ -203,6 +203,7 @@ pub fn attacks_with(
     let (uni, graph, stats) = (cx.uni, cx.graph, cx.stats);
     let d20 = stats.sum(crate::play_rules::D20_GROUP);
     let arts = cx.martial_arts.filter(|m| m.active);
+    let monk_extra = crate::martial_arts_extend::Extension::of(graph);
     let bond = crate::pact_weapon::bond(uni, graph, state);
     let mut out = Vec::new();
     for it in &state.inventory.items {
@@ -226,10 +227,11 @@ pub fn attacks_with(
             || has("ID_INTERNAL_WEAPON_CATEGORY_RANGED");
         let melee = !ranged;
         let finesse = has("ID_INTERNAL_WEAPON_PROPERTY_FINESSE");
-        let monk_weapon = melee
+        let monk_weapon = (melee
             && (has("ID_INTERNAL_WEAPON_CATEGORY_SIMPLE_MELEE")
                 || (has("ID_INTERNAL_WEAPON_CATEGORY_MARTIAL_MELEE")
-                    && has("ID_INTERNAL_WEAPON_PROPERTY_LIGHT")));
+                    && has("ID_INTERNAL_WEAPON_PROPERTY_LIGHT"))))
+            || monk_extra.covers(e);
         let dexterous = (finesse || (arts.is_some() && monk_weapon)) && mods[1] > mods[0];
         let own_ability = if ranged || dexterous { 1 } else { 0 };
         let pact = bond

@@ -1,10 +1,16 @@
-import type { HomebrewFieldSpec, Ruleset } from "../../api/contract";
+import type { HomebrewFieldSpec, HomebrewForm, Ruleset } from "../../api/contract";
 
 /**
  * Fields of one edition (`HomebrewFieldSpec.editions`, WB-14/WB-16): a form of the other edition hides them, unless the
  * field still holds a value (a 2024 background read with a 2014 fixed language, a 2014 class with an epic boon). Such a
  * field still writes its rules, so it is shown with a note instead of holding rules nobody sees (P2a).
  */
+
+/** The element's own edition, when it has one (the description toolbar's higher-level paragraph follows it). */
+export function editionOf(form: HomebrewForm | null): Ruleset | null {
+  const e = form?.fields.edition;
+  return e === "dnd2014" || e === "dnd2024" ? e : null;
+}
 
 /** The field is limited to editions other than `edition` (no edition = the pack's both: every field belongs). */
 export const otherEdition = (f: HomebrewFieldSpec, edition: string | null): boolean =>

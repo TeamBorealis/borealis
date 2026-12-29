@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MockApi } from "../api/mock";
 import { ELEMENTS } from "../api/mock/content";
 import type { SelectionSlot, SlotEmptyReason } from "../api/contract";
-import { EmptyListNote } from "../pages/builder/EmptyListNote";
+import { EmptyListNote, LeftOutNote } from "../pages/builder/EmptyListNote";
 import { renderApp } from "./utils";
 
 // GitHub #10 (decision U14): R4 stands (classes never cross editions), but a Class list that is empty because of the edition
@@ -108,7 +108,7 @@ describe("U14 the empty Class list", () => {
 const slot = (emptyReason: SlotEmptyReason | null, elementType: SelectionSlot["elementType"] = "class"): SelectionSlot => ({
   id: "s1", tab: "class", groupId: null, groupLabel: null, classSlotId: null, title: elementType === "class" ? "Class" : "Gift",
   elementType, ordinal: 1, of: 1, required: true, locked: false, chosen: null, requiredLevel: null, allowReplace: false, hint: null,
-  gainedOnLevel: 1, replaced: [], emptyReason, problem: null, prerequisitesUnmet: false,
+  gainedOnLevel: 1, replaced: [], emptyReason, leftOut: null, problem: null, prerequisitesUnmet: false,
 });
 
 function note(s: SelectionSlot, handlers: Partial<Parameters<typeof EmptyListNote>[0]> = {}) {
@@ -147,5 +147,48 @@ describe("U14 EmptyListNote", () => {
     expect(within(n).queryByRole("button", { name: /Start over/ })).toBeNull();
     within(n).getByRole("button", { name: "Edition & compatibility" }).click();
     expect(onEditionOptions).toHaveBeenCalled();
+  });
+});
+
+// Xenirath (Discord): a 2024 character has the SRD classes, so the list is not empty and imported 2014 classes looked lost.
+describe("U14 a Class list that leaves classes out", () => {
+  it("says how many the other edition has and starts over from there", () => {
+    const onStartOver = vi.fn();
+    render(<LeftOutNote leftOut={{ edition: "dnd2014", rejected: 5, notAllowed: 0 }} ruleset="dnd2024" onStartOver={onStartOver} />);
+    const n = screen.getByRole("note", { name: "Classes not in this list" });
+    expect(n.textContent).toBe("This character uses the 2024 rules. 5 more classes from 2014 books need a 2014 character.Start over as 2014");
+    within(n).getByRole("button", { name: "Start over as 2014" }).click();
+    expect(onStartOver).toHaveBeenCalledWith("dnd2014");
+  });
+
+  it("counts one class in the singular", () => {
+    render(<LeftOutNote leftOut={{ edition: "dnd2024", rejected: 1, notAllowed: 0 }} ruleset="dnd2014" onStartOver={() => undefined} />);
+    expect(screen.getByRole("note").textContent).toBe("This character uses the 2014 rules. 1 more class from 2024 books needs a 2024 character.Start over as 2024");
+  });
+
+  const withOtherClasses = async (user: ReturnType<typeof userEvent.setup>) => {
+    const { api } = renderApp("/characters", { api: new MockApi({ aiChunkDelayMs: 1, rng: () => 0.5, otherEditionClasses: 3 }) });
+    const dialog = await newCharacter(user, "Cade", "dnd2024");
+    await user.click(within(dialog).getByRole("button", { name: "Create character" }));
+    await user.click(await screen.findByRole("tab", { name: "Class" }));
+    return { api, note: await screen.findByRole("note", { name: "Classes not in this list" }), list: await screen.findByRole("list", { name: "Class options" }) };
+  };
+
+  it("shows under the classes and starts over as the other edition", async () => {
+    const user = userEvent.setup();
+    const { api, note: n, list } = await withOtherClasses(user);
+    const start = vi.spyOn(api, "startOverInEdition");
+    expect(list.children.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("note", { name: "Why this list is empty" })).toBeNull();
+    await user.click(within(n).getByRole("button", { name: "Start over as 2014" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Start over as 2014?" })).getByRole("button", { name: "Save and start over" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith(expect.objectContaining({ ruleset: "dnd2014" })));
+  });
+
+  it("goes once a class is chosen", async () => {
+    const user = userEvent.setup();
+    const { list } = await withOtherClasses(user);
+    await user.dblClick(within(list).getAllByRole("button")[0]!);
+    await waitFor(() => expect(screen.queryByRole("note", { name: "Classes not in this list" })).toBeNull());
   });
 });

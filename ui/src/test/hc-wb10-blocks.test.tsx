@@ -170,6 +170,39 @@ describe("WB-10 generic block dialog (spec 6.1-6.4)", () => {
     expect(blockShapeProblems(onOk.mock.lastCall![0], 0, MOCK_BLOCK_CATALOG, null)).toEqual([]);
   });
 
+  it.each([
+    ["Another statistic", "stat", "wisdom:modifier"],
+    ["Minus another statistic", "minus", "-wisdom:modifier"],
+  ])("Changes a number takes %s: the choice stays, a statistic is picked, OK writes it", async (_label, kind, written) => {
+    const user = userEvent.setup();
+    const onOk = vi.fn();
+    const s = spec("stat");
+    await renderControl(<BlockDialog spec={s} block={block("stat", { name: "nature:misc", value: "1" })} isNew={false} problems={[]} onOk={onOk} onCancel={() => undefined} />);
+    const by = screen.getByRole("combobox", { name: "By: kind" }) as HTMLSelectElement;
+
+    await user.selectOptions(by, kind);
+    expect(by.value).toBe(kind);
+    // nothing picked yet: the rule cannot be added without it
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onOk).not.toHaveBeenCalled();
+
+    await user.click(document.querySelector<HTMLElement>('[data-field="value"] button')!);
+    const picker = await screen.findByRole("dialog", { name: "Choose: By" });
+    await user.type(within(picker).getByRole("searchbox"), "wisdom modifier");
+    await user.click(within(picker).getByRole("button", { name: "Wisdom modifier" }));
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onOk.mock.lastCall![0].fields).toMatchObject({ name: "nature:misc", value: written });
+  });
+
+  it("a picked statistic is kept when By changes between adding and subtracting it", async () => {
+    const user = userEvent.setup();
+    const onOk = vi.fn();
+    await renderControl(<BlockDialog spec={spec("stat")} block={block("stat", { name: "nature:misc", value: "intelligence:modifier" })} isNew={false} problems={[]} onOk={onOk} onCancel={() => undefined} />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "By: kind" }), "minus");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onOk.mock.lastCall![0].fields.value).toBe("-intelligence:modifier");
+  });
+
   it("a variant switches shape (a pool's maximum: a fixed number -> a formula)", async () => {
     const user = userEvent.setup();
     const onOk = vi.fn();

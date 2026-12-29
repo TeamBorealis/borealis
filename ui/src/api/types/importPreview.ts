@@ -44,6 +44,13 @@ export interface UnresolvedRef {
   knownSource?: string;
 }
 
+/** One `.index` of an import. */
+export interface IndexSource {
+  fileName: string;
+  /** The https address it updates from; absent when it names none, so it can't be added. */
+  url?: string;
+}
+
 export interface ImportPreview {
   previewId: string;
   packName: string;
@@ -62,8 +69,8 @@ export interface ImportPreview {
   conditionsTotal: number;
   /** An installed pack with the same id will be replaced. */
   replacesExisting: boolean;
-  /** A lone `.index` with nothing importable beside it: the address it updates from, offered as a content source. */
-  indexUrl?: string;
+  /** `.index` files with nothing importable beside them, offered as content sources (absent when none has an address). */
+  indexSources?: IndexSource[];
   /** IM14: the books of the set and their editions; the user may change them before Install. */
   books: PreviewBook[];
   /** A homebrew pack file (`.borealis-pack.zip` with `creator.json`, spec 14.2): it installs editable in Homebrew. */

@@ -8,6 +8,7 @@ use crate::content_dto::{ImportPackRequest, ImportPackResult, MigrationIssue, Mi
 use crate::content_import::{
     import_pack_id, is_reserved_pack_id, slug, stem, write_pack_meta, Scratch, MAX_PACK_BYTES,
 };
+use crate::content_index_sources::{index_sources, IndexSource};
 use crate::content_packs::{progress, EventSink};
 use crate::content_report::{name_scratch_file, MAX_DIAGNOSTICS};
 use crate::dto::Ruleset;
@@ -108,10 +109,10 @@ pub struct ImportPreview {
     pub conditions_total: usize,
     /// An installed pack with the same id will be replaced.
     pub replaces_existing: bool,
-    /// A lone `.index` with nothing importable beside it: the address it updates from. The UI offers to
-    /// add it as a content source (the same outcome as Additional Content > Indexes).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub index_url: Option<String>,
+    /// `.index` files with nothing importable beside them: the addresses they update from. The UI offers to
+    /// add them as content sources (the same outcome as Additional Content > Indexes).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub index_sources: Vec<IndexSource>,
     /// IM14: the books of the set with their editions; the user may change them before Install.
     pub books: Vec<crate::content_dto::PreviewBook>,
     /// A homebrew creator pack file (`creator.json` inside, spec 14.2): installs editable; when its pack is installed
@@ -188,13 +189,13 @@ impl AppState {
             (None, false) => Inputs::Files(decode_files(&request.files)?),
             _ => return Err(ApiError::invalid("Choose files or a folder to import.")),
         };
-        let source = match &inputs {
-            Inputs::Files(files) => lone_index_source(files),
-            Inputs::Folder(_) => None,
+        let sources = match &inputs {
+            Inputs::Files(files) => index_sources(files),
+            Inputs::Folder(_) => Vec::new(),
         };
         let mut staged = self.stage_import(inputs, None)?;
         if staged.preview.converted == 0 {
-            staged.preview.index_url = source;
+            staged.preview.index_sources = sources;
         }
         let preview = staged.preview.clone();
         let mut all = STAGED.lock()?;
@@ -372,7 +373,7 @@ impl AppState {
             conditions: found.conditions,
             conditions_total: found.conditions_total,
             replaces_existing: self.paths.library().join(&id).exists(),
-            index_url: None,
+            index_sources: Vec::new(),
             books: crate::book_editions::preview_books(
                 &out_dir,
                 &self.paths.library().join(&id),
@@ -537,25 +538,6 @@ fn stage_files(
         .cloned()
         .unwrap_or_else(|| display.clone());
     Ok((display, id, source, entries.len(), conv))
-}
-
-/// The https address a lone `.index` in `entries` updates from (its `info/update/file/@url`), if it
-/// has exactly one index and a usable address.
-fn lone_index_source(entries: &[(String, Vec<u8>)]) -> Option<String> {
-    let mut indexes = entries
-        .iter()
-        .filter(|(n, _)| n.to_lowercase().ends_with(".index"));
-    let (name, bytes) = indexes.next()?;
-    if indexes.next().is_some() {
-        return None;
-    }
-    let Some(Document::Index(index)) = convert_xml(std::str::from_utf8(bytes).ok()?, name).document
-    else {
-        return None;
-    };
-    let url = index.info.update?.file?.url.trim().to_string();
-    crate::content_index::require_https(&url).ok()?;
-    Some(url)
 }
 
 /// A display name for a set: the archive, else the index, else the first file and a count.

@@ -187,7 +187,7 @@ impl Evaluation<'_> {
     /// (`CharacterSheetGenerator`): the element's own, replaced by those of each description
     /// entry up to that level that sets one (in level order), placeholders resolved. Blank
     /// values count as unset (GitHub #129).
-    fn sheet_usage_action(&self, id: NodeId) -> (Option<String>, Option<String>) {
+    pub(crate) fn sheet_usage_action(&self, id: NodeId) -> (Option<String>, Option<String>) {
         let node = &self.graph.nodes[id];
         let Some(sheet) = node.e.el.sheet.as_ref() else {
             return (None, None);

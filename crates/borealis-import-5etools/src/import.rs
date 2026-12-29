@@ -5,6 +5,7 @@ use crate::convert::feature::key_of_feature;
 use crate::convert::{self, Conv, Ent, Shared, State};
 use crate::copy;
 use crate::core_ids;
+use crate::editions::is_for_both_editions;
 use crate::error::ImportError;
 use crate::folder::{self, Loaded};
 use crate::ids::IdKind;
@@ -144,9 +145,10 @@ pub fn import_folder_with_progress(
     report_unsupported(&loaded, options, &mut st);
     prog.total = ents.total();
     let late = crate::editions::late_sources(&loaded.published);
+    let stated = crate::editions::stated_sources(&loaded);
     let sh = build_shared(&mut loaded, &ents, options, &mut st);
     convert_all(&sh, &ents, &mut st, &mut prog);
-    let result = finish(&sh, st, &case, &late);
+    let result = finish(&sh, st, &case, &late, &stated);
     prog.send(Phase::Done, prog.total, prog.total, "done");
     Ok(result)
 }
@@ -240,7 +242,7 @@ fn to_ents(
         let ruleset = ruleset_of_entry(&raw);
         let srd = is_srd(&raw);
         let wanted = opts.allows_source(&source)
-            && opts.ruleset.is_none_or(|r| r == ruleset)
+            && (opts.ruleset.is_none_or(|r| r == ruleset) || is_for_both_editions(&raw))
             && (!opts.only_srd || srd);
         if !wanted {
             continue;
@@ -782,17 +784,19 @@ fn ignored_rules(packs: &[ImportedPack]) -> Vec<ReportNote> {
     out
 }
 
-fn source_ruleset(abbr: &str, elements: &[Element]) -> Ruleset {
+/// The edition of a book: that of its elements when they agree, else what its name states
+/// ([`crate::editions::stated_sources`]) or its source id says.
+fn source_ruleset(abbr: &str, elements: &[Element], stated: Option<Ruleset>) -> Ruleset {
     let set: BTreeSet<Ruleset> = elements.iter().filter_map(|e| e.ruleset).collect();
     if set.len() == 1 {
         if let Some(r) = set.into_iter().next() {
             return r;
         }
     }
-    ruleset_for(abbr, None)
+    stated.unwrap_or_else(|| ruleset_for(abbr, None))
 }
 
-/// IM8 turned the races of books dated after the 2024 handbook into species
+/// IM8 (and #139 for homebrew named 2024) turned the races of books dated after the 2024 handbook into species
 /// (`ID_5ET_LFL_RACE_BOGGART` -> `ID_5ET_LFL_SPECIES_BOGGART`, its `..._SPELLCASTING_CHA`
 /// grants too): each keeps its former id as `renamed_from` (the app rewrites a saved character's
 /// ids through it, `src-tauri/src/renamed_ids.rs`), and a species its former type as `legacy_alias`.
@@ -800,9 +804,18 @@ fn alias_former_race_ids(abbr: &str, elements: &mut [Element]) {
     let frag = crate::util::id_fragment(abbr);
     let species = format!("ID_5ET_{frag}_SPECIES_");
     let race = format!("ID_5ET_{frag}_RACE_");
+    // a book can still hold a 2014 race of the same name: that id is taken
+    let races: BTreeSet<String> = elements
+        .iter()
+        .filter(|e| e.id.starts_with(&race))
+        .map(|e| e.id.clone())
+        .collect();
     for el in elements.iter_mut() {
         if el.renamed_from.is_none() {
             if let Some(rest) = el.id.strip_prefix(&species) {
+                if races.contains(&format!("{race}{rest}")) {
+                    continue;
+                }
                 el.renamed_from = Some(format!("{race}{rest}"));
                 // it was a Race: a 2014 character saved with it names a Race slot
                 if el.ty == "Species" && el.legacy_alias.is_none() {
@@ -818,14 +831,17 @@ fn finish(
     mut st: State,
     case: &BTreeMap<String, String>,
     late: &BTreeSet<String>,
+    stated: &BTreeMap<String, Ruleset>,
 ) -> ImportResult {
     let mut packs = Vec::new();
     for (upper, mut elements) in std::mem::take(&mut st.out) {
-        if late.contains(&upper) && !crate::source::is_2024_core_book(&upper) {
+        let named = stated.get(&upper).copied();
+        let became_2024 = late.contains(&upper) || named == Some(Ruleset::Dnd2024);
+        if became_2024 && !crate::source::is_2024_core_book(&upper) {
             alias_former_race_ids(&upper, &mut elements);
         }
         let abbr = case.get(&upper).cloned().unwrap_or(upper);
-        let ruleset = source_ruleset(&abbr, &elements);
+        let ruleset = source_ruleset(&abbr, &elements, named);
         elements.push(convert::misc::source_element(sh, &mut st, &abbr, ruleset));
         packs.push(build_pack(
             &abbr,

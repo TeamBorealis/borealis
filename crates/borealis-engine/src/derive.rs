@@ -485,8 +485,19 @@ impl<'u> Evaluation<'u> {
                     && !rule.is_list())
                 .then(|| self.graph.slot_empty_reason(id, si))
                 .flatten();
+                let left_out = (include_options && !satisfied)
+                    .then(|| self.graph.left_out_classes(id, si, &options))
+                    .flatten();
                 let problem = if include_options {
-                    self.graph.slot_problem(id, si)
+                    self.graph.slot_problem(id, si).or_else(|| {
+                        crate::selection_budgets::problem(&self.graph, id, si).map(|message| {
+                            crate::snapshot::SlotProblem {
+                                message,
+                                elements: vec![n.e.el.id.clone()],
+                                own_rule: Some(slot.rule),
+                            }
+                        })
+                    })
                 } else {
                     None
                 };
@@ -529,7 +540,10 @@ impl<'u> Evaluation<'u> {
                         })
                         .map(|i| (i.id, i.text.clone()))
                         .collect(),
-                    requires_selection: !optional && !satisfied && !all_known,
+                    requires_selection: !optional
+                        && !satisfied
+                        && !all_known
+                        && !(rule.budget.is_some() && options.is_empty()),
                     all_known,
                     locked,
                     default,
@@ -546,6 +560,7 @@ impl<'u> Evaluation<'u> {
                     gained_level: retrain.gained_level,
                     replaced: retrain.replaced,
                     empty_reason,
+                    left_out,
                     problem,
                     prerequisites_unmet,
                     selection_budget: crate::selection_budgets::snapshot(&self.graph, id, si),
@@ -827,6 +842,7 @@ impl<'u> Evaluation<'u> {
             compatibility: self.compatibility(),
             added_picks,
             features,
+            actions: self.action_list(),
             sheet_summary,
             provenance: prov,
         }

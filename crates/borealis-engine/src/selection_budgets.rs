@@ -56,22 +56,58 @@ fn maximum_value(graph: &Graph<'_>, owner: NodeId, rule: &CustomRule) -> Option<
         .map(|n| n.max(0))
 }
 
-/// Find the active declaration of a named budget. A missing declaration leaves the select
-/// unrestricted, so an inactive or misspelled pool does not block a character from being built.
+/// Sum every active declaration of a named budget. Separate features can contribute
+/// points to the same pool; a malformed declaration makes the pool invalid rather than
+/// silently removing its limit.
 fn maximum(graph: &Graph<'_>, name: &str) -> Option<i32> {
+    let mut found = false;
+    let mut total = 0_i32;
     for node in graph.preorder() {
         let n = &graph.nodes[node];
         for rule in &n.e.el.rules {
             let Rule::Custom(custom) = rule else { continue };
-            if custom.kind == "selection_budget"
-                && field_str(custom, "name") == Some(name)
-                && crate::rule_view::rule_live(graph, node, custom)
+            if custom.kind != "selection_budget"
+                || field_str(custom, "name") != Some(name)
+                || !crate::rule_view::rule_live(graph, node, custom)
             {
-                return maximum_value(graph, node, custom);
+                continue;
+            }
+            found = true;
+            let contribution = maximum_value(graph, node, custom)?;
+            total = total.saturating_add(contribution);
+        }
+    }
+    found.then_some(total)
+}
+
+/// Explain why a selection budget cannot be enforced. This is attached to the affected slot
+/// so an unknown pool or an unreadable maximum is visible to the player.
+pub fn problem(graph: &Graph<'_>, owner: NodeId, slot_index: usize) -> Option<String> {
+    let n = &graph.nodes[owner];
+    let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else {
+        return None;
+    };
+    let name = select.budget.as_deref()?;
+    let mut found = false;
+    for node in graph.preorder() {
+        let element = &graph.nodes[node];
+        for rule in &element.e.el.rules {
+            let Rule::Custom(custom) = rule else { continue };
+            if custom.kind != "selection_budget"
+                || field_str(custom, "name") != Some(name)
+                || !crate::rule_view::rule_live(graph, node, custom)
+            {
+                continue;
+            }
+            found = true;
+            if maximum_value(graph, node, custom).is_none() {
+                return Some(format!(
+                    "Selection budget '{name}' has an unreadable maximum or an unknown class/stat reference."
+                ));
             }
         }
     }
-    None
+    (!found).then(|| format!("Selection budget '{name}' is not declared by an active feature."))
 }
 
 fn spent(graph: &Graph<'_>, name: &str, exclude: Option<(NodeId, usize)>) -> i32 {
@@ -100,7 +136,7 @@ pub fn choice_fits(graph: &Graph<'_>, owner: NodeId, slot_index: usize, candidat
     let n = &graph.nodes[owner];
     let Rule::Select(select) = &n.e.el.rules[n.slots[slot_index].rule] else { return true };
     let Some(name) = select.budget.as_deref() else { return true };
-    let Some(maximum) = maximum(graph, name) else { return true };
+    let Some(maximum) = maximum(graph, name) else { return false };
     spent(graph, name, Some((owner, slot_index)))
         .saturating_add(cost(&candidate.el, name)) <= maximum
 }

@@ -2,7 +2,7 @@ mod common;
 
 use borealis_bundle::{
     build_bundle, plan_receive, scan_characters, scan_packs, Action, BuildRequest, Bundle,
-    CharacterSelection, ItemKind, Limits, PackIndex, PackRef, PackSelection,
+    CharacterSelection, ItemKind, Limits, PackIndex, PackRef, PackSelection, Usage,
 };
 use common::{character_json, meta, pack_json, write};
 use std::collections::BTreeSet;
@@ -69,6 +69,7 @@ fn request<'a>(f: &'a Fixture, packs: PackSelection) -> BuildRequest<'a> {
         packs,
         layouts_dir: None,
         bundled_index: PackIndex::new(),
+        usage: Usage::default(),
         limits: Limits::default(),
     }
 }
@@ -220,4 +221,52 @@ fn explicit_selection_of_a_missing_character_is_an_error() {
     let mut req = request(&f, PackSelection::None);
     req.characters = CharacterSelection::Keys(vec!["c_nope".into()]);
     assert!(build_bundle(Cursor::new(Vec::new()), &req).is_err());
+}
+
+/// The packs that travel with character `c_two` under `usage`.
+fn packs_for_two(f: &Fixture, usage: Usage) -> Vec<String> {
+    let mut req = request(f, PackSelection::Required);
+    req.characters = CharacterSelection::Keys(vec!["c_two".into()]);
+    req.usage = usage;
+    let (_, manifest, _) = build_bundle(Cursor::new(Vec::new()), &req).unwrap();
+    manifest
+        .items
+        .iter()
+        .filter(|i| i.kind == ItemKind::Pack)
+        .map(|i| i.key.clone())
+        .collect()
+}
+
+#[test]
+fn a_pack_that_overrides_an_element_of_the_character_is_required() {
+    // GitHub #136: `c_two` picked ID_NOT_IN_ANY_PACK and has ID_GRANTED through it
+    let f = fixture();
+    let dir = f.lib.join("pack-over");
+    write(&dir.join("pack.json"), b"{\"id\":\"pack-over\"}");
+    let overrides = |id: &str| format!(r#"{{"overrides":[{{"id":"{id}"}}]}}"#).into_bytes();
+    let file = dir.join("overrides.borealis-overrides");
+    write(&file, &overrides("ID_NOT_IN_ANY_PACK"));
+    assert_eq!(packs_for_two(&f, Usage::default()), ["pack-over"]);
+
+    write(&file, &overrides("ID_GRANTED"));
+    assert!(packs_for_two(&f, Usage::default()).is_empty());
+    let mut usage = Usage::default();
+    usage
+        .elements
+        .insert("c_two".into(), BTreeSet::from(["ID_GRANTED".to_string()]));
+    assert_eq!(packs_for_two(&f, usage.clone()), ["pack-over"]);
+    usage.disabled_packs.insert("pack-over".into());
+    assert!(packs_for_two(&f, usage).is_empty());
+}
+
+#[test]
+fn a_pack_whose_element_only_grants_what_the_character_picked_is_not_required() {
+    let f = fixture();
+    let dir = f.lib.join("pack-item");
+    write(&dir.join("pack.json"), b"{\"id\":\"pack-item\"}");
+    write(
+        &dir.join("content.json"),
+        br#"{"elements":[{"id":"ID_TEST_RING","rules":[{"kind":"grant","id":"ID_NOT_IN_ANY_PACK"}]}]}"#,
+    );
+    assert!(packs_for_two(&f, Usage::default()).is_empty());
 }

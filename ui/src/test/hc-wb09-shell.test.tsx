@@ -45,6 +45,7 @@ describe("WB-09 keyboard map (spec 12.2)", () => {
     [key("d", { ctrlKey: true }), "duplicate"],
     [key("f", { ctrlKey: true }), "focusFilter"],
     [key("t", { ctrlKey: true }), "tryIt"],
+    [key("k", { ctrlKey: true }), "find"],
     [key("Insert"), "addBlock"],
     [key("Enter", { ctrlKey: true }), "addBlock"],
     [key("ArrowUp", { altKey: true }), "moveUp"],
@@ -68,7 +69,7 @@ describe("WB-09 keyboard map (spec 12.2)", () => {
   it("lists every action of spec 12.2 once", () => {
     const ids = CREATOR_KEYMAP.map((b) => b.action);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.sort()).toEqual(["addBlock", "deleteBlock", "duplicate", "editBlock", "focusFilter", "moveDown", "moveUp", "newElement", "redo", "rename", "save", "tab", "tryIt", "undo"]);
+    expect(ids.sort()).toEqual(["addBlock", "deleteBlock", "duplicate", "editBlock", "find", "focusFilter", "moveDown", "moveUp", "newElement", "redo", "rename", "save", "tab", "tryIt", "undo"]);
   });
 
   it("Ctrl+S on the creator route saves the element, never the open character", async () => {

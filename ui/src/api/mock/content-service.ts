@@ -313,7 +313,7 @@ export class ContentService {
       this.emitImport({ phase: "converting", done: i, total, message: `Converting ${src.name}` });
       const id = `pack-5et-${src.abbr.toLowerCase()}`;
       const count = Object.values(src.counts).reduce((a, b) => a + b, 0);
-      const pack: ContentPack = { id, name: src.name, version: "local", kind: "local-import", rulesets: src.ruleset === "mixed" ? ["dnd2014", "dnd2024"] : [src.ruleset], elementCount: count, enabled: true,
+      const pack: ContentPack = { id, name: src.name, version: "local", kind: "local-import", rulesets: src.ruleset === "mixed" || src.ruleset === "any" ? ["dnd2014", "dnd2024"] : [src.ruleset], elementCount: count, enabled: true,
         license: "Local import", attribution: "Converted from the user's own data folder.", sourceIds: [`5et-${src.abbr}`], redistributable: false };
       this.imported = [...this.imported.filter((p) => p.id !== id), pack];
       return pack;

@@ -8,10 +8,11 @@
 //! one of them is a mechanic the importer can carry over unchanged ([`portable`]): ability
 //! scores and their caps, AC formulas, hit points, speeds, saving throw and skill modifiers,
 //! initiative, proficiency and language grants, and proficiency / language / option /
-//! expertise choices. Deterministic, never AI (IM1); the SRD element id is recorded on the
+//! expertise choices. Of a feature with other rules, [`crate::srd_mechanics`] takes the play
+//! mechanics. Deterministic, never AI (IM1); the SRD element id is recorded on the
 //! imported feature (`data.srd_feature`).
 
-use borealis_content::{ContentFile, Element, Rule, Ruleset};
+use borealis_content::{ContentFile, Element, Rule, Ruleset, Sheet};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -72,6 +73,8 @@ pub struct SrdFeature {
     pub level: u32,
     /// The feature's rules.
     pub rules: Vec<Rule>,
+    /// The feature's sheet entry (its usage and action).
+    pub sheet: Option<Sheet>,
 }
 
 impl SrdFeature {
@@ -196,13 +199,17 @@ fn normalize(name: &str) -> String {
         .collect()
 }
 
+/// A normalised name and the rules of the element that has it.
+type NamedRules = (String, Vec<Rule>);
+
 /// `(ruleset, class, subclass, feature)`, normalised; the subclass is empty for class features.
 type Key = (Ruleset, String, String, String);
 
-/// SRD class and subclass features by identity. A key printed twice is ambiguous and left out.
+/// SRD class and subclass features by identity. A name printed at several levels (Improved Brutal
+/// Strike at 13 and 17) keeps every printing; the level tells them apart.
 #[derive(Debug, Default, Clone)]
 pub struct SrdFeatures {
-    map: BTreeMap<Key, Option<SrdFeature>>,
+    map: BTreeMap<Key, Vec<SrdFeature>>,
     /// Statistic stats of the SRD feats, by `(ruleset, normalised name)`.
     feats: BTreeMap<(Ruleset, String), Vec<Rule>>,
     /// Names of the SRD's `Class Feature` option elements, by `(ruleset, support tag)` (the
@@ -216,6 +223,24 @@ pub struct SrdFeatures {
     /// `Class Feature` elements with a label tag), by `(ruleset, label, name)` normalised. A key
     /// printed twice is ambiguous and left out.
     option_elements: BTreeMap<(Ruleset, String, String), Option<SrdOption>>,
+    /// The SRD's species traits, by `(ruleset, species, trait)` normalised.
+    traits: BTreeMap<(Ruleset, String, String), SrdTrait>,
+    /// The SRD's species trait options, by `(ruleset, support tag)` normalised: name, rules.
+    trait_options: BTreeMap<(Ruleset, String), Vec<NamedRules>>,
+    /// The SRD's feats' rules, by `(ruleset, name)` normalised.
+    feat_rules: BTreeMap<(Ruleset, String), Vec<Rule>>,
+    /// Names of the SRD's spells and option elements, by id.
+    names: BTreeMap<String, String>,
+}
+
+/// The printing of a feature gained at `level`: the only one, else the one at that level; none
+/// when that is ambiguous.
+fn printing(all: &[SrdFeature], level: u32) -> Option<&SrdFeature> {
+    if let [only] = all {
+        return Some(only);
+    }
+    let mut same = all.iter().filter(|f| f.level == level);
+    same.next().filter(|_| same.next().is_none())
 }
 
 /// One SRD option element (GitHub #120): its id and rules.
@@ -225,6 +250,15 @@ pub struct SrdOption {
     pub id: String,
     /// The option's rules.
     pub rules: Vec<Rule>,
+}
+
+/// One SRD species trait: its rules and sheet entry (2014 Breath Weapon: `1/Short Rest`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SrdTrait {
+    /// The trait's rules.
+    pub rules: Vec<Rule>,
+    /// The trait's sheet entry.
+    pub sheet: Option<Sheet>,
 }
 
 /// What a rule does, for [`missing_rules`]: rules of one group overlap (a spell granted by a
@@ -261,10 +295,15 @@ pub fn missing_rules(own: &[Rule], srd: &[Rule]) -> Vec<Rule> {
 impl SrdFeatures {
     /// The SRD class feature `name` of `class`.
     #[must_use]
-    pub fn class_feature(&self, ruleset: Ruleset, class: &str, name: &str) -> Option<&SrdFeature> {
-        self.map
-            .get(&(ruleset, normalize(class), String::new(), normalize(name)))?
-            .as_ref()
+    pub fn class_feature(
+        &self,
+        ruleset: Ruleset,
+        class: &str,
+        name: &str,
+        level: u32,
+    ) -> Option<&SrdFeature> {
+        let key = (ruleset, normalize(class), String::new(), normalize(name));
+        printing(self.map.get(&key)?, level)
     }
 
     /// The SRD subclass feature `name` of the SRD subclass of `class` whose name contains the
@@ -276,6 +315,7 @@ impl SrdFeatures {
         class: &str,
         short_name: &str,
         name: &str,
+        level: u32,
     ) -> Option<&SrdFeature> {
         let (class, short, name) = (normalize(class), normalize(short_name), normalize(name));
         if short.is_empty() {
@@ -288,7 +328,7 @@ impl SrdFeatures {
         if hits.next().is_some() {
             return None;
         }
-        only.as_ref()
+        printing(only, level)
     }
 
     /// The statistic stats of the SRD feat `name` (XPHB Alert's initiative bonus): the part of
@@ -298,6 +338,39 @@ impl SrdFeatures {
         self.feats
             .get(&(ruleset, normalize(name)))
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// The rules of the SRD feat `name`.
+    #[must_use]
+    pub fn feat_rules(&self, ruleset: Ruleset, name: &str) -> &[Rule] {
+        self.feat_rules
+            .get(&(ruleset, normalize(name)))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// The SRD trait `name` of `species`.
+    #[must_use]
+    pub fn species_trait(&self, ruleset: Ruleset, species: &str, name: &str) -> Option<&SrdTrait> {
+        self.traits
+            .get(&(ruleset, normalize(species), normalize(name)))
+    }
+
+    /// The rules of the one SRD option of the trait `trait_name` whose name holds `label`
+    /// (`Cloud Giant` in `Cloud's Jaunt (Cloud Giant)`); none when several do.
+    #[must_use]
+    pub fn trait_option(&self, ruleset: Ruleset, trait_name: &str, label: &str) -> &[Rule] {
+        let label = normalize(label);
+        let all = self
+            .trait_options
+            .get(&(ruleset, normalize(trait_name)))
+            .map_or(&[][..], Vec::as_slice);
+        let mut hits = all
+            .iter()
+            .filter(|(n, _)| !label.is_empty() && n.contains(&label));
+        match (hits.next(), hits.next()) {
+            (Some((_, rules)), None) => rules,
+            _ => &[],
+        }
     }
 
     /// Names of the SRD `Class Feature` options that support `tag` (the options of an
@@ -341,6 +414,32 @@ impl SrdFeatures {
         rest.len() < rules.len() && (rest.is_empty() || portable(feature_name, &rest))
     }
 
+    /// The name of an SRD spell or option element.
+    #[must_use]
+    pub fn name_of(&self, id: &str) -> Option<&str> {
+        self.names.get(id).map(String::as_str)
+    }
+
+    /// The SRD features of `class` (empty `short_name`), or of its one subclass whose name
+    /// contains the 5etools subclass `short_name`.
+    pub fn features_of(
+        &self,
+        ruleset: Ruleset,
+        class: &str,
+        short_name: &str,
+    ) -> impl Iterator<Item = &SrdFeature> {
+        let (class, short) = (normalize(class), normalize(short_name));
+        self.map
+            .iter()
+            .filter(move |((rs, c, sub, _), _)| {
+                *rs == ruleset
+                    && *c == class
+                    && sub.is_empty() == short.is_empty()
+                    && sub.contains(&short)
+            })
+            .flat_map(|(_, f)| f)
+    }
+
     /// Number of indexed features.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -354,16 +453,60 @@ impl SrdFeatures {
     }
 
     fn insert(&mut self, key: Key, feature: SrdFeature) {
-        self.map
-            .entry(key)
-            .and_modify(|e| *e = None)
-            .or_insert(Some(feature));
+        self.map.entry(key).or_default().push(feature);
+    }
+
+    /// Index the species traits, their options and the feats of one SRD content file.
+    fn index_species(&mut self, file: &ContentFile, pack_ruleset: Option<Ruleset>) {
+        let by_id: BTreeMap<&str, &Element> =
+            file.elements.iter().map(|e| (e.id.as_str(), e)).collect();
+        for e in &file.elements {
+            let Some(ruleset) = e.ruleset.or(file.ruleset).or(pack_ruleset) else {
+                continue;
+            };
+            match e.ty.as_str() {
+                "Feat" => {
+                    self.feat_rules
+                        .insert((ruleset, normalize(&e.name)), e.rules.clone());
+                }
+                "Species Trait Option" => {
+                    for tag in &e.supports {
+                        self.trait_options
+                            .entry((ruleset, normalize(tag)))
+                            .or_default()
+                            .push((normalize(&e.name), e.rules.clone()));
+                    }
+                }
+                "Race" | "Species" | "Sub Race" => {
+                    let granted = e.rules.iter().filter_map(|r| match r {
+                        Rule::Grant(g) => by_id.get(g.id.as_str()),
+                        _ => None,
+                    });
+                    for t in granted.filter(|t| t.ty == "Racial Trait") {
+                        self.traits.insert(
+                            (ruleset, normalize(&e.name), normalize(&t.name)),
+                            SrdTrait {
+                                rules: t.rules.clone(),
+                                sheet: t.sheet.clone(),
+                            },
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Index the class and subclass features of one SRD content file. The class comes from the
     /// feature's `data.class` or the file's Class element; the subclass from `data.subclass` or
     /// the Archetype element that grants it; the level from `data.level` or the granting rule.
     pub fn index_file(&mut self, file: &ContentFile, pack_ruleset: Option<Ruleset>) {
+        for e in &file.elements {
+            if e.ty == "Spell" || e.ty == "Option" {
+                self.names.insert(e.id.clone(), e.name.clone());
+            }
+        }
+        self.index_species(file, pack_ruleset);
         let class = file.elements.iter().find(|e| e.ty == "Class");
         let mut granted: BTreeMap<&str, (Option<&str>, u32)> = BTreeMap::new();
         for owner in file
@@ -471,6 +614,7 @@ impl SrdFeatures {
                     id: e.id.clone(),
                     level,
                     rules: e.rules.clone(),
+                    sheet: e.sheet.clone(),
                 },
             );
         }
@@ -632,6 +776,7 @@ mod tests {
                     {"kind":"select","type":"Class Feature","name":"E6","level":6,"supports":"ID_INTERNAL_SUPPORT_EXPERTISE"},
                     {"kind":"stat","name":"strength","value":"1"}]"#,
             ),
+            sheet: None,
         };
         let names = |rs: Vec<Rule>| -> Vec<String> {
             rs.iter()
@@ -664,35 +809,41 @@ mod tests {
             None,
         );
         let fm = idx
-            .class_feature(Ruleset::Dnd2014, "barbarian", "Fast Movement")
+            .class_feature(Ruleset::Dnd2014, "barbarian", "Fast Movement", 1)
             .expect("class feature");
         assert_eq!((fm.id.as_str(), fm.level), ("F", 5));
         assert!(idx
-            .class_feature(Ruleset::Dnd2024, "Barbarian", "Fast Movement")
+            .class_feature(Ruleset::Dnd2024, "Barbarian", "Fast Movement", 1)
             .is_none());
         let fr = idx
-            .subclass_feature(Ruleset::Dnd2014, "Barbarian", "Berserker", "Frenzy")
+            .subclass_feature(Ruleset::Dnd2014, "Barbarian", "Berserker", "Frenzy", 3)
             .expect("subclass feature");
         assert_eq!((fr.id.as_str(), fr.level), ("G", 3));
         assert!(idx
-            .subclass_feature(Ruleset::Dnd2014, "Barbarian", "Zealot", "Frenzy")
+            .subclass_feature(Ruleset::Dnd2014, "Barbarian", "Zealot", "Frenzy", 3)
             .is_none());
         assert_eq!(
             idx.len(),
             2,
             "a subclass feature no subclass grants is left out"
         );
-        // a second printing of the same key makes it ambiguous
+        // a second feature of that name at the same level makes it ambiguous
         idx.index_file(
             &file(
                 r#"{"format":"borealis-content/1","ruleset":"dnd2014","elements":[
-                {"id":"F2","name":"Fast Movement","type":"Class Feature","source":"S","data":{"class":"Barbarian"}}]}"#,
+                {"id":"F2","name":"Fast Movement","type":"Class Feature","source":"S","data":{"class":"Barbarian","level":5}},
+                {"id":"F3","name":"Fast Movement","type":"Class Feature","source":"S","data":{"class":"Barbarian","level":9}}]}"#,
             ),
             None,
         );
         assert!(idx
-            .class_feature(Ruleset::Dnd2014, "Barbarian", "Fast Movement")
+            .class_feature(Ruleset::Dnd2014, "Barbarian", "Fast Movement", 5)
             .is_none());
+        // one at another level is told apart (Improved Brutal Strike at 13 and 17)
+        let later = idx
+            .class_feature(Ruleset::Dnd2014, "Barbarian", "Fast Movement", 9)
+            .expect("the level 9 printing");
+        assert_eq!(later.id, "F3");
     }
 
     #[test]
@@ -701,7 +852,7 @@ mod tests {
         let idx = crate::srd::SrdIndex::load(&[root.join("srd-5.1"), root.join("srd-5.2.1")]);
         let f = idx.features();
         let ud = f
-            .class_feature(Ruleset::Dnd2014, "Barbarian", "Unarmored Defense")
+            .class_feature(Ruleset::Dnd2014, "Barbarian", "Unarmored Defense", 1)
             .expect("SRD 5.1 Unarmored Defense");
         assert!(portable("Unarmored Defense", &ud.rules));
         let dr = f
@@ -710,6 +861,7 @@ mod tests {
                 "Sorcerer",
                 "Draconic",
                 "Draconic Resilience",
+                3,
             )
             .expect("SRD 5.2.1 Draconic Resilience");
         assert!(portable("Draconic Resilience", &dr.rules));
@@ -721,7 +873,7 @@ mod tests {
         );
         assert!(f.feat_statistics(Ruleset::Dnd2014, "Alert").is_empty());
         let sc = f
-            .class_feature(Ruleset::Dnd2014, "Paladin", "Spellcasting")
+            .class_feature(Ruleset::Dnd2014, "Paladin", "Spellcasting", 1)
             .expect("SRD 5.1 Paladin Spellcasting");
         assert!(!portable("Spellcasting", &sc.rules));
         // T2: the SRD 5.1 favored terrains (the PHB adds the Underdark)
@@ -745,6 +897,7 @@ mod tests {
                 },
                 sub,
                 name,
+                3,
             )
             .unwrap_or_else(|| panic!("SRD 5.1 {name}"))
         };

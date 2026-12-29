@@ -74,6 +74,12 @@ fn content_kinds() -> BTreeMap<String, BTreeMap<String, usize>> {
     out
 }
 
+/// Kinds no SRD feature needs, with the reason they exist. Each has its own engine test.
+const HOMEBREW_ONLY: [(&str, &str); 1] = [(
+    "martial_arts_extend",
+    "a homebrew subclass widens Martial Arts (tests/martial_arts_extend.rs)",
+)];
+
 #[test]
 fn registry_matches_the_kinds_in_bundled_content() {
     let found = content_kinds();
@@ -93,6 +99,15 @@ fn registry_matches_the_kinds_in_bundled_content() {
         }
     }
     for s in KNOWN_KINDS {
+        let homebrew_only = HOMEBREW_ONLY.iter().any(|(k, _)| *k == s.kind);
+        assert!(
+            !(homebrew_only && found.contains_key(s.kind)),
+            "{} is in bundled content now: take it off HOMEBREW_ONLY",
+            s.kind
+        );
+        if homebrew_only {
+            continue;
+        }
         let Some(fields) = found.get(s.kind) else {
             problems.push(format!(
                 "registry kind {:?} is used by no bundled content",
@@ -370,4 +385,20 @@ fn every_unmodelled_field_was_checked_against_the_engine_readers() {
         listed, audited,
         "the unmodelled fields changed: check each against its kind's reader, then update AUDITED_UNMODELLED"
     );
+}
+
+
+#[test]
+fn selection_budget_rule_kinds_are_registered_with_required_fields() {
+    let budget = spec("selection_budget").expect("selection_budget registry entry");
+    assert!(budget.gated);
+    assert!(budget.reads("name"));
+    assert!(budget.reads("maximum"));
+    assert_eq!(budget.required, &["name", "maximum"]);
+
+    let cost = spec("selection_cost").expect("selection_cost registry entry");
+    assert!(!cost.gated);
+    assert!(cost.reads("budget"));
+    assert!(cost.reads("cost"));
+    assert_eq!(cost.required, &["budget", "cost"]);
 }

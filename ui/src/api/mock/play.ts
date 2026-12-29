@@ -1,4 +1,4 @@
-import type { ConversionPreview, PlayCondition, PlayFeature, PlayHitDice, PlayResource, PlayState, PlayToggle, PlayWildShape, SpellcastingState } from "../types";
+import type { ConversionPreview, PlayAction, PlayCondition, PlayFeature, PlayHitDice, PlayResource, PlayState, PlayToggle, PlayWildShape, SpellcastingState } from "../types";
 import { getClass, getElement, getItem, titleCase } from "./content";
 import { apiError } from "./errors";
 import { chargeResources } from "./rolled-charges";
@@ -99,6 +99,13 @@ const togglesOf = (c: MockCharacter) => [...TOGGLES.map((t) => ({ ...t, factor: 
 
 const MOCK_FEATURE: PlayFeature = { id: "mock-feature", name: "Mock Feature", ty: "class_feature", source: "Mock class", level: 1, description: "<p>A <strong>mock</strong> feature description.</p>", displayed: true };
 
+/** What the mock class uses on a turn (GitHub #123): a pool with a state, a feature with two uses, and a pool without an action type. */
+const MOCK_ACTIONS: PlayAction[] = [
+  { id: "mock-rage", name: "Rage", types: ["bonus_action"], grantedBy: "Mock class" },
+  { id: "mock-feature", name: "Mock Feature", types: ["action", "reaction"], grantedBy: "Mock class" },
+  { id: "mock-surge", name: "Inspiration Die", types: ["other"], grantedBy: "Mock class" },
+];
+
 /** A 2024 background's origin feat, which the host lists among the features as a Feat granted by the background (tester B8). */
 function originFeatFeatures(c: MockCharacter): PlayFeature[] {
   const feat = c.ruleset === "dnd2024" ? getElement(c.choices["bg:feat"] ?? "") : undefined;
@@ -138,6 +145,7 @@ export function buildPlay(c: MockCharacter, sc: SpellcastingState, conMod = 0, h
     }],
     compatibility: { strict: c.ruleset === "dnd2014", entries: [] },
     features: [MOCK_FEATURE, ...originFeatFeatures(c)],
+    actions: MOCK_ACTIONS,
     freeCasts: [], saveDcs: [],
     ...trackerPlay(p.tracking, sc),
     hitDice: hitDiceOf(c, conMod),

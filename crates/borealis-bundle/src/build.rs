@@ -3,7 +3,7 @@
 use crate::error::{BundleError, Result};
 use crate::exclude::portable_settings;
 use crate::inventory::{
-    list_characters, list_layouts, list_packs, mtime_ms, read_pack_dir, PackIndex,
+    list_characters, list_layouts, list_packs, mtime_ms, read_pack_dir, PackIndex, Usage,
 };
 use crate::limits::Limits;
 use crate::manifest::{ItemKind, Manifest};
@@ -53,6 +53,8 @@ pub struct BuildRequest<'a> {
     pub layouts_dir: Option<&'a Path>,
     /// Index of bundled packs (so `required_packs` can name them); user packs are indexed here.
     pub bundled_index: PackIndex,
+    /// The elements the built characters have, and the packs that are switched off.
+    pub usage: Usage,
     /// Caps.
     pub limits: Limits,
 }
@@ -85,7 +87,8 @@ pub fn build_bundle<W: Write + Seek>(
 ) -> Result<(W, Manifest, BuildReport)> {
     let mut report = BuildReport::default();
     let mut index = req.bundled_index.clone();
-    index.add_user_library(req.library_dir, &req.limits)?;
+    index.add_user_library(req.library_dir, &req.limits, &req.usage.disabled_packs)?;
+    let no_elements = BTreeSet::new();
     let mut writer = BundleWriter::with_limits(out, req.meta.clone(), req.limits);
     let mut wanted_packs: BTreeSet<String> = BTreeSet::new();
 
@@ -113,7 +116,8 @@ pub fn build_bundle<W: Write + Seek>(
             }
             Err(e) => return Err(e),
         };
-        let required = index.required_for(&value);
+        let used = req.usage.elements.get(&c.key).unwrap_or(&no_elements);
+        let required = index.required_for(&value, used);
         wanted_packs.extend(required.iter().filter(|p| !p.bundled).map(|p| p.id.clone()));
         writer.add_character(&c.key, &bytes, mtime_ms(&c.path), required)?;
     }

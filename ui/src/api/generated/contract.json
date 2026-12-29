@@ -5679,26 +5679,8 @@
   "CompanionFeature": {
    "k": "object",
    "props": {
-    "effects": {
-     "opt": true,
-     "t": {
-      "k": "array",
-      "t": {
-       "k": "record",
-       "t": {
-        "k": "any"
-       }
-      }
-     }
-    },
     "name": {
      "opt": false,
-     "t": {
-      "k": "prim"
-     }
-    },
-    "source": {
-     "opt": true,
      "t": {
       "k": "prim"
      }
@@ -5870,16 +5852,6 @@
      "opt": false,
      "t": {
       "k": "prim"
-     }
-    },
-    "grantedTraits": {
-     "opt": true,
-     "t": {
-      "k": "array",
-      "t": {
-       "k": "ref",
-       "name": "CompanionFeature"
-      }
      }
     },
     "hitPointsBonus": {
@@ -7040,6 +7012,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -7190,6 +7168,12 @@
       "name": "SpellFacts"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tags": {
      "opt": true,
      "t": {
@@ -7321,6 +7305,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {
@@ -9737,10 +9727,14 @@
       "name": "HomebrewImportInfo"
      }
     },
-    "indexUrl": {
+    "indexSources": {
      "opt": true,
      "t": {
-      "k": "prim"
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "IndexSource"
+      }
      }
     },
     "packId": {
@@ -10027,6 +10021,23 @@
     },
     "levelsPassed": {
      "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "IndexSource": {
+   "k": "object",
+   "props": {
+    "fileName": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "url": {
+     "opt": true,
      "t": {
       "k": "prim"
      }
@@ -10457,6 +10468,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {
@@ -11721,6 +11738,38 @@
     }
    }
   },
+  "PlayAction": {
+   "k": "object",
+   "props": {
+    "grantedBy": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "types": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    }
+   }
+  },
   "PlayAdvantage": {
    "k": "object",
    "props": {
@@ -12453,6 +12502,16 @@
   "PlayState": {
    "k": "object",
    "props": {
+    "actions": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "PlayAction"
+      }
+     }
+    },
     "advantages": {
      "opt": false,
      "t": {
@@ -13528,6 +13587,12 @@
       "k": "prim"
      }
     },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "title": {
      "opt": false,
      "t": {
@@ -13900,6 +13965,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "leftOut": {
+     "opt": false,
+     "t": {
+      "k": "ref",
+      "name": "OtherEditionOptions"
      }
     },
     "locked": {
@@ -14687,12 +14759,6 @@
       "k": "prim"
      }
     },
-    "selectionCost": {
-     "opt": true,
-     "t": {
-      "k": "prim"
-     }
-    },
     "shortDescription": {
      "opt": false,
      "t": {
@@ -14716,6 +14782,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {
@@ -14840,12 +14912,6 @@
       "k": "prim"
      }
     },
-    "selectionCost": {
-     "opt": true,
-     "t": {
-      "k": "prim"
-     }
-    },
     "shortDescription": {
      "opt": false,
      "t": {
@@ -14869,6 +14935,12 @@
      "t": {
       "k": "ref",
       "name": "SpellFacts"
+     }
+    },
+    "subclassOf": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "tags": {

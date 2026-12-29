@@ -19,6 +19,7 @@ pub mod source;
 pub mod spell_lookup;
 pub mod srd;
 pub mod srd_features;
+pub mod srd_mechanics;
 pub mod text;
 pub mod util;
 

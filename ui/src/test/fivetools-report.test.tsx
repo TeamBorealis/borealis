@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { FiveToolsImportReport, FiveToolsSource } from "../api/contract";
 import { FiveToolsReport } from "../pages/content/FiveToolsReport";
 import { FiveToolsSources } from "../pages/content/FiveToolsSources";
-import { groupNotes, isExpectedSkip, reasonKey, setPicked, visibleGroups } from "../pages/content/fiveTools";
+import { editionLabel, groupNotes, isExpectedSkip, reasonKey, setPicked, visibleGroups } from "../pages/content/fiveTools";
 import { renderApp } from "./utils";
 
 const src = (abbr: string, ruleset: FiveToolsSource["ruleset"], category: FiveToolsSource["category"]): FiveToolsSource =>
@@ -17,6 +17,10 @@ describe("5etools source filters", () => {
     expect(visibleGroups(SOURCES, "all", "").map((g) => [g.id, g.sources.length])).toEqual([["book", 2], ["adventure", 1], ["other", 2]]);
     expect(visibleGroups(SOURCES, "dnd2024", "").map((g) => g.sources.map((s) => s.abbr))).toEqual([["B"], ["C"], ["E"]]);
     expect(visibleGroups(SOURCES, "all", "book d").map((g) => g.id)).toEqual(["other"]);
+    // a homebrew book for both editions matches either filter (IM17)
+    const both = [src("H", "any", "homebrew")];
+    expect((["dnd2014", "dnd2024"] as const).map((e) => visibleGroups(both, e, "").length)).toEqual([1, 1]);
+    expect(editionLabel("any")).toBe("Both editions");
     expect(setPicked(["A"], ["A", "B"], true)).toEqual(["A", "B"]);
     expect(setPicked(["A", "B", "C"], ["A", "B"], false)).toEqual(["C"]);
   });

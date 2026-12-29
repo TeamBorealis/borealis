@@ -24,12 +24,15 @@ export interface ResultRow {
   title: string;
   snippet: string;
   highlights: [number, number][];
+  /** The class of a subclass with its edition ("2024 Sorcerer"). */
+  subclassOf: string | null;
 }
 
 export function rowOfHit(h: SearchHit): ResultRow {
   return {
     key: h.docKey, open: h.elementId ?? h.docKey, name: h.title, path: h.type === "rules" ? h.path : "", type: h.type,
     ruleset: h.ruleset, source: h.source, title: h.snippet, snippet: h.snippet, highlights: h.highlights,
+    subclassOf: h.subclassOf ?? null,
   };
 }
 
@@ -37,7 +40,17 @@ export function rowOfElement(e: ElementSummary): ResultRow {
   return {
     key: e.id, open: e.id, name: e.name, path: "", type: e.type, ruleset: e.rulesets.length === 1 ? e.rulesets[0]! : null,
     source: e.sourceName, title: e.shortDescription, snippet: "", highlights: [],
+    subclassOf: e.subclassOf ?? null,
   };
+}
+
+/** GitHub #140: the keys of the subclass rows that read the same as another one (name, source and edition) but belong
+ * to another class. Those rows show their class. */
+export function rowsNeedingClass(rows: readonly ResultRow[]): ReadonlySet<string> {
+  const look = (r: ResultRow) => JSON.stringify([r.type, r.name, r.source, r.ruleset]);
+  const classes = new Map<string, ReadonlySet<string | null>>();
+  for (const r of rows) classes.set(look(r), new Set([...(classes.get(look(r)) ?? []), r.subclassOf]));
+  return new Set(rows.filter((r) => r.subclassOf !== null && classes.get(look(r))!.size > 1).map((r) => r.key));
 }
 
 /** Rows grouped by type, groups in the order their first row appears (best hit's group first). */
