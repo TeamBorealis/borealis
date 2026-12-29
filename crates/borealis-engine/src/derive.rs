@@ -489,7 +489,15 @@ impl<'u> Evaluation<'u> {
                     .then(|| self.graph.left_out_classes(id, si, &options))
                     .flatten();
                 let problem = if include_options {
-                    self.graph.slot_problem(id, si)
+                    self.graph.slot_problem(id, si).or_else(|| {
+                        crate::selection_budgets::problem(&self.graph, id, si).map(|message| {
+                            crate::snapshot::SlotProblem {
+                                message,
+                                elements: vec![n.e.el.id.clone()],
+                                own_rule: Some(slot.rule),
+                            }
+                        })
+                    })
                 } else {
                     None
                 };
@@ -532,7 +540,10 @@ impl<'u> Evaluation<'u> {
                         })
                         .map(|i| (i.id, i.text.clone()))
                         .collect(),
-                    requires_selection: !optional && !satisfied && !all_known,
+                    requires_selection: !optional
+                        && !satisfied
+                        && !all_known
+                        && !(rule.budget.is_some() && options.is_empty()),
                     all_known,
                     locked,
                     default,
