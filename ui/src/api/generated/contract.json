@@ -13782,6 +13782,41 @@
     }
    }
   },
+  "SelectionBudgetSummary": {
+   "k": "object",
+   "props": {
+    "exceeded": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "remaining": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "SelectionProgress": {
    "k": "object",
    "props": {
@@ -13989,6 +14024,21 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "selectionBudget": {
+     "opt": true,
+     "t": {
+      "k": "union",
+      "variants": [
+       {
+        "k": "ref",
+        "name": "SelectionBudgetSummary"
+       },
+       {
+        "k": "prim"
+       }
+      ]
      }
     },
     "tab": {
