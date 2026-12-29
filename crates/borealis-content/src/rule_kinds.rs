@@ -465,6 +465,12 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         &["die_table", "conditions", "bonus_unarmed_strike"],
         &[("dexterous_attacks", GAP), ("monk_weapons", GAP)],
     ),
+    k(
+        "martial_arts_extend",
+        "martial_arts_extend",
+        true,
+        &["weapon_kinds", "weapons", "light_armor"],
+    ),
     ku(
         "movement_mode",
         COMBAT,
