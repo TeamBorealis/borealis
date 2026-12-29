@@ -14029,16 +14029,8 @@
     "selectionBudget": {
      "opt": true,
      "t": {
-      "k": "union",
-      "variants": [
-       {
-        "k": "ref",
-        "name": "SelectionBudgetSummary"
-       },
-       {
-        "k": "prim"
-       }
-      ]
+      "k": "ref",
+      "name": "SelectionBudgetSummary"
      }
     },
     "tab": {
