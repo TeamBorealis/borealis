@@ -6,7 +6,7 @@ use crate::fonts::{text_width, Style};
 use crate::model_ids as id;
 use crate::model_types::{Edition, EditionFields, LimitedUse, SheetData};
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 /// Use boxes drawn per limited use.
 pub(crate) const MAX_USE_BOXES: i32 = 24;
@@ -273,16 +273,70 @@ pub(crate) fn conditions(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetDa
     y + 16.0 + SECTION_GAP
 }
 
+/// The rows of a uses table: the character's limited uses, or the user's own trackers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UseList {
+    Limited,
+    Trackers,
+}
+
+impl UseList {
+    fn rows(self, d: &SheetData) -> &[LimitedUse] {
+        match self {
+            UseList::Limited => &d.limited_uses,
+            UseList::Trackers => &d.trackers,
+        }
+    }
+
+    fn name_id(self, n: usize) -> String {
+        match self {
+            UseList::Limited => id::use_name(n),
+            UseList::Trackers => id::track_name(n),
+        }
+    }
+
+    fn box_id(self, n: usize, m: i32) -> String {
+        match self {
+            UseList::Limited => id::use_box(n, m),
+            UseList::Trackers => id::track_box(n, m),
+        }
+    }
+
+    fn name_tip(self) -> &'static str {
+        match self {
+            UseList::Limited => "Limited use name",
+            UseList::Trackers => "Tracker name",
+        }
+    }
+
+    fn hint(self) -> Option<&'static str> {
+        (self == UseList::Limited).then_some("refill on the rest shown")
+    }
+
+    /// The name column's label.
+    fn label(self) -> &'static str {
+        match self {
+            UseList::Limited => "FEATURE",
+            UseList::Trackers => "TRACKER",
+        }
+    }
+}
+
 /// The limited-uses head: heading (none for `None`), column labels and rule. Opens the `L` group
 /// the rows go in (close it with `close_group`). Returns the y of the first row.
-pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Option<&str>) -> f32 {
+pub(crate) fn uses_head(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    list: UseList,
+    title: Option<&str>,
+) -> f32 {
     let mut y = match title {
-        Some(t) => c.heading(x, y, w, t, Some("refill on the rest shown")),
+        Some(t) => c.heading(x, y, w, t, list.hint()),
         None => y,
     };
     if w >= USES_FULL_W {
         let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
-        c.label(x + 2.0, y + 5.0, Align::Start, "FEATURE");
+        c.label(x + 2.0, y + 5.0, Align::Start, list.label());
         c.label(boxes_x, y + 5.0, Align::Start, "USES");
         c.label(rech_x, y + 5.0, Align::Start, "RECHARGE");
     } else {
@@ -293,7 +347,7 @@ pub(crate) fn uses_head(c: &mut Canvas, (x, y, w): (f32, f32, f32), title: Optio
             x + 2.0,
             y + 5.0,
             Align::Start,
-            &fit("FEATURE", size, w - rw - 4.0),
+            &fit(list.label(), size, w - rw - 4.0),
         );
         c.label(x + w, y + 5.0, Align::End, &fit("RECHARGE", size, rw));
     }
@@ -310,12 +364,17 @@ const USES_FULL_W: f32 = 265.0;
 const NARROW_RECHARGE_W: f32 = 52.0;
 
 /// Limited use `i` (0-based; ids `use.{i+1}.*`) at `y`, an `LI`. Returns the y below it.
-pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData, i: usize) -> f32 {
-    let Some(u) = d.limited_uses.get(i) else {
+pub(crate) fn use_row(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    d: &SheetData,
+    (list, i): (UseList, usize),
+) -> f32 {
+    let Some(u) = list.rows(d).get(i) else {
         return y;
     };
     if w < USES_FULL_W {
-        return use_row_narrow(c, (x, y, w), u, i + 1);
+        return use_row_narrow(c, (x, y, w), u, (list, i + 1));
     }
     let (boxes_x, rech_x) = (x + 158.0, x + w - 64.0);
     let per_row = (((rech_x - 6.0 - boxes_x) / 9.2) as i32).max(4);
@@ -326,8 +385,8 @@ pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData,
     let rh = 12.5 + (rows - 1) as f32 * 9.0;
     let bt = Txt::new(c.s(8.0), Style::SansBold, c.pal.ink);
     c.text_field(
-        &id::use_name(n),
-        "Limited use name",
+        &list.name_id(n),
+        list.name_tip(),
         (x + 1.0, y + 1.0, 152.0, 11.0),
         y + 8.8,
         &u.name,
@@ -337,7 +396,7 @@ pub(crate) fn use_row(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData,
         let (col, row) = ((m - 1) % per_row, (m - 1) / per_row);
         let (bx, by) = (boxes_x + col as f32 * 9.2, y + 2.6 + row as f32 * 9.0);
         c.check(
-            &id::use_box(n, m),
+            &list.box_id(n, m),
             "Use",
             (bx, by, 7.0),
             Shape::Circle,
@@ -395,7 +454,7 @@ fn use_line_narrow(
     c: &mut Canvas,
     (x, y, w): (f32, f32, f32),
     u: &LimitedUse,
-    n: usize,
+    (list, n): (UseList, usize),
 ) -> Option<f32> {
     let bt = Txt::new(c.s(8.0), Style::SansBold, c.pal.ink);
     let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).align(Align::End);
@@ -412,8 +471,8 @@ fn use_line_narrow(
     c.open_group("LI");
     let base = y + h / 2.0 + bt.size * 0.35;
     c.text_field(
-        &id::use_name(n),
-        "Limited use name",
+        &list.name_id(n),
+        list.name_tip(),
         (x + 1.0, y + 0.5, name_w, h - 1.0),
         base,
         &u.name,
@@ -422,7 +481,7 @@ fn use_line_narrow(
     let left = x + 1.0 + name_w + USE_GAP;
     for m in 1..=drawn {
         c.check(
-            &id::use_box(n, m),
+            &list.box_id(n, m),
             "Use",
             (left + (m - 1) as f32 * step, y + (h - size) / 2.0, size),
             Shape::Circle,
@@ -443,16 +502,21 @@ const USE_GAP: f32 = 4.0;
 
 /// A use in a narrow table: the name on its own line, then the boxes and the recharge note
 /// (composed pages put it in one line when it fits, [`use_line_narrow`]).
-fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n: usize) -> f32 {
-    if let Some(end) = use_line_narrow(c, (x, y, w), u, n) {
+fn use_row_narrow(
+    c: &mut Canvas,
+    (x, y, w): (f32, f32, f32),
+    u: &LimitedUse,
+    (list, n): (UseList, usize),
+) -> f32 {
+    if let Some(end) = use_line_narrow(c, (x, y, w), u, (list, n)) {
         return end;
     }
     c.open_group("LI");
     let size = fit_size(Style::SansBold, &u.name, c.s(8.0), LEGIBLE_MIN, w - 2.0);
     let bt = Txt::new(size, Style::SansBold, c.pal.ink);
     c.text_field(
-        &id::use_name(n),
-        "Limited use name",
+        &list.name_id(n),
+        list.name_tip(),
         (x + 1.0, y + 1.0, w - 2.0, 11.0),
         y + 8.8,
         &u.name,
@@ -471,7 +535,7 @@ fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n:
             7.0,
         );
         c.check(
-            &id::use_box(n, m),
+            &list.box_id(n, m),
             "Use",
             at,
             Shape::Circle,
@@ -487,7 +551,7 @@ fn use_row_narrow(c: &mut Canvas, (x, y, w): (f32, f32, f32), u: &LimitedUse, n:
     let boxes_end = x + 1.0 + drawn.clamp(0, per_row) as f32 * 9.2;
     let room = (x + w - boxes_end - 4.0).max(rw);
     let rt = Txt::new(c.s(6.8), Style::Sans, c.pal.ink2).align(Align::End);
-    let size = fit_size(rt.style, &note, rt.size, TEXT_FLOOR_PT, room);
+    let size = fit_size(rt.style, &note, rt.size, LABEL_FLOOR_PT, room);
     if text_width(rt.style, &note, size) <= room {
         c.put(x + w, top + 7.0, &rt.sized(size).within(room), &note);
     } else {

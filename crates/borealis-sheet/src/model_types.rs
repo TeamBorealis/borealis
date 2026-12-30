@@ -39,6 +39,10 @@ pub struct SheetData {
     pub features: Vec<FeatureData>,
     /// Limited-use pools and free casts.
     pub limited_uses: Vec<LimitedUse>,
+    /// What the features let the character do on a turn, by what it takes.
+    pub actions: Vec<ActionData>,
+    /// The user's own trackers from the Play tab.
+    pub trackers: Vec<LimitedUse>,
     /// Equipment, coins, carrying and attunement.
     pub gear: GearData,
     /// Per-class casting plus pooled multiclass slots.
@@ -344,6 +348,43 @@ impl LimitedUse {
             (Some(r), false) => format!("{}; max {r}", self.recharge),
         }
     }
+}
+
+/// What a feature takes to use, in the order the actions block lists them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ActionKind {
+    /// An action.
+    Action,
+    /// A bonus action.
+    Bonus,
+    /// A reaction.
+    Reaction,
+    /// None of them, with limited uses.
+    Other,
+}
+
+impl ActionKind {
+    /// The heading of its group in the actions block.
+    #[must_use]
+    pub fn heading(self) -> &'static str {
+        match self {
+            ActionKind::Action => "Actions",
+            ActionKind::Bonus => "Bonus actions",
+            ActionKind::Reaction => "Reactions",
+            ActionKind::Other => "Other limited features",
+        }
+    }
+}
+
+/// A feature under one of the things it takes (one that takes two is listed under both).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionData {
+    /// What it takes.
+    pub kind: ActionKind,
+    /// Name.
+    pub name: String,
+    /// Its usage ("(1/Short Rest)") and first sentence.
+    pub text: String,
 }
 
 /// One equipment line.

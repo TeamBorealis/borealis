@@ -577,6 +577,31 @@ fn limited_uses(snap: &CharacterSnapshot) -> Vec<LimitedUse> {
     out
 }
 
+/// The user's trackers as rows of uses. A maximum past the boxes a row draws is written out.
+fn trackers(character: &Character) -> Vec<LimitedUse> {
+    use borealis_engine::state::TrackerReset;
+    character
+        .build
+        .play
+        .trackers
+        .iter()
+        .map(|t| {
+            let max = i32::try_from(t.max).unwrap_or(i32::MAX);
+            LimitedUse {
+                name: t.name.trim().to_string(),
+                max,
+                recharge: match t.reset {
+                    TrackerReset::ShortRest => "Short Rest",
+                    TrackerReset::LongRest => "Long Rest",
+                    TrackerReset::Never | TrackerReset::Other(_) => "",
+                }
+                .to_string(),
+                rolled: (max > crate::layout::lists::MAX_USE_BOXES).then(|| max.to_string()),
+            }
+        })
+        .collect()
+}
+
 fn equip_label(slot: Option<EquipSlot>) -> &'static str {
     match slot {
         Some(EquipSlot::Armor | EquipSlot::Worn) => "worn",
@@ -836,6 +861,8 @@ pub(crate) fn build(
         proficiencies,
         features: features(snap),
         limited_uses: limited_uses(snap),
+        actions: crate::model_text::actions(snap),
+        trackers: trackers(character),
         gear: gear(snap, character),
         spellcasting,
         play: play(snap),

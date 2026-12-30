@@ -32,6 +32,66 @@ const FIT_SLACK: f32 = 4.0;
 /// Minimum blank lines of the "Other features" write-in area.
 const OTHER_MIN_LINES: usize = 5;
 
+/// Which features a features block shows (its `groups` option, GitHub #142).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Groups {
+    /// Every feature, and the "other features" write-in area.
+    #[default]
+    All,
+    /// Class and subclass features.
+    Class,
+    /// Species or race traits.
+    Species,
+    /// Feats.
+    Feats,
+    /// Background and other features, and the write-in area.
+    Other,
+}
+
+impl Groups {
+    /// The group an option value names (every feature for one this version does not know).
+    pub fn parse(option: Option<&str>) -> Groups {
+        match option {
+            Some("class") => Groups::Class,
+            Some("species") => Groups::Species,
+            Some("feats") => Groups::Feats,
+            Some("other") => Groups::Other,
+            _ => Groups::All,
+        }
+    }
+
+    /// Whether the block shows features of `g`.
+    pub fn has(self, g: FeatureGroup) -> bool {
+        use FeatureGroup as G;
+        match self {
+            Groups::All => true,
+            Groups::Class => matches!(g, G::Class | G::Subclass),
+            Groups::Species => g == G::Species,
+            Groups::Feats => g == G::Feat,
+            Groups::Other => matches!(g, G::Background | G::Other),
+        }
+    }
+
+    /// The heading of the group's section (`None` for every feature).
+    pub fn title(self, edition: Edition) -> Option<&'static str> {
+        match self {
+            Groups::All => None,
+            Groups::Class => Some("Class features"),
+            Groups::Species if edition == Edition::Dnd2014 => Some("Racial traits"),
+            Groups::Species => Some("Species traits"),
+            Groups::Feats => Some("Feats"),
+            Groups::Other => Some("Background & other"),
+        }
+    }
+}
+
+/// The features a block shows and how far apart they stand.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct FeatureView {
+    pub groups: Groups,
+    pub tight: bool,
+}
+
 /// The class a class or subclass feature is listed under.
 fn class_key(d: &SheetData, i: usize) -> Option<String> {
     let f = &d.features[i];
@@ -70,9 +130,10 @@ pub(crate) fn feature_pieces(
     i: usize,
     summary: bool,
     (k, w): (f32, f32),
-    group: &str,
+    (group, tight): (&str, bool),
 ) -> Vec<Piece> {
     let mut f = feature_piece(d, i, summary);
+    f.tight = tight;
     f.group = group.to_string();
     if summary && f.summarised {
         return vec![Piece::Feature(f)];
@@ -104,12 +165,12 @@ pub(crate) enum Entry {
 
 /// The feature queue's outline in reading order: class groups, species, feats, background and
 /// other, then the "other features" write-in area. Which features are summarised only changes
-/// the pieces of each `Entry::Feature`.
-pub(crate) fn feature_outline(d: &SheetData) -> Vec<Entry> {
+/// the pieces of each `Entry::Feature`. Only the features of `show` are listed.
+pub(crate) fn feature_outline(d: &SheetData, show: Groups) -> Vec<Entry> {
     let mut q = Vec::new();
     let of = |g: &[FeatureGroup]| -> Vec<usize> {
         (0..d.features.len())
-            .filter(|&i| g.contains(&d.features[i].group))
+            .filter(|&i| g.contains(&d.features[i].group) && show.has(d.features[i].group))
             .collect()
     };
     let class_idx = of(&[FeatureGroup::Class, FeatureGroup::Subclass]);
@@ -151,11 +212,7 @@ pub(crate) fn feature_outline(d: &SheetData) -> Vec<Entry> {
     }
     let groups: [(&str, &[FeatureGroup], Option<String>); 3] = [
         (
-            if d.edition == Edition::Dnd2014 {
-                "Racial traits"
-            } else {
-                "Species traits"
-            },
+            Groups::Species.title(d.edition).unwrap_or_default(),
             &[FeatureGroup::Species],
             species_hint(d),
         ),
@@ -180,6 +237,9 @@ pub(crate) fn feature_outline(d: &SheetData) -> Vec<Entry> {
                 .map(|i| Entry::Feature(i, title.to_string())),
         );
     }
+    if !show.has(FeatureGroup::Other) {
+        return q;
+    }
     let title = if d.edition == Edition::Dnd2014 {
         "Additional features"
     } else {
@@ -199,14 +259,17 @@ pub(crate) fn feature_outline(d: &SheetData) -> Vec<Entry> {
 /// shown as a summary; `kw` is the scale and column width (for the tables of feature text).
 pub(crate) fn feature_queue(
     d: &SheetData,
+    view: FeatureView,
     summary: &HashSet<usize>,
     kw: (f32, f32),
 ) -> VecDeque<Piece> {
-    feature_outline(d)
+    feature_outline(d, view.groups)
         .into_iter()
         .flat_map(|e| match e {
             Entry::Fixed(p) => vec![p],
-            Entry::Feature(i, group) => feature_pieces(d, i, summary.contains(&i), kw, &group),
+            Entry::Feature(i, group) => {
+                feature_pieces(d, i, summary.contains(&i), kw, (&group, view.tight))
+            }
         })
         .collect()
 }
@@ -223,16 +286,16 @@ enum EntryHeights {
 }
 
 /// The pieces' heights of the outline at scale `k` and width `w`.
-fn outline_heights(d: &SheetData, k: f32, w: f32) -> Vec<EntryHeights> {
+fn outline_heights(d: &SheetData, view: FeatureView, k: f32, w: f32) -> Vec<EntryHeights> {
     let measure = |pieces: Vec<Piece>| pieces.iter().map(|p| height(p, k, w)).collect();
-    feature_outline(d)
+    feature_outline(d, view.groups)
         .into_iter()
         .map(|e| match e {
             Entry::Fixed(p) => EntryHeights::Fixed(height(&p, k, w)),
             Entry::Feature(i, group) => EntryHeights::Feature {
                 i,
-                full: measure(feature_pieces(d, i, false, (k, w), &group)),
-                short: measure(feature_pieces(d, i, true, (k, w), &group)),
+                full: measure(feature_pieces(d, i, false, (k, w), (&group, view.tight))),
+                short: measure(feature_pieces(d, i, true, (k, w), (&group, view.tight))),
             },
         })
         .collect()
@@ -259,15 +322,21 @@ fn chosen_height(heights: &[EntryHeights], chosen: &HashSet<usize>) -> f32 {
 
 /// Features to show as a summary so the start column fits on one page: longest savings first.
 /// Every piece is measured once (B-156); each round only adds up the cached heights.
-pub(crate) fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> {
-    let heights = outline_heights(d, k, w);
+pub(crate) fn choose_summaries(
+    d: &SheetData,
+    view: FeatureView,
+    (k, w): (f32, f32),
+    col_h: f32,
+) -> HashSet<usize> {
+    let heights = outline_heights(d, view, k, w);
     // What summarising each feature saves (`None`: it has no shorter summary).
     let savings: Vec<Option<f32>> = d
         .features
         .iter()
         .enumerate()
         .map(|(i, f)| {
-            (f.summary != f.text && !f.summary.is_empty()).then(|| {
+            let shown = view.groups.has(f.group);
+            (shown && f.summary != f.text && !f.summary.is_empty()).then(|| {
                 let full = height(&Piece::Feature(feature_piece(d, i, false)), k, w);
                 let short = height(&Piece::Feature(feature_piece(d, i, true)), k, w);
                 full - short
@@ -297,6 +366,7 @@ pub(crate) fn choose_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> Has
 
 pub(crate) fn detail_queue(
     d: &SheetData,
+    view: FeatureView,
     summarised: &HashSet<usize>,
     kw: (f32, f32),
 ) -> VecDeque<Piece> {
@@ -311,7 +381,7 @@ pub(crate) fn detail_queue(
         hint: None,
     });
     q.extend(idx.into_iter().flat_map(|i| {
-        let mut pieces = feature_pieces(d, i, false, kw, DETAILS_TITLE);
+        let mut pieces = feature_pieces(d, i, false, kw, (DETAILS_TITLE, view.tight));
         if let Some(Piece::Feature(f)) = pieces.first_mut() {
             f.detail = true;
             f.pips = 0;

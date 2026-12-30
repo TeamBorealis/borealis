@@ -11,7 +11,7 @@ use crate::model_types::SheetData;
 use crate::pdf::PageOp;
 use crate::pdf_draw::{Paint, Path};
 use crate::pdf_form::{FieldKind, FormField, TextField};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 pub(crate) const HEAD_H: f32 = 17.5;
 pub(crate) const BLOCK_GAP: f32 = 5.0;
@@ -25,6 +25,22 @@ pub(crate) const COLHEAD_H: f32 = 11.0;
 pub(crate) const PORTRAIT_W: f32 = 84.0;
 pub(crate) const PORTRAIT_H: f32 = 108.0;
 const EPS: f32 = 0.01;
+/// Text size below which the gap after a feature closes up with the text (GitHub #142).
+const GAP_KEEPS_FROM_PT: f32 = 5.5;
+/// The gap of the "tight" spacing, as a share of [`BLOCK_GAP`].
+const TIGHT: f32 = 0.3;
+
+/// The gap after a feature or a region at scale `k`: fixed at readable sizes, closing up with the
+/// text below them, and a third of it when the block's spacing is tight.
+pub(crate) fn block_gap(k: f32, tight: bool) -> f32 {
+    let size = k * BODY;
+    let small = if size < GAP_KEEPS_FROM_PT - EPS {
+        size / GAP_KEEPS_FROM_PT
+    } else {
+        1.0
+    };
+    BLOCK_GAP * small * if tight { TIGHT } else { 1.0 }
+}
 /// Room kept at a column bottom for the "continued on page N" note.
 pub(crate) const MARK_H: f32 = 9.0;
 /// Size of the "continued on page N" note.
@@ -35,8 +51,13 @@ const MIN_PART: usize = 2;
 /// A feature, trait or feat block (one chunk of it).
 #[derive(Debug, Clone)]
 pub(crate) struct Feat {
-    /// 1-based index in `SheetData::features` (the `feat.N.*` ids).
+    /// 1-based index in `SheetData::features` (the `feat.N.*` ids), or in `SheetData::actions`
+    /// (`act.N.*`).
     pub n: usize,
+    /// The first part of the field ids: `feat`, or `act` in the actions block.
+    pub ids: &'static str,
+    /// The block's spacing is tight.
+    pub tight: bool,
     pub name: String,
     /// Gold caps tag ("WIZARD 1").
     pub tag: String,
@@ -143,7 +164,7 @@ fn feat_rows(f: &Feat, k: f32) -> f32 {
 }
 
 fn feat_h(f: &Feat, k: f32, w: f32) -> f32 {
-    feat_rows(f, k) + text_lines(k, w, &f.text) as f32 * lead(k) + 1.0 + BLOCK_GAP
+    feat_rows(f, k) + text_lines(k, w, &f.text) as f32 * lead(k) + 1.0 + block_gap(k, f.tight)
 }
 
 fn region_lines(r: &Region, k: f32, w: f32) -> usize {
@@ -156,7 +177,7 @@ fn region_lines(r: &Region, k: f32, w: f32) -> usize {
 }
 
 fn region_h(r: &Region, k: f32, w: f32) -> f32 {
-    head_h(&r.title, k) + region_lines(r, k, w) as f32 * PITCH * k + BLOCK_GAP
+    head_h(&r.title, k) + region_lines(r, k, w) as f32 * PITCH * k + block_gap(k, false)
 }
 
 /// Height of a piece's heading: none for an empty title (a composed block with its title
@@ -204,10 +225,10 @@ pub(crate) fn height(p: &Piece, k: f32, w: f32) -> f32 {
 pub(crate) fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
     match p {
         Piece::Feature(f) if text_lines(k, w, &f.text) > MIN_PART + 1 => {
-            feat_rows(f, k) + MIN_PART as f32 * lead(k) + 1.0 + BLOCK_GAP
+            feat_rows(f, k) + MIN_PART as f32 * lead(k) + 1.0 + block_gap(k, f.tight)
         }
         Piece::Region(r) if !r.text.is_empty() && text_lines(k, w, &r.text) > MIN_PART + 1 => {
-            head_h(&r.title, k) + MIN_PART as f32 * PITCH * k + BLOCK_GAP
+            head_h(&r.title, k) + MIN_PART as f32 * PITCH * k + block_gap(k, false)
         }
         Piece::Table(t) => tables::min_height(t, k, w),
         _ => height(p, k, w),
@@ -218,7 +239,7 @@ pub(crate) fn min_h(p: &Piece, k: f32, w: f32) -> f32 {
 pub(crate) fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piece)> {
     match p {
         Piece::Feature(f) => {
-            let avail = room - feat_rows(f, k) - 1.0 - BLOCK_GAP;
+            let avail = room - feat_rows(f, k) - 1.0 - block_gap(k, f.tight);
             let max_lines = (avail / lead(k)).floor().max(0.0) as usize;
             if max_lines < MIN_PART {
                 return None;
@@ -244,7 +265,7 @@ pub(crate) fn split(p: &Piece, k: f32, w: f32, room: f32) -> Option<(Piece, Piec
             Some((Piece::Feature(a), Piece::Feature(b)))
         }
         Piece::Region(r) if !r.text.is_empty() => {
-            let avail = room - head_h(&r.title, k) - BLOCK_GAP;
+            let avail = room - head_h(&r.title, k) - block_gap(k, false);
             let max_lines = (avail / (PITCH * k)).floor().max(0.0) as usize;
             if max_lines < MIN_PART {
                 return None;
@@ -320,6 +341,8 @@ pub(crate) fn feature_piece(d: &SheetData, i: usize, summary: bool) -> Feat {
     };
     Feat {
         n: i + 1,
+        ids: id::FEATURE,
+        tight: false,
         name: f.shown_name(),
         tag: tag_for(d, f),
         pips,
@@ -360,7 +383,7 @@ fn name_cell(f: &Feat, (k, w): (f32, f32), ink: crate::pdf_draw::Rgb) -> (Txt, f
     let reserved = 4.0 + tag + f.pips as f32 * 6.4 + note;
     let nw = natural.min((w - reserved).max(nw));
     // A hair inside the room: a size scaled to the exact width can measure a rounding over.
-    match fits(nw - 2.0 * FIELD_PAD, TEXT_FLOOR_PT, 0.05) {
+    match fits(nw - 2.0 * FIELD_PAD, LABEL_FLOOR_PT, 0.05) {
         Some(size) => (t.sized(size), nw),
         None => (t, nw),
     }
@@ -371,7 +394,11 @@ const TAG_EDGE: f32 = 1.0;
 
 fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
     let k = cx.c.k;
-    let (ord, base_name, base_text) = (cx.ordinal, id::feat(f.n, "name"), id::feat(f.n, "text"));
+    let (ord, base_name, base_text) = (
+        cx.ordinal,
+        id::part(f.ids, f.n, "name"),
+        id::part(f.ids, f.n, "text"),
+    );
     let ink = cx.c.pal.ink;
     let mut y_text = y + NAME_H * k;
     if f.cont {
@@ -448,7 +475,7 @@ fn draw_feature(cx: &mut Cx, f: &Feat, (x, y, w): (f32, f32, f32)) {
 fn draw_region(cx: &mut Cx, r: &Region, (x, y, w): (f32, f32, f32), h: f32) {
     let k = cx.c.k;
     let top = piece_heading(cx.c, (x, y, w), &r.title, None);
-    let rows = ((h - head_h(&r.title, k) - BLOCK_GAP) / (PITCH * k) + 0.01)
+    let rows = ((h - head_h(&r.title, k) - block_gap(k, false)) / (PITCH * k) + 0.01)
         .floor()
         .max(1.0);
     let area_h = rows * PITCH * k;

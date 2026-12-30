@@ -10,7 +10,7 @@ use crate::model_ids as id;
 use crate::model_types::{Edition, SheetData};
 use crate::pdf_draw::signed;
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 const DICE_PER_ROW: u32 = 8;
 const DIE_STEP: f32 = 7.6;
@@ -49,7 +49,7 @@ fn hit_dice(c: &mut Canvas, (x, y, w): (f32, f32, f32), d: &SheetData) -> f32 {
     let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink).align(Align::End);
     let (lw, tx, tw) = total_room(c, &total, tt.size, w);
     label(c, (x, y + 7.0, lw), "HIT DICE");
-    let size = fit_size(tt.style, &total, tt.size, TEXT_FLOOR_PT, tw - 2.0 - 0.05);
+    let size = fit_size(tt.style, &total, tt.size, LABEL_FLOOR_PT, tw - 2.0 - 0.05);
     c.text_field(
         id::HD_TOTAL,
         "Hit dice",
@@ -106,7 +106,7 @@ fn total_room(c: &Canvas, total: &str, size: f32, w: f32) -> (f32, f32, f32) {
     let caps = LABEL_SIZE * c.k;
     let full = tracked_width(Style::SansBold, "HIT DICE", caps);
     let short = tracked_width(Style::SansBold, "HD", caps);
-    let label_w = if fits(w - full - 5.0, TEXT_FLOOR_PT, 0.05) {
+    let label_w = if fits(w - full - 5.0, LABEL_FLOOR_PT, 0.05) {
         full
     } else {
         short
@@ -128,7 +128,7 @@ fn death_saves(c: &mut Canvas, (x, y, w): (f32, f32, f32), with_label: bool) -> 
     // Shrink to the text floor, then both rows take their short forms; never cut (spec §7
     // rule 11).
     let use_short = ["Successes", "Failures"].iter().any(|full| {
-        let size = fit_size(lt.style, full, lt.size, TEXT_FLOOR_PT, lw);
+        let size = fit_size(lt.style, full, lt.size, LABEL_FLOOR_PT, lw);
         text_width(lt.style, full, size) > lw
     });
     for (row, (full, short, ok)) in [("Successes", "Succ.", true), ("Failures", "Fail.", false)]
@@ -137,7 +137,7 @@ fn death_saves(c: &mut Canvas, (x, y, w): (f32, f32, f32), with_label: bool) -> 
     {
         let by = top + row as f32 * 9.4;
         let text = if use_short { short } else { full };
-        let size = fit_size(lt.style, text, lt.size, TEXT_FLOOR_PT, lw);
+        let size = fit_size(lt.style, text, lt.size, LABEL_FLOOR_PT, lw);
         c.put(x, by + 6.0, &lt.sized(size).within(lw), text);
         for n in 1..=3u32 {
             let fid = if ok {

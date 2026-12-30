@@ -1,5 +1,5 @@
 //! The fit search (spec §7 rule 3): the largest text size, in 0.1 pt steps from the base size
-//! down to the block's minimum (never below the 5.5 pt floor), at which the content fits.
+//! down to the block's minimum (never below the 3 pt floor), at which the content fits.
 
 use crate::sheet_layout::TEXT_FLOOR_PT;
 

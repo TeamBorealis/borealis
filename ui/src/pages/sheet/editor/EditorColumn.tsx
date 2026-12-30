@@ -38,7 +38,6 @@ export interface EditorColumnProps {
     name(kind: string): string;
     onHighlight(kind: string | null): void;
     onAdd(kind: string): void;
-    onReveal(kind: string): void;
     onPlaceUnplaced(index: number): void;
     onDragStart(e: PointerEvent<HTMLElement>, kind: string): void;
   };

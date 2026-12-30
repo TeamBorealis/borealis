@@ -13,7 +13,7 @@ use crate::pdf_draw::typographic_minus;
 use crate::pdf_draw::{signed, Paint, Path};
 use crate::pdf_form::{FieldKind, FormField, TextField};
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 /// Line weight and corner radius of a Classic box.
 pub(crate) const BOX_W: f32 = 1.0;
@@ -66,7 +66,7 @@ pub(crate) fn value_fit(style: Style, size: f32, text: &str, room: f32) -> (f32,
     if text_width(style, &text, one) <= room {
         return (one, 1);
     }
-    for s in [size, size.min(LEGIBLE_MIN), TEXT_FLOOR_PT] {
+    for s in [size, size.min(LEGIBLE_MIN), LABEL_FLOOR_PT] {
         let words_fit = text
             .split_whitespace()
             .all(|word| text_width(style, word, s) <= room);
@@ -75,7 +75,7 @@ pub(crate) fn value_fit(style: Style, size: f32, text: &str, room: f32) -> (f32,
             return (s, lines);
         }
     }
-    (fit_size(style, &text, size, TEXT_FLOOR_PT, room), 1)
+    (fit_size(style, &text, size, LABEL_FLOOR_PT, room), 1)
 }
 
 /// Height a value set as `(size, lines)` takes below its first baseline: the further lines and

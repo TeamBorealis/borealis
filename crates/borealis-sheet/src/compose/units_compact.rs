@@ -11,7 +11,7 @@ use crate::model_types::{CasterData, SheetData};
 use crate::pdf_draw::signed;
 use crate::pdf_draw::typographic_minus;
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 /// Gap between the cells of a strip.
 const CELL_GAP: f32 = 3.0;
@@ -77,7 +77,7 @@ fn strip(c: &mut Canvas, (x, y, w): (f32, f32, f32), cells: &[Cell]) -> f32 {
         );
         let value = typographic_minus(&cell.value);
         let room = cw - 2.0 * FIELD_PAD - 0.5;
-        let vt = t.sized(fit_size(t.style, &value, t.size, TEXT_FLOOR_PT, room));
+        let vt = t.sized(fit_size(t.style, &value, t.size, LABEL_FLOOR_PT, room));
         c.tinted_field(
             &cell.id,
             cell.tip,

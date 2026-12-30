@@ -1,8 +1,7 @@
 /**
  * Add block (§11 redesign; §15): a search field (combobox) driving a listbox with group labels. Arrows, Home and End move,
  * Enter or a click adds the highlighted block at the first free space of the current page (its ghost shows there), and
- * dragging an item places it anywhere. Single-use blocks already on the sheet are aria-disabled, "on the sheet"; choosing
- * one selects it on its page.
+ * dragging an item places it anywhere. A block that is already there and would show the same again says "on the sheet".
  */
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { LayoutCatalogue, SheetLayout, UnplacedBlockInfo } from "../../../api/contract";
@@ -17,7 +16,6 @@ export interface AddBlockListProps {
   /** The highlighted kind that can be added (its ghost shows on the page), or null. */
   onHighlight(kind: string | null): void;
   onAdd(kind: string): void;
-  onReveal(kind: string): void;
   onPlaceUnplaced(index: number): void;
   onDragStart(e: PointerEvent<HTMLElement>, kind: string): void;
   /** Close; `back` puts the focus back on the Add block button. */
@@ -41,7 +39,7 @@ export function AddBlockList(p: AddBlockListProps) {
   const current = options[Math.min(active, options.length - 1)] ?? null;
   const optId = (o: AddOption) => `${id}-${o.id}`;
 
-  const highlight = current?.type === "kind" && !current.onSheet ? current.kind : null;
+  const highlight = current?.type === "kind" ? current.kind : null;
   const onHighlight = p.onHighlight;
   useEffect(() => { onHighlight(highlight); }, [highlight, onHighlight]);
   useEffect(() => () => onHighlight(null), [onHighlight]);
@@ -62,7 +60,6 @@ export function AddBlockList(p: AddBlockListProps) {
   const choose = (o: AddOption) => {
     p.onClose(o.type === "unplaced");
     if (o.type === "unplaced") p.onPlaceUnplaced(o.index);
-    else if (o.onSheet) p.onReveal(o.kind);
     else p.onAdd(o.kind);
   };
 
@@ -89,11 +86,11 @@ export function AddBlockList(p: AddBlockListProps) {
             {g.options.map((o) => {
               const placed = o.type === "kind" && o.onSheet;
               return (
-                <div key={o.id} id={optId(o)} role="option" aria-selected={o === current} aria-disabled={placed || undefined} aria-label={placed ? `${o.name}, on the sheet` : undefined}
-                  className={`le-opt${o === current ? " act" : ""}${placed ? " dim" : ""}`} data-kind={o.kind}
-                  onPointerDown={(e) => { if (o.type === "kind" && !o.onSheet) p.onDragStart(e, o.kind); }}
+                <div key={o.id} id={optId(o)} role="option" aria-selected={o === current} aria-label={placed ? `${o.name}, on the sheet` : undefined}
+                  className={`le-opt${o === current ? " act" : ""}`} data-kind={o.kind}
+                  onPointerDown={(e) => { if (o.type === "kind") p.onDragStart(e, o.kind); }}
                   onPointerEnter={() => setActive(options.indexOf(o))}
-                  onClick={() => { if (o.type !== "kind" || o.onSheet) choose(o); }}>
+                  onClick={() => { if (o.type !== "kind") choose(o); }}>
                   {o.name}{placed && <span className="le-mk" aria-hidden="true">on the sheet</span>}
                 </div>
               );

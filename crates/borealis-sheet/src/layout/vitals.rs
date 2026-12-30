@@ -6,7 +6,7 @@ use crate::model_ids as id;
 use crate::model_types::{Edition, SheetData};
 use crate::pdf_draw::{signed, Paint, Path, Seg};
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 const AC_W: f32 = 60.0;
 const HD_W: f32 = 94.0;
@@ -242,7 +242,7 @@ fn hd_label(c: &Canvas, (dx, ry): (f32, f32), value: &str) -> (Txt, (f32, f32, f
     let tt = Txt::new(c.s(6.2), Style::SansBold, c.pal.ink2);
     let w = HD_LABEL_W;
     let room = w - 2.0 * FIELD_PAD - 0.1;
-    let size = fit_size(tt.style, value, tt.size, TEXT_FLOOR_PT, room);
+    let size = fit_size(tt.style, value, tt.size, LABEL_FLOOR_PT, room);
     (tt.sized(size), (dx + 7.0, ry, w, 8.0))
 }
 

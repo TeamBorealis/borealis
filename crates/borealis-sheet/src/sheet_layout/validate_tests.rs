@@ -233,8 +233,8 @@ fn an_empty_name_becomes_untitled() {
 #[test]
 fn text_sizes_are_clamped_to_their_ranges() {
     let mut v = base();
-    v["text"] = json!({ "base": 12, "min": 5 });
-    v["pages"][0]["blocks"][1]["fit"] = json!({ "shrink": true, "min": 4.0, "base": 6.5 });
+    v["text"] = json!({ "base": 12, "min": 2 });
+    v["pages"][0]["blocks"][1]["fit"] = json!({ "shrink": true, "min": 2.5, "base": 6.5 });
     v["continuation"] = json!({ "columns": 0 });
     let i = parse(&v).expect("loads");
     assert_eq!(i.layout.text.base, TEXT_BASE_RANGE.1);

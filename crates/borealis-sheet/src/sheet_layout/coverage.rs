@@ -18,11 +18,31 @@ pub fn core_kinds_left_out(layout: &Layout) -> Vec<&'static BlockKind> {
         .any(|b| b.kind == "spells" && b.effective_arrangement().is_some_and(|a| a != "by-level"));
     CATALOGUE
         .iter()
-        .filter(|k| k.core && !placed(k.id, None))
+        .filter(|k| {
+            k.core && !(placed(k.id, None) && (k.id != "features" || features_covered(&blocks)))
+        })
         .filter(|k| match k.id {
             "skills" => !placed("abilities", Some("nested")),
             "slots" => !spell_table,
             _ => true,
         })
         .collect()
+}
+
+/// The values of a features block's `groups` option that together show every feature.
+const FEATURE_GROUPS: [&str; 4] = ["class", "species", "feats", "other"];
+
+/// Whether the features blocks show every group: one that shows them all, or one for each.
+fn features_covered(blocks: &[&Block]) -> bool {
+    let shown: Vec<Option<&str>> = blocks
+        .iter()
+        .filter(|b| b.kind == "features")
+        .map(|b| {
+            b.options
+                .get("groups")
+                .and_then(|v| v.as_str())
+                .filter(|g| FEATURE_GROUPS.contains(g))
+        })
+        .collect();
+    shown.contains(&None) || FEATURE_GROUPS.iter().all(|g| shown.contains(&Some(*g)))
 }

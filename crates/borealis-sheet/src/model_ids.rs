@@ -270,6 +270,24 @@ pub fn atk(n: usize, part: &str) -> String {
 pub fn feat(n: usize, part: &str) -> String {
     format!("feat.{n}.{part}")
 }
+/// The first part of a feature's ids, and of an entry's in the actions block.
+pub const FEATURE: &str = "feat";
+pub const ACTION: &str = "act";
+/// `act.2.name` / `act.2.text`: a part of entry `n` of `list` ([`FEATURE`] or [`ACTION`]).
+#[must_use]
+pub fn part(list: &str, n: usize, part: &str) -> String {
+    format!("{list}.{n}.{part}")
+}
+/// `track.1.name`: a tracker of the Play tab.
+#[must_use]
+pub fn track_name(n: usize) -> String {
+    format!("track.{n}.name")
+}
+/// `track.1.box.2` (check box).
+#[must_use]
+pub fn track_box(n: usize, m: i32) -> String {
+    format!("track.{n}.box.{m}")
+}
 /// `use.1.name`.
 #[must_use]
 pub fn use_name(n: usize) -> String {
@@ -462,6 +480,16 @@ impl SheetData {
             o.text(use_name(i + 1));
             for m in 1..=u.max {
                 o.play_check(use_box(i + 1, m));
+            }
+        }
+        for (i, _) in self.actions.iter().enumerate() {
+            o.text(part(ACTION, i + 1, "name"));
+            o.push(part(ACTION, i + 1, "text"), FieldKind::Multiline, false);
+        }
+        for (i, u) in self.trackers.iter().enumerate() {
+            o.text(track_name(i + 1));
+            for m in 1..=u.max {
+                o.play_check(track_box(i + 1, m));
             }
         }
         for (i, _) in self.gear.items.iter().enumerate() {

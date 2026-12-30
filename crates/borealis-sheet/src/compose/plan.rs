@@ -233,16 +233,28 @@ fn stand_in(env: &Env, spec: BlockSpec) -> BlockSpec {
     }
 }
 
+/// The chain a block belongs to. A kind that does not repeat shows a fixed set of values, so each
+/// of its blocks is a chain of its own (a second skills block shows the skills again).
 fn chain_key(s: &BlockSpec) -> String {
+    let key = content_key(s);
+    if s.kind.is_some_and(|k| !k.repeat) {
+        return format!("{key}|{}|{}", s.page, s.id);
+    }
+    key
+}
+
+fn content_key(s: &BlockSpec) -> String {
     let filter: Vec<String> = FILTER_KEYS
         .iter()
-        .filter_map(|k| s.options.get(*k).map(|v| format!("{k}={v}")))
+        .filter_map(|k| s.options.get(*k).map(|v| (k, v)))
+        .filter(|(k, v)| !(**k == "groups" && v.as_str() == Some("all")))
+        .map(|(k, v)| format!("{k}={v}"))
         .collect();
     format!("{}|{}|{}", s.kind_id, s.arrangement, filter.join(","))
 }
 
 fn filter_key(s: &BlockSpec) -> String {
-    let key = chain_key(s);
+    let key = content_key(s);
     let mut parts = key.splitn(3, '|');
     let kind = parts.next().unwrap_or_default();
     let _arrangement = parts.next();

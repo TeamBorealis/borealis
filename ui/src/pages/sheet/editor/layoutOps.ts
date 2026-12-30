@@ -10,15 +10,20 @@ import type {
   SheetLayout,
 } from "../../../api/contract";
 import type { CellRect } from "./geometry";
+import { baseKind, entryOf, SINGLE_GROUPS, variantName, variantOptions } from "./palette";
 
+/** The catalogue kind of a block, or of an entry of the Add block list. */
 export function kindOf(cat: LayoutCatalogue | null, kind: string): BlockKindInfo | undefined {
-  return cat?.kinds.find((k) => k.id === kind);
+  return cat?.kinds.find((k) => k.id === baseKind(kind));
 }
 
 /** The kind's display name; an unknown kind (made by a newer Borealis) says so (§8). */
 export function kindName(cat: LayoutCatalogue | null, kind: string): string {
-  return kindOf(cat, kind)?.name ?? "Unknown block (needs a newer Borealis)";
+  return variantName(kind) ?? kindOf(cat, kind)?.name ?? "Unknown block (needs a newer Borealis)";
 }
+
+/** A placed block's name: its kind's, or the group of features it shows. */
+export const blockName = (cat: LayoutCatalogue | null, b: LayoutBlock): string => kindName(cat, entryOf(b));
 
 /** The block's arrangement id: its own, else the kind's default. */
 export function arrangementOf(cat: LayoutCatalogue | null, b: LayoutBlock): string {
@@ -39,7 +44,7 @@ export function comfortableSize(cat: LayoutCatalogue | null, b: LayoutBlock): { 
 export function titleOf(cat: LayoutCatalogue | null, b: LayoutBlock): string | null {
   if (b.title === null) return null;
   if (typeof b.title === "string") return b.title;
-  return kindOf(cat, b.kind)?.title ?? null;
+  return variantName(entryOf(b)) ?? kindOf(cat, b.kind)?.title ?? null;
 }
 
 export function frameOf(cat: LayoutCatalogue | null, b: LayoutBlock): string {
@@ -95,9 +100,10 @@ function newPageId(layout: SheetLayout): string {
   for (let n = layout.pages.length + 1; ; n++) if (!used.has(`p${n}`)) return `p${n}`;
 }
 
-/** A new block of a kind at its default arrangement (new blocks start at their comfortable size, §6). */
-export function newBlock(layout: SheetLayout, page: number, kind: BlockKindInfo, r: CellRect): LayoutBlock {
-  return { id: newBlockId(layout, page, kind.id), kind: kind.id, x: r.x, y: r.y, w: r.w, h: r.h, arrangement: kind.arrangements[0]?.id };
+/** A new block of a kind at its default arrangement (new blocks start at their comfortable size, §6); `entry` is its Add block entry. */
+export function newBlock(layout: SheetLayout, page: number, kind: BlockKindInfo, r: CellRect, entry: string = kind.id): LayoutBlock {
+  const options = variantOptions(entry);
+  return { id: newBlockId(layout, page, kind.id), kind: kind.id, x: r.x, y: r.y, w: r.w, h: r.h, arrangement: kind.arrangements[0]?.id, ...(options ? { options } : {}) };
 }
 
 /** Add a page after the last one: role "other", printed always, with a slim header. */
@@ -159,13 +165,21 @@ export function placedKinds(layout: SheetLayout): Set<string> {
   return new Set(layout.pages.flatMap((p) => p.blocks.map((b) => b.kind)));
 }
 
+/** Whether features blocks show every group: one that shows them all, or one for each. */
+function showsEveryFeature(blocks: readonly LayoutBlock[]): boolean {
+  const shown = blocks.map((b) => String(b.options?.groups ?? "all"));
+  return shown.some((g) => !SINGLE_GROUPS.includes(g)) || SINGLE_GROUPS.every((g) => shown.includes(g));
+}
+
 /**
  * Whether a kind's content shows somewhere: a block of it, or a covering arrangement (skills nested in abilities, slots in
  * a spell table: any spell list but "by level", whose default is the full table).
  */
 export function covered(layout: SheetLayout, kind: string): boolean {
   const blocks = layout.pages.flatMap((p) => p.blocks);
-  if (blocks.some((b) => b.kind === kind)) return true;
+  const own = blocks.filter((b) => b.kind === kind);
+  if (kind === "features") return showsEveryFeature(own);
+  if (own.length > 0) return true;
   const abilities = blocks.filter((b) => b.kind === "abilities");
   const spellTable = blocks.some((b) => b.kind === "spells" && b.arrangement !== "by-level");
   return (kind === "skills" && abilities.some((b) => b.arrangement === "nested")) || (kind === "saves" && abilities.length > 0) || (kind === "slots" && spellTable);

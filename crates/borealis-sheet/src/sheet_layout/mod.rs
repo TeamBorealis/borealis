@@ -31,8 +31,8 @@ pub use geometry::{GridGeometry, RectPt, GUTTER_PT};
 pub use model::{
     Block, BlockTextFit, Continuation, GridSize, Layout, LayoutEdition, LayoutPage, LayoutStyle,
     PageRole, PrintRule, TextSizes, WhenEmpty, BLOCK_FLOOR, GRID_COLUMNS, GRID_ROWS,
-    LAYOUT_FILE_EXTENSION, LAYOUT_FORMAT, LAYOUT_VERSION, TEXT_BASE_RANGE, TEXT_FLOOR_PT,
-    TEXT_MIN_RANGE, TEXT_WARN_PT,
+    LABEL_FLOOR_PT, LAYOUT_FILE_EXTENSION, LAYOUT_FORMAT, LAYOUT_VERSION, TEXT_BASE_RANGE,
+    TEXT_FLOOR_PT, TEXT_MIN_RANGE, TEXT_WARN_PT,
 };
 pub use validate::{
     check_layout, parse_layout, LayoutError, LayoutImport, LayoutProblem, ProblemAction,

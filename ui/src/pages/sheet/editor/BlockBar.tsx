@@ -10,7 +10,7 @@ import { BlockMore } from "./BlockMore";
 import { BinIcon, DotsIcon } from "./icons";
 import { betterArrangement } from "./inspectorState";
 import { PANEL_MARGIN_PX, placeMore, placeOffBar, shiftAcross, visibleAcross, visibleRoom, type MorePlacement } from "./morePlacement";
-import { arrangementOf, kindName, kindOf } from "./layoutOps";
+import { arrangementOf, blockName, kindOf } from "./layoutOps";
 import { PopupMenu, type MenuEntry } from "./PopupMenu";
 import type { PtRect } from "./printedRects";
 import { PX_PER_PT } from "./zoom";
@@ -103,7 +103,7 @@ export function BlockBar(p: BlockBarProps) {
   const moreRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const name = kindName(cat, b.kind);
+  const name = blockName(cat, b);
   const kind = kindOf(cat, b.kind);
   const arr = kind?.arrangements.find((a) => a.id === arrangementOf(cat, b));
   const betterId = useBetter(p.layout, b, p.measureBetter);

@@ -12,6 +12,7 @@ use crate::layout::abilities;
 use crate::layout::chrome;
 use crate::layout::grid::{Align, Canvas, Grid, NextHeading, Palette, Txt, LABEL_SIZE, MARGIN_X};
 use crate::layout::lists;
+pub(crate) use crate::layout::lists::UseList;
 use crate::layout::page_companion::score_boxes_in;
 use crate::layout::page_features::features_flow::{
     self as flow, AppKind, Piece, PORTRAIT_H, PORTRAIT_W,
@@ -177,8 +178,8 @@ pub(crate) enum Unit {
     KeepTogether(usize),
     AtkHead(Option<String>, Atk),
     AtkRow(usize, Atk),
-    UseHead(Option<String>),
-    UseRow(usize),
+    UseHead(UseList, Option<String>),
+    UseRow(UseList, usize),
     /// The pooled slot table (a hidden block title hides its heading).
     SpellPooled(Title),
     /// A caster's table head; the first caster's carries the block's title.
@@ -221,7 +222,7 @@ impl Unit {
         matches!(
             self,
             Unit::AtkHead(..)
-                | Unit::UseHead(_)
+                | Unit::UseHead(..)
                 | Unit::SpellHead(..)
                 | Unit::ClassicLevel { .. }
                 | Unit::SpellContHead(_)
@@ -319,8 +320,8 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         | Unit::ClassicLevel { .. }
         | Unit::ClassicSpell { .. }
         | Unit::ClassicCasting
-        | Unit::UseHead(_)
-        | Unit::UseRow(_)
+        | Unit::UseHead(..)
+        | Unit::UseRow(..)
         | Unit::SpellPooled(_)
         | Unit::SpellHead(..)
         | Unit::SpellContHead(_)

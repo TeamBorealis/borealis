@@ -59,8 +59,8 @@ pub(crate) fn draw(dx: &mut Dx, u: &Unit, (x, y, w): (f32, f32, f32), avail: f32
         Unit::AtkHead(title, _) => attack_table::head(c, rect, d, title.as_deref()) - y,
         Unit::AtkRow(i, style) if narrow(*style, w) => narrow_row(c, d, rect, *i),
         Unit::AtkRow(i, _) => attack_table::row(c, rect, d, *i) - y,
-        Unit::UseHead(title) => lists::uses_head(c, rect, title.as_deref()) - y,
-        Unit::UseRow(i) => lists::use_row(c, rect, d, *i) - y,
+        Unit::UseHead(list, title) => lists::uses_head(c, rect, *list, title.as_deref()) - y,
+        Unit::UseRow(list, i) => lists::use_row(c, rect, d, (*list, *i)) - y,
         Unit::SpellPooled(t) => match d.spellcasting.pooled {
             Some(pool) => {
                 set_heading(c, t);

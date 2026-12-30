@@ -86,7 +86,7 @@ describe("the status line agrees with what is shown", () => {
 describe("Add block list", () => {
   const name = (k: string) => CAT.kinds.find((x) => x.id === k)?.name ?? k;
 
-  test("missing core content first, then the groups; placed single-use kinds stay, marked on the sheet", () => {
+  test("missing core content first, then the groups; placed kinds stay, marked on the sheet", () => {
     const layout = makeLayout();
     const groups = addGroups(CAT, layout, [], name);
     expect(groups.map((g) => g.title)).toEqual(["Not on the sheet", "Core", "Combat & features", "Story"]);
@@ -98,11 +98,19 @@ describe("Add block list", () => {
     expect(flatOptions(groups).filter((o) => o.kind === "skills")).toHaveLength(1);
   });
 
+  test("a features block for each group is listed after the features block (#142)", () => {
+    const combat = addGroups(CAT, makeLayout(), [], name).find((g) => g.title === "Combat & features");
+    expect(combat?.options.map((o) => o.name)).toEqual([
+      "Vitals", "Weapons & damage cantrips", "Features & traits", "Class features", "Species traits", "Feats", "Background & other",
+    ]);
+    expect(flatOptions(addGroups(CAT, makeLayout(), [], name, "species")).map((o) => o.kind)).toEqual(["features:species"]);
+  });
+
   test("blocks an import could not place come first; the search filters by name", () => {
     const unplaced: UnplacedBlockInfo[] = [{ page: 1, block: blk("x", "notes", 0, 0, 30, 2) }];
     const groups = addGroups(CAT, makeLayout(), unplaced, name);
     expect(groups[0]).toMatchObject({ title: "From the imported file", options: [{ type: "unplaced", index: 0, name: "Notes (page 2)" }] });
-    expect(flatOptions(addGroups(CAT, makeLayout(), unplaced, name, "feat")).map((o) => o.name)).toEqual(["Features & traits"]);
+    expect(flatOptions(addGroups(CAT, makeLayout(), unplaced, name, "feat")).map((o) => o.name)).toEqual(["Features & traits", "Class features", "Feats"]);
     expect(addGroups(CAT, makeLayout(), [], name, "zzz")).toEqual([]);
   });
 });

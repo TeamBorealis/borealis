@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { CAT, blk, makeLayout } from "./__fixtures__/layout";
 import {
   addBlock, addPage, arrangementName, comfortableSize, covered, duplicatePage, frameOf, kindName, moveInOrder, movePage, newBlock,
-  newBlockId, notOnSheet, placedKinds, removeBlock, removePage, setRect, titleOf, updateBlock,
+  newBlockId, notOnSheet, placedKinds, removeBlock, removePage, setRect, titleOf, updateBlock, blockName,
 } from "./layoutOps";
 
 describe("lookups", () => {
@@ -77,6 +77,24 @@ describe("coverage (§11.3)", () => {
     const nested = updateBlock(l, 0, "p1-abilities", { arrangement: "nested" });
     expect(covered(nested, "skills")).toBe(true);
     expect(notOnSheet(nested, CAT)).toEqual([]);
+  });
+
+  test("features count as shown when their blocks together show every group (#142)", () => {
+    const part = (g: string, y: number) => blk(g, "features", 0, y, 4, 4, { options: { groups: g } });
+    const some = ["class", "species", "feats"].reduce((l, g, i) => addBlock(l, 0, part(g, 30 + i * 4)), makeLayout([]));
+    expect(covered(some, "features")).toBe(false);
+    expect(covered(addBlock(some, 0, part("other", 50)), "features")).toBe(true);
+    expect(covered(addBlock(some, 0, part("all", 50)), "features")).toBe(true);
+    expect(covered(addBlock(some, 0, blk("f", "features", 0, 50, 4, 4)), "features")).toBe(true);
+  });
+
+  test("a features block for one group goes by the group's name (#142)", () => {
+    const part = blk("f", "features", 0, 30, 4, 4, { options: { groups: "class" } });
+    expect(blockName(CAT, part)).toBe("Class features");
+    expect(titleOf(CAT, part)).toBe("Class features");
+    expect(titleOf(CAT, { ...part, title: "Tricks" })).toBe("Tricks");
+    expect(blockName(CAT, { ...part, options: { groups: "all" } })).toBe("Features & traits");
+    expect(blockName(CAT, blk("v", "vitals", 0, 0, 4, 4))).toBe("Vitals");
   });
 
   test("slots count as shown by a spell table, not by a spell list by level", () => {

@@ -1,8 +1,10 @@
 //! Text normalisation for the typed sheet model: formula evaluation, feature de-duplication and
 //! proficiency lists without repeats or internal group labels.
 
-use crate::model_types::{ArmorTraining, FeatureData, FeatureGroup, ProficiencyData};
-use borealis_engine::snapshot::{ClassSnapshot, FeatureDetail};
+use crate::model_types::{
+    ActionData, ActionKind, ArmorTraining, FeatureData, FeatureGroup, ProficiencyData,
+};
+use borealis_engine::snapshot::{ActionType, ClassSnapshot, FeatureDetail};
 use borealis_engine::CharacterSnapshot;
 
 /// Features that are bookkeeping, not sheet content.
@@ -384,6 +386,32 @@ pub(crate) fn features(snap: &CharacterSnapshot) -> Vec<FeatureData> {
     }
     out.sort_by_key(|k| k.key);
     out.into_iter().map(|k| k.data).collect()
+}
+
+/// What the features let the character do, by what it takes (the Play tab's list, GitHub #123), in
+/// the order of [`ActionKind`], each group as the engine lists it.
+pub(crate) fn actions(snap: &CharacterSnapshot) -> Vec<ActionData> {
+    let mut out: Vec<ActionData> = Vec::new();
+    for a in &snap.actions {
+        let name = display_name(&a.name);
+        let detail = snap.features.iter().find(|f| f.id == a.id);
+        let text = detail.map_or_else(String::new, |f| {
+            let usage = f.sheet_usage.as_ref().map(|u| format!("({u})"));
+            tagged(usage.as_deref(), &short_summary(&feature_text(f, &name)))
+        });
+        out.extend(a.types.iter().map(|ty| ActionData {
+            kind: match ty {
+                ActionType::Action => ActionKind::Action,
+                ActionType::BonusAction => ActionKind::Bonus,
+                ActionType::Reaction => ActionKind::Reaction,
+                ActionType::Other => ActionKind::Other,
+            },
+            name: name.clone(),
+            text: text.clone(),
+        }));
+    }
+    out.sort_by_key(|a| a.kind);
+    out
 }
 
 /// Registered element names of the given types, unique, in registration order.

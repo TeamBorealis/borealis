@@ -153,11 +153,11 @@ fn heading_count(pages: &[crate::pdf::PdfPage]) -> usize {
 fn a_hidden_title_hides_the_heading_on_every_kind() {
     let d = data(&fx::cleric_wizard_2014());
     let mut problems = Vec::new();
-    // Features and personality keep their group headings (they are content); the header has
-    // no title.
+    // Features, actions and personality keep their group headings (they are content); the header
+    // has no title.
     for kind in CATALOGUE
         .iter()
-        .filter(|k| !matches!(k.id, "header" | "features" | "personality"))
+        .filter(|k| !matches!(k.id, "header" | "features" | "actions" | "personality"))
     {
         for a in kind.arrangements {
             let w = u32::from(a.w.max(6));

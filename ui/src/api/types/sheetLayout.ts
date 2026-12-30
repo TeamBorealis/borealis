@@ -86,7 +86,7 @@ export interface BlockKindInfo {
   name: string;
   group: BlockGroupId;
   fit: BlockFitId;
-  /** More than one may be placed (they chain). */
+  /** Its blocks chain; a copy of any other kind shows everything again. */
   repeat: boolean;
   /** Removing its last block leaves content off the sheet (§11.3). */
   core: boolean;
@@ -99,7 +99,7 @@ export interface BlockKindInfo {
 
 export interface LayoutCatalogue {
   kinds: BlockKindInfo[];
-  /** 12 x 58, 2 x 2 floor, text floor 5.5, warning below 6, base 6-10, min 5.5-8. */
+  /** 12 x 58, 2 x 2 floor, text floor 3, warning below 6, base 6-10, min 3-8. */
   grid: {
     columns: number;
     rows: number;

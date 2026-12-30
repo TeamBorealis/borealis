@@ -22,8 +22,12 @@ pub const GRID_COLUMNS: u32 = 12;
 pub const GRID_ROWS: u32 = 58;
 /// The structural floor: no block is narrower or shorter than this many cells (§6).
 pub const BLOCK_FLOOR: u32 = 2;
-/// Absolute text floor in points (§7 rule 4).
-pub const TEXT_FLOOR_PT: f32 = 5.5;
+/// Absolute floor of a block's body text in points (§7 rule 4; 5.5 until 1.6.1, GitHub #142). The user
+/// decides how small is still readable; the editor warns below [`TEXT_WARN_PT`].
+pub const TEXT_FLOOR_PT: f32 = 3.0;
+/// The size a label or a single value shrinks to on its own to fit its room before it takes a short
+/// form or wraps (§7 rule 11). Text the block's scale already made smaller is not made larger.
+pub const LABEL_FLOOR_PT: f32 = 5.5;
 /// Below this size the editor warns "may be hard to read in print".
 pub const TEXT_WARN_PT: f32 = 6.0;
 /// Allowed range of a base text size, in points (§8).
@@ -129,7 +133,7 @@ impl Default for GridSize {
 pub struct TextSizes {
     /// Base body size, 6-10 pt.
     pub base: f32,
-    /// Smallest size text fit may shrink to, 5.5-8 pt.
+    /// Smallest size text fit may shrink to, 3-8 pt.
     pub min: f32,
     /// Keys this version does not know.
     #[serde(flatten)]

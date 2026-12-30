@@ -52,7 +52,7 @@ impl Item {
     pub fn row_of(&self) -> Table {
         match self {
             Item::U(Unit::AtkRow(..)) => Table::Attacks,
-            Item::U(Unit::UseRow(_)) => Table::Uses,
+            Item::U(Unit::UseRow(..)) => Table::Uses,
             Item::U(
                 Unit::SpellRow { .. }
                 | Unit::SpellLevel { .. }
@@ -68,7 +68,7 @@ impl Item {
     pub fn opens(&self) -> Table {
         match self {
             Item::U(Unit::AtkHead(..)) => Table::Attacks,
-            Item::U(Unit::UseHead(_)) => Table::Uses,
+            Item::U(Unit::UseHead(..)) => Table::Uses,
             Item::U(Unit::SpellHead(..) | Unit::SpellContHead(_)) => Table::Spells,
             Item::P(Piece::EquipHead { .. }) => Table::Equipment,
             _ => Table::None,
@@ -295,7 +295,7 @@ pub(crate) fn restart(q: &mut VecDeque<Item>) {
             }));
         }
         Item::U(Unit::AtkRow(_, style)) => q.push_front(Item::U(Unit::AtkHead(None, style))),
-        Item::U(Unit::UseRow(_)) => q.push_front(Item::U(Unit::UseHead(None))),
+        Item::U(Unit::UseRow(list, _)) => q.push_front(Item::U(Unit::UseHead(list, None))),
         Item::U(Unit::SpellRow { caster, level, .. }) => {
             q.push_front(Item::U(Unit::SpellLevel {
                 caster,

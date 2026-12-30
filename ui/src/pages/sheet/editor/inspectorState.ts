@@ -4,6 +4,7 @@
  */
 import type { ArrangementInfo, BlockReport, LayoutBlock, LayoutCatalogue, SheetLayout } from "../../../api/contract";
 import { arrangementOf, comfortableSize, kindOf } from "./layoutOps";
+import { FEATURE_GROUPS } from "./palette";
 import { goesOnHere } from "./previewPages";
 
 export interface FitValues {
@@ -18,10 +19,13 @@ export function clamp(v: number, [lo, hi]: readonly [number, number]): number {
   return round1(Math.min(hi, Math.max(lo, v)));
 }
 
+/** The sizes the smallest text may be set to. */
+export const minRange = (cat: LayoutCatalogue | null): [number, number] => cat?.grid.minRange ?? [3, 8];
+
 /** A block's text sizes: its own, else the layout's, clamped to the allowed ranges (§8). */
 export function fitValues(layout: SheetLayout, b: LayoutBlock, cat: LayoutCatalogue | null): FitValues {
   const base = cat?.grid.baseRange ?? [6, 10];
-  const min = cat?.grid.minRange ?? [5.5, 8];
+  const min = minRange(cat);
   return {
     shrink: b.fit?.shrink !== false,
     base: clamp(b.fit?.base ?? layout.text.base, base),
@@ -32,6 +36,16 @@ export function fitValues(layout: SheetLayout, b: LayoutBlock, cat: LayoutCatalo
 /** "Below 6 pt may be hard to read in print." when the smallest allowed size is under the warning size (§7.4). */
 export function smallTextWarning(minSize: number, cat: LayoutCatalogue | null): string | null {
   return minSize < (cat?.grid.textWarn ?? 6) - 1e-6 ? "Below 6 pt may be hard to read in print." : null;
+}
+
+/**
+ * The text fit that lets a block shrink as far as it can, when it does not hold its content and may still shrink further
+ * (GitHub #142); null otherwise.
+ */
+export function shrinkFurther(r: BlockReport | undefined, fit: FitValues, cat: LayoutCatalogue | null): Pick<FitValues, "shrink" | "min"> | null {
+  if (!r || goesOnHere(r) || (r.overflow === 0 && r.printedWholeOn === null)) return null;
+  const least = minRange(cat)[0];
+  return fit.shrink && fit.min <= least + 1e-6 ? null : { shrink: true, min: least };
 }
 
 /** The short fit status at the top of More: "Fits at 7.4 pt", "3 continue on page 2 at 6.0 pt", "Too small: ...". */
@@ -72,6 +86,7 @@ export interface KindOption {
   fallback: string;
 }
 
+const SPACING: KindOption = { key: "spacing", label: "Space between entries", fallback: "normal", choices: [{ value: "normal", label: "Normal" }, { value: "tight", label: "Tight" }] };
 const COLUMNS: KindOption = { key: "columns", label: "Text columns", numeric: true, fallback: "1", choices: [1, 2, 3].map((n) => ({ value: String(n), label: String(n) })) };
 
 export function kindOptions(kind: string): KindOption[] {
@@ -81,9 +96,11 @@ export function kindOptions(kind: string): KindOption[] {
     case "skills":
       return [{ key: "sort", label: "Order", fallback: "name", choices: [{ value: "name", label: "By name" }, { value: "ability", label: "By ability" }] }];
     case "features":
-      return [COLUMNS, { key: "style", label: "Text style", fallback: "setting", choices: [{ value: "setting", label: "Follow my sheet settings" }, { value: "formatted", label: "Formatted" }, { value: "plain", label: "Plain (typeable)" }] }];
+      return [{ key: "groups", label: "Shows", fallback: "all", choices: [...FEATURE_GROUPS] }, COLUMNS, SPACING, { key: "style", label: "Text style", fallback: "setting", choices: [{ value: "setting", label: "Follow my sheet settings" }, { value: "formatted", label: "Formatted" }, { value: "plain", label: "Plain (typeable)" }] }];
     case "spells":
       return [COLUMNS, { key: "unprepared", label: "Unprepared spells", fallback: "setting", choices: [{ value: "setting", label: "Follow my sheet settings" }, { value: "show", label: "Show" }, { value: "hide", label: "Leave out" }] }];
+    case "actions":
+      return [COLUMNS, SPACING];
     case "equipment":
     case "senses":
       return [COLUMNS];

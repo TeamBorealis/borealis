@@ -3,14 +3,17 @@
 
 use super::items::{Filler, Item};
 use super::plan::{BlockSpec, Title};
-use super::units::{Atk, SlotStyle, Unit};
+use super::units::{Atk, SlotStyle, Unit, UseList};
 use super::Env;
 use crate::fonts::Style;
 use crate::layout::grid::wrap_lines;
 use crate::layout::lists::{mastery_list, weapons_title};
-use crate::layout::page_features::features_flow::{AppKind, Piece, Region};
-use crate::layout::page_features::{choose_summaries, detail_queue, feature_queue, DEITY_H};
+use crate::layout::page_features::features_flow::{block_gap, AppKind, Feat, Piece, Region};
+use crate::layout::page_features::{
+    choose_summaries, detail_queue, feature_queue, FeatureView, Groups, DEITY_H,
+};
 use crate::layout::page_spells::{listed_rows, BLOCK_GAP};
+use crate::model_ids as id;
 use crate::model_types::{Edition, FeatureData, SheetData};
 use serde_json::Value;
 use std::collections::{HashSet, VecDeque};
@@ -48,7 +51,7 @@ const NAMES_SIZE: f32 = 7.2;
 fn takes_title(kind: &str) -> bool {
     matches!(
         kind,
-        "attacks" | "uses" | "notes" | "saves" | "skills" | "passives"
+        "attacks" | "uses" | "trackers" | "notes" | "saves" | "skills" | "passives"
     )
 }
 
@@ -161,6 +164,11 @@ pub(crate) fn display_name(env: &Env, spec: &BlockSpec) -> String {
         Title::Text(t) => t.clone(),
         _ => match spec.kind_id.as_str() {
             "attacks" | "story" => default_title(env, spec),
+            "features" => feature_view(spec)
+                .groups
+                .title(env.d.edition)
+                .or_else(|| spec.kind.and_then(|k| k.title))
+                .map(str::to_string),
             _ => spec.kind.and_then(|k| k.title).map(str::to_string),
         }
         .unwrap_or_else(|| spec.kind_name().to_string()),
@@ -306,7 +314,12 @@ pub(crate) fn has_content(env: &Env, spec: &BlockSpec) -> bool {
             .any(|(_, _, t)| has_text(&t)),
         "companion" => d.extras.stat_blocks().next().is_some(),
         "spells" | "slots" => !d.spellcasting.casters.is_empty(),
-        "features" => !d.features.is_empty(),
+        "features" => {
+            let groups = feature_view(spec).groups;
+            d.features.iter().any(|f| groups.has(f.group))
+        }
+        "actions" => !d.actions.is_empty(),
+        "trackers" => !d.trackers.is_empty(),
         "equipment" => !d.gear.items.is_empty(),
         "attacks" => !d.combat.attacks.is_empty(),
         "uses" => !d.limited_uses.is_empty(),
@@ -434,14 +447,15 @@ fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDequ
         "proficiencies" => units(vec![Unit::Training(own)]),
         "attacks" => attack_queue(d, title, attack_style(&spec.arrangement)),
         "uses" => {
-            let mut q = units(vec![Unit::UseHead(title)]);
-            q.extend((0..d.limited_uses.len()).map(|i| Item::U(Unit::UseRow(i))));
+            let mut q = use_queue(UseList::Limited, d.limited_uses.len(), title);
             if spec.opt_bool(WRITE_IN) == Some(true) {
                 q.push_back(Item::F(Filler::Notes(None, false)));
             }
             q
         }
+        "trackers" => use_queue(UseList::Trackers, d.trackers.len(), title),
         "features" => feature_items(env, spec, k, w, room),
+        "actions" => action_items(d, spec, k, w),
         "spells" if classic => classic_spell_queue(env),
         "spells" => spell_queue(env, spec, &own),
         "equipment" if classic && !spec.preview => classic_equipment_queue(d),
@@ -455,6 +469,67 @@ fn kind_queue(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDequ
         "notes" => VecDeque::from([Item::F(Filler::Notes(title, classic_frame(spec)))]),
         _ => VecDeque::new(),
     }
+}
+
+/// A uses table: its head and one row per use.
+fn use_queue(list: UseList, rows: usize, title: Option<String>) -> VecDeque<Item> {
+    let mut q = VecDeque::from([Item::U(Unit::UseHead(list, title))]);
+    q.extend((0..rows).map(|i| Item::U(Unit::UseRow(list, i))));
+    q
+}
+
+/// Which features a features block shows, and its spacing.
+pub(crate) fn feature_view(spec: &BlockSpec) -> FeatureView {
+    FeatureView {
+        groups: Groups::parse(spec.opt_str("groups")),
+        tight: spec.opt_str("spacing") == Some("tight"),
+    }
+}
+
+/// What the features let the character do, under a heading for each thing it takes: each with
+/// its first sentence, or by name only with the names of a group sharing lines.
+fn action_items(d: &SheetData, spec: &BlockSpec, k: f32, w: f32) -> VecDeque<Item> {
+    let tight = feature_view(spec).tight;
+    let mut q = VecDeque::new();
+    let mut n = 0;
+    for group in d.actions.chunk_by(|a, b| a.kind == b.kind) {
+        let heading = group[0].kind.heading();
+        if spec.arrangement == "names" {
+            if !q.is_empty() {
+                q.push_back(Item::F(Filler::Gap(block_gap(k, tight))));
+            }
+            q.push_back(group_heading(heading));
+            let names = group.iter().map(|a| a.name.clone()).collect();
+            q.extend(name_line_units(names, k, w).into_iter().map(Item::U));
+            continue;
+        }
+        q.push_back(group_heading(heading));
+        for a in group {
+            n += 1;
+            q.push_back(Item::P(Piece::Feature(Feat {
+                n,
+                ids: id::ACTION,
+                tight,
+                name: a.name.clone(),
+                tag: String::new(),
+                pips: 0,
+                text: a.text.clone(),
+                cont: false,
+                detail: false,
+                summarised: false,
+                group: heading.to_string(),
+                after_table: false,
+            })));
+        }
+    }
+    q
+}
+
+fn group_heading(title: &str) -> Item {
+    Item::P(Piece::Heading {
+        title: title.to_string(),
+        hint: None,
+    })
 }
 
 fn attack_style(arrangement: &str) -> Atk {
@@ -487,14 +562,19 @@ fn attack_queue(d: &SheetData, title: Option<String>, style: Atk) -> VecDeque<It
 
 fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecDeque<Item> {
     let d = env.d;
+    let view = feature_view(spec);
     match spec.arrangement.as_str() {
         "names" => {
             let title = match content_title(spec) {
                 Title::Hidden => None,
                 Title::Text(t) => Some(t),
-                Title::Default => spec.kind.and_then(|k| k.title).map(str::to_string),
+                Title::Default => view
+                    .groups
+                    .title(d.edition)
+                    .or_else(|| spec.kind.and_then(|k| k.title))
+                    .map(str::to_string),
             };
-            return name_lines(d, k, w, title);
+            return name_lines(d, view.groups, (k, w), title);
         }
         "summary" => {
             let all: HashSet<usize> = (0..d.features.len()).collect();
@@ -505,7 +585,7 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
     let deity = spec.opt_bool("deity") == Some(true);
     let deity_h = if deity { DEITY_H * k } else { 0.0 };
     let summarised = if spec.opt_str("summaries") == Some("to-fit") {
-        choose_summaries(d, k, w, room - deity_h)
+        choose_summaries(d, view, (k, w), room - deity_h)
     } else {
         HashSet::new()
     };
@@ -514,12 +594,12 @@ fn feature_items(env: &Env, spec: &BlockSpec, k: f32, w: f32, room: f32) -> VecD
         q.push_back(Item::U(Unit::Deity));
     }
     q.extend(
-        feature_queue(d, &summarised, (k, w))
+        feature_queue(d, view, &summarised, (k, w))
             .into_iter()
             .map(Item::P),
     );
     q.extend(
-        detail_queue(d, &summarised, (k, w))
+        detail_queue(d, view, &summarised, (k, w))
             .into_iter()
             .map(Item::P),
     );
@@ -533,7 +613,7 @@ fn summaries(
     (k, w): (f32, f32),
     summarised: &HashSet<usize>,
 ) -> VecDeque<Item> {
-    let q = feature_queue(env.d, summarised, (k, w))
+    let q = feature_queue(env.d, feature_view(spec), summarised, (k, w))
         .into_iter()
         .map(Item::P)
         .collect();
@@ -549,11 +629,11 @@ pub(crate) fn full_text_to_fit(spec: &BlockSpec) -> bool {
 }
 
 /// The features that have a summary shorter than their text.
-pub(crate) fn summarisable(d: &SheetData) -> Vec<usize> {
+pub(crate) fn summarisable(d: &SheetData, groups: Groups) -> Vec<usize> {
     (0..d.features.len())
         .filter(|&i| {
             let f = &d.features[i];
-            !f.summary.is_empty() && f.summary != f.text
+            groups.has(f.group) && !f.summary.is_empty() && f.summary != f.text
         })
         .collect()
 }
@@ -590,8 +670,18 @@ pub(crate) fn retitled(mut q: VecDeque<Item>, title: &Title) -> VecDeque<Item> {
 }
 
 /// Feature names joined with " · ", one unit per printed line.
-fn name_lines(d: &SheetData, k: f32, w: f32, title: Option<String>) -> VecDeque<Item> {
-    let names: Vec<String> = d.features.iter().map(FeatureData::shown_name).collect();
+fn name_lines(
+    d: &SheetData,
+    groups: Groups,
+    (k, w): (f32, f32),
+    title: Option<String>,
+) -> VecDeque<Item> {
+    let names: Vec<String> = d
+        .features
+        .iter()
+        .filter(|f| groups.has(f.group))
+        .map(FeatureData::shown_name)
+        .collect();
     let mut q = VecDeque::from([Item::U(Unit::NamesHead(title))]);
     q.extend(name_line_units(names, k, w).into_iter().map(Item::U));
     let _ = wrap_lines;

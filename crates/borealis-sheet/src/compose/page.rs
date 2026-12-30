@@ -329,6 +329,19 @@ fn balanced_bottom(env: &Env, q: &VecDeque<Item>, (r, cols): (RectPt, usize), k:
     r.y + hi
 }
 
+/// The smallest text size the blocks of a chain allow, and whether any of them may shrink.
+fn chain_limits(plan: &Plan, members: &[(usize, usize)]) -> (f32, bool) {
+    let (p0, b0) = members[0];
+    let base = plan.pages[p0].blocks[b0].base;
+    let min = members
+        .iter()
+        .map(|&(p, b)| &plan.pages[p].blocks[b])
+        .filter(|s| s.shrink)
+        .map(|s| s.min)
+        .fold(base, f32::min);
+    (min, min < base)
+}
+
 /// The chain's queue at its fitted size (§7 rule 3: one size per chain).
 fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
     let (p0, b0) = members[0];
@@ -341,10 +354,12 @@ fn start_chain(env: &Env, plan: &Plan, members: &[(usize, usize)]) -> ChainRun {
         let k = k_of(env, size);
         content::flow_queue(env, first, k, w, room)
     };
-    let fitted = fit::largest(first.base, first.min, first.shrink, |s| {
+    // One size for the chain: as small as any of its blocks allows.
+    let (min, shrink) = chain_limits(plan, members);
+    let fitted = fit::largest(first.base, min, shrink, |s| {
         chain_fits_noted(env, &queue_at(s), &rects, &notes, k_of(env, s))
     });
-    let size = fitted.unwrap_or(if first.shrink { first.min } else { first.base });
+    let size = fitted.unwrap_or(if shrink { min } else { first.base });
     let mut q = queue_at(size);
     if content::full_text_to_fit(first) {
         let into = (&rects[..], &notes[..]);
@@ -416,7 +431,10 @@ fn designed_page(run: &mut Run, plan: &Plan, p: usize) {
                     preview_block(run, &mut c, plan, (p, b), spec, &mut report)
                 }
                 BlockFit::Flow | BlockFit::Fill => match spec.chain {
-                    Some(ci) => flow_block(run, &mut c, (p, b), spec, ci, &mut report),
+                    Some(ci) => {
+                        start_again(run, plan, (p, b), ci);
+                        flow_block(run, &mut c, (p, b), spec, ci, &mut report);
+                    }
                     None => fill_block(run, &mut c, spec, &mut report),
                 },
             }
@@ -621,6 +639,19 @@ fn stub(c: &mut Canvas, r: RectPt, name: &str, page: u32) {
 pub(crate) fn mark(c: &mut Canvas, (x_right, base): (f32, f32), text: &str) {
     let t = Txt::new(MARK_SIZE, Style::SansItalic, c.pal.ink2).align(Align::End);
     c.put(x_right, base, &t, text);
+}
+
+/// Personality goes on in its next block (the 2014 layout splits it over two pages), but a copy
+/// placed after everything has printed shows it again (GitHub #142).
+fn start_again(run: &mut Run, plan: &Plan, at: (usize, usize), ci: usize) {
+    let members = &plan.chains[ci].members;
+    let Some(n) = members.iter().position(|m| *m == at) else {
+        return;
+    };
+    let personality = plan.pages[at.0].blocks[at.1].kind_id == "personality";
+    if n > 0 && personality && run.chains[ci].q.is_empty() {
+        run.chains[ci] = start_chain(run.env, plan, &members[n..]);
+    }
 }
 
 fn flow_block(

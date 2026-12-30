@@ -250,7 +250,7 @@ export function LayoutEditor({ characterId, look, held = null, onShown, onClose 
         }}
         add={{
           cat, layout, unplaced: doc.unplaced, name: acts.name, onHighlight: setHighlight,
-          onAdd: (k) => acts.add(k), onReveal: acts.reveal, onPlaceUnplaced: acts.placeUnplaced, onDragStart: newDrag.start,
+          onAdd: (k) => acts.add(k), onPlaceUnplaced: acts.placeUnplaced, onDragStart: newDrag.start,
         }}
       />
       {layout ? (

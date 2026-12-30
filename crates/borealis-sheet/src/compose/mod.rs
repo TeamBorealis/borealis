@@ -36,6 +36,8 @@ mod tests;
 #[cfg(test)]
 mod tests_bands;
 #[cfg(test)]
+mod tests_blocks;
+#[cfg(test)]
 mod tests_compact;
 #[cfg(test)]
 mod tests_m5;

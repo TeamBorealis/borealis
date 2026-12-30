@@ -8,6 +8,7 @@ use super::items::Item;
 use super::page::chain_fits_noted;
 use super::plan::BlockSpec;
 use super::Env;
+use crate::layout::page_features::Groups;
 use crate::model_types::SheetData;
 use crate::sheet_layout::RectPt;
 use std::collections::{HashSet, VecDeque};
@@ -21,9 +22,10 @@ pub(crate) fn full_text_where_it_fits(
     (k, w): (f32, f32),
     (rects, notes): (&[(RectPt, usize)], &[bool]),
 ) -> Option<VecDeque<Item>> {
+    let groups = content::feature_view(first).groups;
     let mut summarised: HashSet<usize> = (0..env.d.features.len()).collect();
     let mut best = None;
-    for i in content::summarisable(env.d) {
+    for i in content::summarisable(env.d, groups) {
         summarised.remove(&i);
         let trial = content::summary_queue(env, first, (k, w), &summarised);
         if chain_fits_noted(env, &trial, rects, notes, k) {
@@ -45,7 +47,7 @@ pub(crate) fn names_where_they_fit(
     (k, w): (f32, f32),
     (rects, notes): (&[(RectPt, usize)], &[bool]),
 ) -> Option<VecDeque<Item>> {
-    let order = nameable(env.d);
+    let order = nameable(env.d, content::feature_view(first).groups);
     let mut named: HashSet<usize> = order.iter().copied().collect();
     let mut best = named_queue(env, first, (k, w), &named);
     if !chain_fits_noted(env, &best, rects, notes, k) {
@@ -74,6 +76,7 @@ pub(crate) fn named_queue(
 ) -> VecDeque<Item> {
     use crate::layout::page_features::{feature_outline, feature_pieces, Entry};
     let d = env.d;
+    let view = content::feature_view(spec);
     let mut q: VecDeque<Item> = VecDeque::new();
     let mut names: Vec<String> = Vec::new();
     let flush = |q: &mut VecDeque<Item>, names: &mut Vec<String>| {
@@ -83,7 +86,7 @@ pub(crate) fn named_queue(
                 .map(Item::U),
         );
     };
-    for e in feature_outline(d) {
+    for e in feature_outline(d, view.groups) {
         match e {
             Entry::Fixed(p) => {
                 flush(&mut q, &mut names);
@@ -91,7 +94,7 @@ pub(crate) fn named_queue(
             }
             Entry::Feature(i, _) if named.contains(&i) => names.push(d.features[i].shown_name()),
             Entry::Feature(i, group) => q.extend(
-                feature_pieces(d, i, true, (k, w), &group)
+                feature_pieces(d, i, true, (k, w), (&group, view.tight))
                     .into_iter()
                     .map(Item::P),
             ),
@@ -106,9 +109,9 @@ pub(crate) fn named_queue(
 }
 
 /// The features that print by name only, last first: the order the ladder takes summaries away.
-pub(crate) fn nameable(d: &SheetData) -> Vec<usize> {
+pub(crate) fn nameable(d: &SheetData, groups: Groups) -> Vec<usize> {
     use crate::layout::page_features::{feature_outline, Entry};
-    let mut out: Vec<usize> = feature_outline(d)
+    let mut out: Vec<usize> = feature_outline(d, groups)
         .into_iter()
         .filter_map(|e| match e {
             Entry::Feature(i, _) => Some(i),

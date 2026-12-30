@@ -1,6 +1,7 @@
 //! B-156: the feature summaries are measured once and choose exactly what rebuilding the whole
 //! queue each round chose.
 
+use super::FeatureView;
 use crate::model_fixtures::{cleric_2014, with_sample_extras, wizard_2014, wizard_2024};
 use crate::model_types::{FeatureData, FeatureGroup, GearItem, SheetData, SpellFactsMap};
 use std::collections::HashSet;
@@ -83,7 +84,11 @@ fn naive_summaries(d: &SheetData, k: f32, w: f32, col_h: f32) -> HashSet<usize> 
     use super::features_flow::{feature_piece, height, Piece};
     let mut chosen = HashSet::new();
     loop {
-        if queue_height(&super::feature_queue(d, &chosen, (k, w)), k, w) <= col_h - super::FIT_SLACK
+        if queue_height(
+            &super::feature_queue(d, FeatureView::default(), &chosen, (k, w)),
+            k,
+            w,
+        ) <= col_h - super::FIT_SLACK
         {
             return chosen;
         }
@@ -113,18 +118,26 @@ fn summaries_measured_once_add_up_bit_for_bit_and_choose_the_same_features() {
     cases.push(with_sample_extras(data(&wizard_2014())));
     for d in &cases {
         for (k, w) in [(1.0, 268.0), (0.93, 180.0)] {
-            let heights = super::outline_heights(d, k, w);
+            let heights = super::outline_heights(d, FeatureView::default(), k, w);
             let mut chosen = HashSet::new();
             for i in (0..d.features.len()).step_by(3) {
                 chosen.insert(i);
                 let fast = super::chosen_height(&heights, &chosen);
-                let slow = queue_height(&super::feature_queue(d, &chosen, (k, w)), k, w);
+                let slow = queue_height(
+                    &super::feature_queue(d, FeatureView::default(), &chosen, (k, w)),
+                    k,
+                    w,
+                );
                 assert_eq!(fast.to_bits(), slow.to_bits(), "{} chosen", chosen.len());
             }
-            let full = queue_height(&super::feature_queue(d, &HashSet::new(), (k, w)), k, w);
+            let full = queue_height(
+                &super::feature_queue(d, FeatureView::default(), &HashSet::new(), (k, w)),
+                k,
+                w,
+            );
             for col_h in [full * 0.3, full * 0.6, full * 0.9, full + 10.0] {
                 assert_eq!(
-                    super::choose_summaries(d, k, w, col_h),
+                    super::choose_summaries(d, FeatureView::default(), (k, w), col_h),
                     naive_summaries(d, k, w, col_h),
                     "k {k} w {w} column {col_h}"
                 );

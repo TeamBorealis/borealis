@@ -16,7 +16,7 @@ export const CAT: LayoutCatalogue = {
     kind("features", "Features & traits", { group: "combat", repeat: true, frame: "card", arrangements: [{ id: "flow", name: "Flowing text", w: 6, h: 12, classic: false }] }),
     kind("notes", "Notes", { group: "story", fit: "fill" }),
   ],
-  grid: { columns: 12, rows: 58, floor: 2, textFloor: 5.5, textWarn: 6, baseRange: [6, 10], minRange: [5.5, 8] },
+  grid: { columns: 12, rows: 58, floor: 2, textFloor: 3, textWarn: 6, baseRange: [6, 10], minRange: [3, 8] },
 };
 
 export const blk = (id: string, k: string, x: number, y: number, w: number, h: number, extra: Partial<LayoutBlock> = {}): LayoutBlock => ({ id, kind: k, x, y, w, h, ...extra });

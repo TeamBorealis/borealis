@@ -16,7 +16,7 @@ use crate::model_ids as id;
 use crate::model_types::{CasterData, SheetData, SpellRow};
 use crate::pdf_draw::{signed, typographic_minus, Paint, Path};
 use crate::pdf_form::{Mark, Shape};
-use crate::sheet_layout::TEXT_FLOOR_PT;
+use crate::sheet_layout::LABEL_FLOOR_PT;
 
 /// Row height of the attack table and the item list.
 const ATTACK_ROW: f32 = 12.0;
@@ -412,7 +412,7 @@ fn ability_stacked(
         Style::SerifBold,
         widest,
         (line * 0.85).min(c.s(11.0)),
-        TEXT_FLOOR_PT,
+        LABEL_FLOOR_PT,
         room - 2.0,
     );
     let t = Txt::new(size, Style::SerifBold, c.pal.ink).align(Align::Center);

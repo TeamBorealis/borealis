@@ -6,7 +6,7 @@ import type { LayoutCatalogue, LayoutBlock, SheetLayout } from "../../../api/con
 import { addedText, cannotText, movedText, noNeighbourText, resizedText } from "./announce";
 import { checkRect, firstFree, neighbour, rectOf, sameRect, type CellRect } from "./geometry";
 import type { EditorCommand } from "./keyboard";
-import { comfortableSize, kindName, kindOf, newBlock, setRect, addBlock } from "./layoutOps";
+import { blockName, comfortableSize, kindName, kindOf, newBlock, setRect, addBlock } from "./layoutOps";
 
 export type Outcome =
   | { kind: "change"; layout: SheetLayout; message: string; selected?: string }
@@ -21,8 +21,8 @@ export function placeBlock(layout: SheetLayout, cat: LayoutCatalogue | null, pag
   if (!b) return { kind: "none" };
   if (sameRect(b, r)) return { kind: "none" };
   const check = checkRect(blocks, r, id);
-  if (!check.ok) return { kind: "refused", message: cannotText(action, check.reason, check.other ? kindName(cat, check.other.kind) : undefined) };
-  const name = kindName(cat, b.kind);
+  if (!check.ok) return { kind: "refused", message: cannotText(action, check.reason, check.other ? blockName(cat, check.other) : undefined) };
+  const name = blockName(cat, b);
   return { kind: "change", layout: setRect(layout, page, id, r), message: action === "move" ? movedText(name, r) : resizedText(name, r), selected: id };
 }
 
@@ -50,6 +50,6 @@ export function addOutcome(layout: SheetLayout, cat: LayoutCatalogue | null, pag
   if (!spot) return { kind: "refused", message: `No free space of ${size.w} by ${size.h} cells on page ${page + 1}. Add a page or make room.` };
   const check = checkRect(blocks, spot);
   if (!check.ok) return { kind: "refused", message: "Cannot place the block there." };
-  const block: LayoutBlock = newBlock(layout, page, k, spot);
-  return { kind: "change", layout: addBlock(layout, page, block), message: addedText(k.name, spot), selected: block.id };
+  const block: LayoutBlock = newBlock(layout, page, k, spot, kind);
+  return { kind: "change", layout: addBlock(layout, page, block), message: addedText(kindName(cat, kind), spot), selected: block.id };
 }

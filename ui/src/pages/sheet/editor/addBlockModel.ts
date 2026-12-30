@@ -1,10 +1,12 @@
 /**
  * The Add block list (§11 redesign, replacing the palette): "From the imported file" (blocks an import could not place)
  * and "Not on the sheet" (core kinds with content and no block) at the top, only when there are any, then every kind in
- * its catalogue group, by name only. Single-use kinds already on the sheet stay listed, greyed, "on the sheet".
+ * its catalogue group, by name only. Any block can be added again (GitHub #142); one that shows a fixed set of values says
+ * when it is already on the sheet.
  */
 import type { BlockGroupId, BlockKindInfo, LayoutCatalogue, SheetLayout, UnplacedBlockInfo } from "../../../api/contract";
 import { covered, placedKinds } from "./layoutOps";
+import { variantName, variantsOf } from "./palette";
 
 export const GROUP_NAMES: Record<BlockGroupId, string> = {
   core: "Core",
@@ -24,7 +26,7 @@ export interface AddGroup {
   options: AddOption[];
 }
 
-/** A kind's mark (§11.3): "placed" for a single-use kind on the sheet, "missing" for core content with no block. */
+/** A kind's mark (§11.3): "placed" for a kind on the sheet whose copies show the same again, "missing" for core content with no block. */
 export function kindMark(layout: SheetLayout | null, kind: BlockKindInfo): "placed" | "missing" | null {
   if (!layout) return null;
   if (!kind.repeat && placedKinds(layout).has(kind.id)) return "placed";
@@ -53,11 +55,13 @@ export function addGroups(
     },
     { id: "missing", title: "Not on the sheet", options: missing.map(kindOption) },
   ];
+  const variants = (k: BlockKindInfo): AddOption[] => variantsOf(k.id).map((id) => ({ type: "kind", id: `k-${id}`, kind: id, name: variantName(id) ?? k.name, onSheet: false }));
   for (const k of kinds) {
-    if (missing.includes(k)) continue;
+    const options = [...(missing.includes(k) ? [] : [kindOption(k)]), ...variants(k)];
+    if (!options.length) continue;
     const g = groups.find((x) => x.id === k.group);
-    if (g) g.options.push(kindOption(k));
-    else groups.push({ id: k.group, title: GROUP_NAMES[k.group] ?? k.group, options: [kindOption(k)] });
+    if (g) g.options.push(...options);
+    else groups.push({ id: k.group, title: GROUP_NAMES[k.group] ?? k.group, options });
   }
   return groups
     .map((g) => ({ ...g, options: g.options.filter((o) => matches(o.name, query)) }))

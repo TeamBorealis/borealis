@@ -8,7 +8,7 @@ import { noNeighbourText, removedText, removedToast, spoken, swappedText, swappe
 import { addOutcome, keyOutcome, placeBlock, type Outcome } from "./blockActions";
 import { firstFree, readingOrder, type CellRect } from "./geometry";
 import { blockCommand } from "./keyboard";
-import { covered, kindName, removeBlock, updateBlock } from "./layoutOps";
+import { blockName, covered, kindName, removeBlock, updateBlock } from "./layoutOps";
 import { blockElement } from "./useBlockDrag";
 import type { LayoutDoc } from "./useLayoutDoc";
 
@@ -93,10 +93,10 @@ export function useBlockActions(d: BlockActionDeps) {
     const next = order[at + 1] ?? order[at - 1] ?? null;
     const after = removeBlock(layout, page, id);
     doc.commit(after, { selected: null });
-    say(removedText(name(b.kind)));
-    toast(removedToast(name(b.kind), covered(after, b.kind), d.placedOf(id)), { undo: undoLast });
+    say(removedText(blockName(cat, b)));
+    toast(removedToast(blockName(cat, b), covered(after, b.kind), d.placedOf(id)), { undo: undoLast });
     focusBlock(d.pageRef.current, next?.id ?? null);
-  }, [d, doc, name, page, say, toast, undoLast]);
+  }, [cat, d, doc, page, say, toast, undoLast]);
 
   const place = useCallback((id: string, r: CellRect, action: "move" | "resize") => {
     if (doc.layout) apply(placeBlock(doc.layout, cat, page, id, r, action));
@@ -112,17 +112,6 @@ export function useBlockActions(d: BlockActionDeps) {
     say(o.message);
     if (o.selected) focusBlock(d.pageRef.current, o.selected);
   }, [cat, d.pageRef, doc, page, say, toast]);
-
-  /** Select and focus a block already on the sheet (Add block, a single-use kind that is placed). */
-  const reveal = useCallback((kind: string) => {
-    const layout = doc.layout;
-    if (!layout) return;
-    const target = layout.pages.findIndex((pg) => pg.blocks.some((b) => b.kind === kind));
-    const b = layout.pages[target]?.blocks.find((x) => x.kind === kind);
-    if (!b) return;
-    doc.view({ page: target, selected: b.id });
-    focusBlock(d.pageRef.current, b.id);
-  }, [d.pageRef, doc]);
 
   /** Put an imported block that broke the grid rules back at the first free spot of its size (§10 unplaced tray). */
   const placeUnplaced = useCallback((index: number) => {
@@ -162,7 +151,7 @@ export function useBlockActions(d: BlockActionDeps) {
     }
   }, [apply, cat, d.barRef, doc, page, remove, say, swapToward, undoLast]);
 
-  return { name, blocks, apply, swap, remove, place, add, reveal, placeUnplaced, patch, onBlockKey, undoLast };
+  return { name, blocks, apply, swap, remove, place, add, placeUnplaced, patch, onBlockKey, undoLast };
 }
 
 /** The header kind used for a new page (§11.1: a page starts with a slim header). */

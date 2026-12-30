@@ -31,6 +31,9 @@ describe("keyboard and pointer outcomes", () => {
   });
 
   test("adding uses the comfortable size at the first free spot, or refuses when full", () => {
+    // A features block for one group is an ordinary features block with the option (#142).
+    const feats = addOutcome(makeLayout([]), CAT, 0, "features:feats");
+    expect(feats).toMatchObject({ kind: "change", message: "Feats added at column 1, row 1. 6 by 12 cells.", layout: { pages: [{ blocks: [{ kind: "features", options: { groups: "feats" } }] }] } });
     const o = addOutcome(l, CAT, 0, "vitals");
     expect(o).toMatchObject({ kind: "change", selected: "p1-vitals-2" });
     if (o.kind === "change") expect(o.layout.pages[0]!.blocks.at(-1)).toMatchObject({ x: 3, y: 22, w: 6, h: 6 });

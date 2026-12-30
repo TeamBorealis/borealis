@@ -370,9 +370,9 @@ fn the_catalogue_json_has_the_editor_shape_and_every_comfortable_size() {
     assert_eq!(g["columns"], GRID_COLUMNS);
     assert_eq!(g["rows"], GRID_ROWS);
     assert_eq!(g["floor"], BLOCK_FLOOR);
-    assert_eq!(g["textFloor"], 5.5);
+    assert_eq!(g["textFloor"], 3.0);
     assert_eq!(g["textWarn"], 6.0);
     assert_eq!(g["baseRange"], serde_json::json!([6.0, 10.0]));
-    assert_eq!(g["minRange"], serde_json::json!([5.5, 8.0]));
+    assert_eq!(g["minRange"], serde_json::json!([3.0, 8.0]));
     assert!(catalogue_json().ends_with("}\n"));
 }

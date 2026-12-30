@@ -239,7 +239,7 @@ pub(crate) fn fit_size(style: Style, text: &str, size: f32, min: f32, max: f32) 
     if w <= max || w <= 0.0 {
         size
     } else {
-        (size * max / w).max(min)
+        (size * max / w).max(min.min(size))
     }
 }
 

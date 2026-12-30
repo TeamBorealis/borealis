@@ -359,7 +359,7 @@ fn compact_features_print_full_text_where_it_fits_at_the_same_size() {
         .collect();
     let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
     let all = squash(&values.join(" "));
-    for i in super::content::summarisable(&d) {
+    for i in super::content::summarisable(&d, crate::layout::page_features::Groups::All) {
         let f = &d.features[i];
         if !f.tables.is_empty() {
             // Its text prints around its table; the table shows it is in full.

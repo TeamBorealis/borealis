@@ -6,8 +6,8 @@
 import { useEffect, useId, useState } from "react";
 import type { BlockReport, FrameId, LayoutBlock, LayoutCatalogue, SheetLayout, WhenEmpty } from "../../../api/contract";
 import { ComboBox } from "../../../components/controls/Controls";
-import { fitStatus, fitValues, kindOptions, optionValue, smallTextWarning, type FitValues, type KindOption } from "./inspectorState";
-import { frameOf, kindName, kindOf, titleOf } from "./layoutOps";
+import { fitStatus, fitValues, kindOptions, minRange, optionValue, shrinkFurther, smallTextWarning, type FitValues, type KindOption } from "./inspectorState";
+import { frameOf, blockName, kindOf, titleOf } from "./layoutOps";
 
 export const FRAME_NAMES: Record<FrameId, string> = { open: "Open", card: "Card", line: "Line", classic: "Classic" };
 const FRAMES = Object.keys(FRAME_NAMES) as FrameId[];
@@ -62,11 +62,12 @@ export interface BlockMoreProps {
 }
 
 export function BlockMore({ layout, block: b, cat, report, onChange }: BlockMoreProps) {
-  const name = kindName(cat, b.kind);
+  const name = blockName(cat, b);
   const kind = kindOf(cat, b.kind);
   const fit = fitValues(layout, b, cat);
   const status = fitStatus(report, fit);
   const warn = smallTextWarning(fit.min, cat);
+  const further = shrinkFurther(report, fit, cat);
   const title = titleOf(cat, b);
   const frame = frameOf(cat, b);
   const fitPatch = (p: Partial<FitValues>) => onChange({ fit: { ...(b.fit ?? {}), ...p } });
@@ -89,11 +90,12 @@ export function BlockMore({ layout, block: b, cat, report, onChange }: BlockMore
       <div className="le-fl">Text size</div>
       {kind?.fit === "fill" ? <p className="le-help">Write-in lines fill the whole block.</p> : <>
         <SizeRow label="Size" name="Base text size" value={fit.base} range={cat?.grid.baseRange ?? [6, 10]} onCommit={(v) => fitPatch({ base: v })} />
-        <SizeRow label="Smallest" name="Smallest text allowed" value={fit.min} range={cat?.grid.minRange ?? [5.5, 8]} onCommit={(v) => fitPatch({ min: v })} />
+        <SizeRow label="Smallest" name="Smallest text allowed" value={fit.min} range={minRange(cat)} onCommit={(v) => fitPatch({ min: v })} />
         <div className="le-mrow sw">
           <span id={`${b.id}-shrink`}>Shrink to fit</span>
           <button type="button" role="switch" aria-checked={fit.shrink} aria-labelledby={`${b.id}-shrink`} className="le-sw" onClick={() => fitPatch({ shrink: !fit.shrink })} />
         </div>
+        {further && <button type="button" className="le-wide" onClick={() => fitPatch(further)}>Shrink until it fits</button>}
         {warn && <p className="le-help warn" role="note">{warn}</p>}
       </>}
       <div className="le-fl">Frame</div>

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { BlockReport, LayoutBlock, LayoutCatalogue } from "../../../api/contract";
-import { arrangementName, arrangementOf, frameOf, kindName, kindOf, titleOf } from "./layoutOps";
+import { arrangementName, arrangementOf, frameOf, blockName, kindOf, titleOf } from "./layoutOps";
 import { goesOnHere } from "./previewPages";
 import type { PtRect } from "./printedRects";
 
@@ -40,7 +40,7 @@ export function badgesOf(report: BlockReport | undefined, baseSize: number): { t
 export function BlockView(p: BlockViewProps) {
   const { block: b, cat } = p;
   const r = p.rect;
-  const name = kindName(cat, b.kind);
+  const name = blockName(cat, b);
   const title = titleOf(cat, b);
   const frame = frameOf(cat, b);
   const arr = arrangementOf(cat, b);

@@ -6,7 +6,8 @@ import type { LayoutCatalogue, LayoutEdition, PageRole, PrintRule, SheetLayout }
 import { Button, Modal } from "../../../components";
 import { RangeField, SelectField, TextField } from "./fields";
 import { readingOrder } from "./geometry";
-import { kindName } from "./layoutOps";
+import { minRange } from "./inspectorState";
+import { blockName } from "./layoutOps";
 
 const ROLES: { value: PageRole; label: string }[] = [
   { value: "core", label: "Core" }, { value: "features", label: "Features" }, { value: "spells", label: "Spells" },
@@ -24,7 +25,7 @@ export interface LayoutSettingsProps {
 
 export function LayoutSettingsDialog({ layout, cat, onLayout, onClose }: LayoutSettingsProps) {
   const baseRange = cat?.grid.baseRange ?? [6, 10];
-  const minRange = cat?.grid.minRange ?? [5.5, 8];
+  const smallest = minRange(cat);
   return (
     <Modal title="Layout settings" onClose={onClose} footer={closeFooter(onClose)}>
       <div className="le-dlg">
@@ -34,7 +35,7 @@ export function LayoutSettingsDialog({ layout, cat, onLayout, onClose }: LayoutS
           options={[{ value: "any", label: "Both editions" }, { value: "2014", label: "2014 characters only" }, { value: "2024", label: "2024 characters only" }]}
           onChange={(v) => onLayout({ edition: v as LayoutEdition })} />
         <RangeField id="le-lbase" label="Base text size" value={layout.text.base} range={baseRange} onCommit={(v) => onLayout({ text: { ...layout.text, base: v } })} />
-        <RangeField id="le-lmin" label="Smallest text allowed" value={layout.text.min} range={minRange} onCommit={(v) => onLayout({ text: { ...layout.text, min: v } })} />
+        <RangeField id="le-lmin" label="Smallest text allowed" value={layout.text.min} range={smallest} onCommit={(v) => onLayout({ text: { ...layout.text, min: v } })} />
       </div>
     </Modal>
   );
@@ -68,7 +69,7 @@ export function PageSettingsDialog(p: PageSettingsProps) {
           <span className="le-fl" id="le-order-l">Reading order</span>
           <ol className="le-order" aria-labelledby="le-order-l">
             {order.map((b, i) => {
-              const name = kindName(p.cat, b.kind);
+              const name = blockName(p.cat, b);
               return (
                 <li key={b.id}>
                   <span>{name}</span>

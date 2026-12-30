@@ -96,7 +96,8 @@ pub struct BlockKind {
     pub group: BlockGroup,
     /// Overflow behaviour.
     pub fit: BlockFit,
-    /// More than one may be placed (and they chain).
+    /// Blocks of the kind chain: a second one goes on where the first stopped. Any kind may be placed
+    /// more than once (GitHub #142); a copy of one that does not chain shows everything again.
     pub repeat: bool,
     /// A core kind: removing its last block leaves content off the sheet (§11.3).
     pub core: bool,
@@ -277,6 +278,31 @@ pub const CATALOGUE: &[BlockKind] = &[
         arrangements: &[arr("table", "Table", 4, 8)],
     },
     BlockKind {
+        id: "actions",
+        name: "Actions by type",
+        group: BlockGroup::CombatAndFeatures,
+        fit: BlockFit::Flow,
+        repeat: true,
+        core: false,
+        frame: Frame::Open,
+        title: None,
+        arrangements: &[
+            arr("summary", "Name and summary", 4, 14),
+            arr("names", "Names only", 3, 8),
+        ],
+    },
+    BlockKind {
+        id: "trackers",
+        name: "My trackers",
+        group: BlockGroup::CombatAndFeatures,
+        fit: BlockFit::Flow,
+        repeat: true,
+        core: false,
+        frame: Frame::Open,
+        title: Some("Trackers"),
+        arrangements: &[arr("table", "Table", 4, 6)],
+    },
+    BlockKind {
         id: "senses",
         name: "Senses & defenses",
         group: BlockGroup::CombatAndFeatures,
@@ -409,7 +435,7 @@ pub const CATALOGUE: &[BlockKind] = &[
         name: "Personality",
         group: BlockGroup::Story,
         fit: BlockFit::Flow,
-        repeat: false,
+        repeat: true,
         core: false,
         frame: Frame::Open,
         title: Some("Personality"),

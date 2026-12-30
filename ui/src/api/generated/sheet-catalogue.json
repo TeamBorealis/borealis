@@ -331,6 +331,51 @@
       ]
     },
     {
+      "id": "actions",
+      "name": "Actions by type",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": true,
+      "core": false,
+      "frame": "open",
+      "title": null,
+      "arrangements": [
+        {
+          "id": "summary",
+          "name": "Name and summary",
+          "w": 4,
+          "h": 14,
+          "classic": false
+        },
+        {
+          "id": "names",
+          "name": "Names only",
+          "w": 3,
+          "h": 8,
+          "classic": false
+        }
+      ]
+    },
+    {
+      "id": "trackers",
+      "name": "My trackers",
+      "group": "combat",
+      "fit": "flow",
+      "repeat": true,
+      "core": false,
+      "frame": "open",
+      "title": "Trackers",
+      "arrangements": [
+        {
+          "id": "table",
+          "name": "Table",
+          "w": 4,
+          "h": 6,
+          "classic": false
+        }
+      ]
+    },
+    {
       "id": "senses",
       "name": "Senses & defenses",
       "group": "combat",
@@ -609,7 +654,7 @@
       "name": "Personality",
       "group": "story",
       "fit": "flow",
-      "repeat": false,
+      "repeat": true,
       "core": false,
       "frame": "open",
       "title": "Personality",
@@ -699,14 +744,14 @@
     "columns": 12,
     "rows": 58,
     "floor": 2,
-    "textFloor": 5.5,
+    "textFloor": 3.0,
     "textWarn": 6.0,
     "baseRange": [
       6.0,
       10.0
     ],
     "minRange": [
-      5.5,
+      3.0,
       8.0
     ]
   }

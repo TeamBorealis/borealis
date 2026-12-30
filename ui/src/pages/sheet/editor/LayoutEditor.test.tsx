@@ -260,7 +260,7 @@ describe("#87 layout editor: Add block and pages", () => {
   it("lists missing core content at the top and placed blocks as on the sheet; the status line names what is missing", async () => {
     const { user } = await openEditor();
     await user.click(screen.getByRole("button", { name: "Add block" }));
-    expect(screen.getByRole("option", { name: "Vitals, on the sheet" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("option", { name: "Vitals, on the sheet" }).getAttribute("aria-disabled")).toBeNull();
     await user.keyboard("{Escape}");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add block" }));
     act(() => block(/^Vitals,/).focus());
@@ -272,10 +272,13 @@ describe("#87 layout editor: Add block and pages", () => {
     expect(within(groups[0]!).getByRole("option", { name: "Vitals" })).toBeTruthy();
   });
 
-  it("choosing a block that is on the sheet selects it on its page", async () => {
+  it("a block that is on the sheet can be added again (#142)", async () => {
     const { user } = await openEditor();
+    await menu(user, "Add a page");
+    await said("Page 6 added.");
     await addBlock(user, "Skills");
-    await waitFor(() => expect(document.activeElement).toBe(block(/^Skills,/)));
+    await waitFor(() => expect(live().textContent).toMatch(/^Skills added at column 1, row 4\./));
+    await waitFor(() => expect(document.activeElement).toBe(block(/^Skills, column 1, row 4/)));
     expect(screen.getByRole("toolbar", { name: "Skills" })).toBeTruthy();
   });
 });
