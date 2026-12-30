@@ -371,6 +371,8 @@ export interface ApiMethods {
   rerollMax(args: Cid & { inventoryId: string; resourceId: string }): Promise<CharacterSnapshot>;
   storeItem(args: Cid & { inventoryId: string; storage: 0 | 1 | 2 }): Promise<CharacterSnapshot>;
   moveItem(args: Cid & { inventoryId: string; direction: "up" | "down" }): Promise<CharacterSnapshot>;
+  /** GitHub #143: puts the inventory lines in this order, which names every listed line once. The sheet prints it. */
+  reorderItems(args: Cid & { inventoryIds: string[] }): Promise<CharacterSnapshot>;
   updateItemDetails(
     args: Cid & {
       inventoryId: string;
@@ -859,6 +861,7 @@ export const COMMANDS = {
   rerollMax: "reroll_max",
   storeItem: "store_item",
   moveItem: "move_item",
+  reorderItems: "reorder_items",
   updateItemDetails: "update_item_details",
   extractPack: "extract_pack",
   adjustCoins: "adjust_coins",

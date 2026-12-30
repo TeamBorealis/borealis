@@ -54,6 +54,18 @@ pub fn requires_attunement(el: &Element) -> bool {
         .is_some_and(|v| !v.is_empty() && v != "false" && v != "0")
 }
 
+/// The item's rarity as its content gives it ("Rare", "Uncommon (+1), Rare (+2)"); `None` for
+/// ordinary gear, whose content leaves it out or says so ("none", "mundane").
+#[must_use]
+pub fn rarity(el: &Element) -> Option<String> {
+    el.setter_value("rarity")
+        .map(str::trim)
+        .filter(|r| {
+            !r.is_empty() && !r.eq_ignore_ascii_case("none") && !r.eq_ignore_ascii_case("mundane")
+        })
+        .map(str::to_string)
+}
+
 /// Is the element an item a character can carry?
 #[must_use]
 pub fn is_item(el: &Element) -> bool {

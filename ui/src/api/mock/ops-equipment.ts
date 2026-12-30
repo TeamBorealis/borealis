@@ -161,6 +161,13 @@ export function moveItem(c: MockCharacter, id: string, dir: "up" | "down"): Mock
   return { ...c, items };
 }
 
+/** The host's `reorder_items` (GitHub #143): the order names every line once. */
+export function reorderItems(c: MockCharacter, ids: readonly string[]): MockCharacter {
+  const items = ids.flatMap((id) => c.items.filter((i) => i.id === id));
+  if (items.length !== c.items.length || new Set(ids).size !== ids.length) throw apiError("invalid_argument", "The inventory has changed. Sort it again.");
+  return { ...c, items };
+}
+
 export function extractPack(c: MockCharacter, id: string): MockCharacter {
   const pack = c.items.find((i) => i.id === id);
   if (!pack?.isPack) throw apiError("invalid_argument", "Item is not an extractable pack.");

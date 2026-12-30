@@ -91,7 +91,7 @@ describe("Phone equipment action bars stay pinned (B-159, PH2)", () => {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Equipment" }));
     await screen.findByRole("button", { name: "Add" });
     expect([...document.querySelectorAll(".eq-layout .eq-pin")].map((e) => e.classList[0])).toEqual(["eq-cmds"]);
-    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Details", "Up", "Down", "Delete", "Delete all"]);
+    expect(within(toolbar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Details", "Up", "Down", "Sort", "Delete", "Delete all"]);
   });
 
   it("on a phone, the pinned Add still adds the picked item", async () => {

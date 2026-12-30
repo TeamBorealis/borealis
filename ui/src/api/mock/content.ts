@@ -264,15 +264,15 @@ export const ITEMS: ItemDef[] = [
   { id: "holy-symbol", category: "Adventuring Gear", costCp: 500, weight: 1, description: "A focus for divine magic." },
   { id: "explorers-pack", category: "Equipment Packs", costCp: 1000, weight: 59, pack: ["backpack", "rope", "torch", "rations"], description: "Essentials for a dungeon delve." },
   { id: "dungeoneers-pack", category: "Equipment Packs", costCp: 1200, weight: 10, pack: ["backpack", "rope", "torch", "rations"], description: "Includes a backpack, a crowbar, a hammer, 10 pitons, 10 torches, a tinderbox, 10 days of rations, and a waterskin." },
-  { id: "ring-of-protection", category: "Magic Items", costCp: 0, weight: 0, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
-  { id: "cloak-of-protection", category: "Magic Items", costCp: 0, weight: 1, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
-  { id: "amulet-of-vigor", category: "Magic Items", costCp: 0, weight: 1, attune: true, teaches: "light", description: "Warm to the touch; steadies the heart. While you wear it, you know the Light cantrip." },
-  { id: "wand-of-sparks", category: "Magic Items", costCp: 0, weight: 1, attune: true, description: "Crackling wand with 7 charges." },
-  { id: "staff-of-healing", category: "Staffs", costCp: 0, weight: 4, attune: true, attuneBy: { text: "by a bard, cleric, or druid", classes: ["bard", "cleric", "druid"] }, description: "Spend its charges to restore hit points." },
-  { id: "boots-of-speed", category: "Wondrous Items", costCp: 0, weight: 1, attune: true, speedToggle: 2, description: "Click the heels together to double your walking speed." },
-  { id: "magic-arrows", category: "Ammunition", costCp: 0, weight: 1, ammoBonus: 1, description: "Twenty +1 arrows: +1 to attack and damage rolls made with them." },
-  { id: "necklace-of-beads", category: "Wondrous Items", costCp: 0, weight: 0, charges: { dice: "1d6 + 3", count: 1, sides: 6, bonus: 3 }, description: "Its beads (1d6 + 3) are counted when it is found; detach one and throw it." },
-  { id: "potion-of-healing", category: "Magic Items", costCp: 5000, weight: 0.5, description: "Restore 2d4+2 hit points." },
+  { id: "ring-of-protection", category: "Magic Items", rarity: "Rare", costCp: 0, weight: 0, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
+  { id: "cloak-of-protection", category: "Magic Items", rarity: "Uncommon", costCp: 0, weight: 1, attune: true, bonusAc: 1, description: "+1 to AC and saving throws." },
+  { id: "amulet-of-vigor", category: "Magic Items", rarity: "Rare", costCp: 0, weight: 1, attune: true, teaches: "light", description: "Warm to the touch; steadies the heart. While you wear it, you know the Light cantrip." },
+  { id: "wand-of-sparks", category: "Magic Items", rarity: "Uncommon", costCp: 0, weight: 1, attune: true, description: "Crackling wand with 7 charges." },
+  { id: "staff-of-healing", category: "Staffs", rarity: "Rare", costCp: 0, weight: 4, attune: true, attuneBy: { text: "by a bard, cleric, or druid", classes: ["bard", "cleric", "druid"] }, description: "Spend its charges to restore hit points." },
+  { id: "boots-of-speed", category: "Wondrous Items", rarity: "Rare", costCp: 0, weight: 1, attune: true, speedToggle: 2, description: "Click the heels together to double your walking speed." },
+  { id: "magic-arrows", category: "Ammunition", rarity: "Uncommon", costCp: 0, weight: 1, ammoBonus: 1, description: "Twenty +1 arrows: +1 to attack and damage rolls made with them." },
+  { id: "necklace-of-beads", category: "Wondrous Items", rarity: "Rare", costCp: 0, weight: 0, charges: { dice: "1d6 + 3", count: 1, sides: 6, bonus: 3 }, description: "Its beads (1d6 + 3) are counted when it is found; detach one and throw it." },
+  { id: "potion-of-healing", category: "Magic Items", rarity: "Common", costCp: 5000, weight: 0.5, description: "Restore 2d4+2 hit points." },
   // B-55 W3: one name in three sources and both editions (one add-item row, three versions), a 2014-only weapon and an
   // imported 2024 weapon (Weapon Mastery lists the character's edition and honours source restrictions).
   { id: "hooded-lantern", name: "Hooded Lantern", rulesets: ["dnd2014"], category: "Adventuring Gear", costCp: 500, weight: 2, description: "Sheds bright light in a 30-foot radius." },
@@ -280,7 +280,7 @@ export const ITEMS: ItemDef[] = [
   { id: "hooded-lantern-expansion", name: "Hooded Lantern", source: SOURCE_EXPANSION, rulesets: ["dnd2024"], category: "Adventuring Gear", costCp: 700, weight: 2, description: "A shuttered lantern with a brass hood." },
   { id: "trident", name: "Trident", rulesets: ["dnd2014"], category: "Weapons", costCp: 500, weight: 4, weapon: { damage: "1d6 piercing", properties: "Thrown, versatile", range: "20/60" }, description: "A three-pronged spear." },
   // A magic weapon (no mastery property): never a Weapon Mastery choice.
-  { id: "flame-tongue", name: "Flame Tongue", category: "Weapons", costCp: 0, weight: 3, attune: true, weapon: { damage: "1d8 slashing", properties: "Versatile (1d10)", martial: true }, description: "A sword that bursts into flame." },
+  { id: "flame-tongue", name: "Flame Tongue", category: "Weapons", rarity: "Rare", costCp: 0, weight: 3, attune: true, weapon: { damage: "1d8 slashing", properties: "Versatile (1d10)", martial: true }, description: "A sword that bursts into flame." },
   { id: "whip-expansion", name: "Whip", source: SOURCE_EXPANSION, rulesets: ["dnd2024"], category: "Weapons", costCp: 200, weight: 3, weapon: { damage: "1d4 slashing", mastery: "Slow", properties: "Finesse, reach", martial: true }, description: "A braided leather lash." },
 ];
 

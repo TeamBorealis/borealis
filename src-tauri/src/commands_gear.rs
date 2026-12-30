@@ -197,6 +197,15 @@ pub fn move_item(
 }
 
 #[tauri::command(async)]
+pub fn reorder_items(
+    state: S<'_>,
+    character_id: String,
+    inventory_ids: Vec<String>,
+) -> ApiResult<CharacterSnapshot> {
+    state.reorder_items(&character_id, &inventory_ids)
+}
+
+#[tauri::command(async)]
 pub fn update_item_details(
     state: S<'_>,
     character_id: String,

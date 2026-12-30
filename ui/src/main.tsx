@@ -7,6 +7,7 @@ import { AppProviders } from "./AppProviders";
 import { SplashWindow } from "./components/splash/SplashWindow";
 import { StartupGate } from "./components/splash/StartupGate";
 import { installButtonNames } from "./lib/buttonNames";
+import { installNativeMenuGuard } from "./lib/nativeMenu";
 import { isTauri } from "./lib/tauri";
 import { tauriStartupBridge } from "./lib/startup";
 import "./styles/fonts.css";
@@ -31,6 +32,7 @@ import { startPhone } from "./lib/phoneStartup";
 
 if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android");
 startPhone();
+installNativeMenuGuard();
 if (isTauri()) installButtonNames();
 const root = document.getElementById("root");
 if (!root) throw new Error("root element missing");

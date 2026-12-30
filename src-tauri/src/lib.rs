@@ -468,6 +468,7 @@ pub fn run() {
             commands_gear::reroll_max,
             commands_gear::store_item,
             commands_gear::move_item,
+            commands_gear::reorder_items,
             commands_gear::update_item_details,
             commands_gear::extract_pack,
             commands_gear::adjust_coins,

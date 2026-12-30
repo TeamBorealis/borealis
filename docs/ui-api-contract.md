@@ -237,6 +237,7 @@ They are the engine blocks with keys camelCased (types in `ui/src/api/types/play
 | `set_attuned` | `characterId, { inventoryId: string; attuned: boolean }` | `CharacterSnapshot` |
 | `store_item` | `characterId, { inventoryId: string; storage: 0 \| 1 \| 2 }` | `CharacterSnapshot` |
 | `move_item` | `characterId, { inventoryId: string; direction: "up" \| "down" }` | `CharacterSnapshot` |
+| `reorder_items` | `characterId, { inventoryIds: string[] }` (every listed line once, in the new order; else `invalid_argument`) | `CharacterSnapshot` |
 | `extract_pack` | `characterId, { inventoryId: string }` | `CharacterSnapshot` |
 | `adjust_coins` | `characterId, { coin: CoinKey; delta: number }` | `CharacterSnapshot` |
 | `set_coins` | `characterId, { coin: CoinKey; amount: number }` | `CharacterSnapshot` |

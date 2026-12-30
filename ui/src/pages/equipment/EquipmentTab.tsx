@@ -12,13 +12,17 @@ import { useEditionFilter } from "../../state/editionFilter";
 import { usePreferredCopies } from "../../state/preferredCopies";
 import { useAsync, useDebounced } from "../../state/useAsync";
 import { Band, TwoPane } from "../spells/TwoPane";
+import { CatalogMenu, type RunAdd } from "./CatalogMenu";
 import { CoinsDialog } from "./CoinsDialog";
+import { FacetFilterButton } from "./FacetFilterButton";
 import { Glyph } from "./Glyph";
 import { ItemGrid, plainRows, type ItemListRow } from "./ItemGrid";
 import { InventoryPanel } from "./InventoryPanel";
 import { QtyCommand } from "./QtyBox";
-import { SEARCH_COLUMNS } from "./itemColumns";
+import { SEARCH_COLUMNS, columnsFor } from "./itemColumns";
+import { activePicks, facetsOf, passesFacets, type FacetPicks } from "./itemFacets";
 import { searchAllItems, searchEveryCategory } from "./itemSearch";
+import { parseSort, sortOptions, sortRows, sortValue, type SortState } from "./itemSort";
 import "./equipment.css";
 
 /** Shown until the character's category list has loaded (the classic builder's first category). */
@@ -58,6 +62,11 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
   const { edition, initial: initialEdition, setEdition } = useEditionFilter();
   const [sourcesByCategory, setSourcesByCategory] = useState<Readonly<Record<string, readonly string[] | null>>>({});
   const [menuPicks, setMenuPicks] = useState<Readonly<Record<string, string>>>({});
+  // GitHub #143: the filters per list, like its sources; one sort for the categories and one for a search's best matches
+  const [facetsByList, setFacetsByList] = useState<Readonly<Record<string, FacetPicks>>>({});
+  const [listSort, setListSort] = useState<SortState | null>(null);
+  const [searchSort, setSearchSort] = useState<SortState | null>(null);
+  const [itemMenu, setItemMenu] = useState<{ item: ItemSummary; anchor: HTMLElement; n: number } | null>(null);
   const [menu, setMenu] = useState<{ key: string; anchor: HTMLElement } | null>(null);
   const [pickedItem, setPickedItem] = useState<ItemSummary | null>(null);
   const [descId, setDescId] = useState<string | null>(null);
@@ -87,7 +96,12 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
   // items; filtering them to 2024 emptied the list while the category still counted them.
   const editions = useMemo(() => editionsOf(rows), [rows]);
   const { preferred } = usePreferredCopies();
-  const visible = visibleRows(rows, effectiveFilter(filter, editions), charEd, null, menuPicks, preferred);
+  const facets = useMemo(() => facetsOf(items.data?.items ?? []), [items.data]);
+  const picks = activePicks(facetsByList[listKey] ?? {}, facets);
+  const kept = rows.map((r) => ({ ...r, all: r.all.filter((i) => passesFacets(i, picks)) })).filter((r) => r.all.length > 0);
+  const columns = useMemo(() => (searching ? SEARCH_COLUMNS : columnsFor(category, items.data?.items)), [searching, category, items.data]);
+  const [sort, setSort] = searching ? [searchSort, setSearchSort] : [listSort, setListSort];
+  const visible = sortRows(visibleRows(kept, effectiveFilter(filter, editions), charEd, null, menuPicks, preferred), columns, sort);
   const listSources = useMemo(() => sourcesOf(rows), [rows]);
   const pickedId = pickedItem?.id ?? "";
   // A generic magic weapon or armor is added on a base picked in a second list, as in the classic builder.
@@ -101,8 +115,8 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
   const canAdd = !!pickedItem && !bases.loading && (!needsBase || !!chosenBase);
 
   // The status bar reports the result ("You have added N x 'X' to your inventory."), as in the classic builder.
-  const add = async (item: ItemSummary, qty: number, buy: boolean) => {
-    const baseItemId = item.id === pickedId && chosenBase ? chosenBase.id : undefined;
+  const add = async (item: ItemSummary, qty: number, buy: boolean, onBase?: string) => {
+    const baseItemId = onBase ?? (item.id === pickedId && chosenBase ? chosenBase.id : undefined);
     await mutate(async (a, id) => {
       try {
         return await a.addItem({ characterId: id, itemId: item.id, quantity: qty, buy, baseItemId });
@@ -115,11 +129,13 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
       }
     });
   };
+  const runMenu: RunAdd = (item, qty, buy, baseItemId) => void add(item, qty, buy, baseItemId);
   const pick = (i: ItemSummary) => { setPickedItem(i); setDescId(i.id); if (i.id !== pickedId) setBase(null); };
   const setFilter = (f: PickerFilter) => { setEdition(f.edition); setSourcesByCategory((cur) => ({ ...cur, [listKey]: f.sources })); };
   // Choosing a category leaves a search over every category for that category's own list.
   const chooseCategory = (name: string) => { setCategory(name); setPickedItem(null); setQuery(""); };
-  const clearFilters = () => setFilter({ text: "", edition: initialEdition, sources: null });
+  const setPicks = (p: FacetPicks) => setFacetsByList((cur) => ({ ...cur, [listKey]: p }));
+  const clearFilters = () => { setFilter({ text: "", edition: initialEdition, sources: null }); setPicks({}); };
   const menuRow = menu ? visible.find((r) => r.key === menu.key) ?? null : null;
   // Sec. 1.2 rule 2: a menu pick becomes the row's shown version (and is selected, as a click on the row would).
   const pickVersion = (row: ItemListRow, v: VersionLike) => {
@@ -155,9 +171,11 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
         </div>
         {cats.error && <Alert tone="danger">{cats.error}</Alert>}
         {items.error && <Alert tone="danger">{items.error}</Alert>}
-        <ItemGrid rows={visible} category={category} columns={searching ? SEARCH_COLUMNS : undefined} charEd={charEd} picked={pickedItem?.id ?? null} onPick={pick} onAdd={(i) => void add(i, addQty, false)}
+        <ItemGrid rows={visible} category={category} columns={columns} sort={sort} onSort={setSort} charEd={charEd} picked={pickedItem?.id ?? null} onPick={pick} onAdd={(i) => void add(i, addQty, false)}
+          onMenu={(item, anchor) => { pick(item); setItemMenu((cur) => ({ item, anchor, n: (cur?.n ?? 0) + 1 })); }}
           menuKey={menu?.key ?? null} onVersions={(row, anchor) => setMenu(menu?.key === row.key ? null : { key: row.key, anchor })}
           emptyText={rows.length > 0 ? <>Nothing matches these filters. <button type="button" className="pick-fclear" onClick={clearFilters}>Clear</button></> : searching ? "No item in any category matches." : undefined} />
+        {itemMenu && <CatalogMenu key={itemMenu.n} item={itemMenu.item} anchor={itemMenu.anchor} baseId={itemMenu.item.id === pickedId ? chosenBase?.id ?? null : null} onRun={runMenu} />}
         {menu && menuRow && (
           <VersionMenu anchor={menu.anchor} rowName={menuRow.name} versions={menuRow.versions} charEd={charEd} shownId={menuRow.shown.id} chosenId={null}
             onPick={(v) => pickVersion(menuRow, v)} onClose={(restore) => { setMenu(null); if (restore) menu.anchor.focus(); }} />
@@ -176,6 +194,8 @@ export function EquipmentTab({ view = "all" }: { view?: GearView }) {
         <button type="button" className="eq-filter-tile" aria-label="Filter items" aria-pressed={filterOn} title="Turn the name filter on or off" onClick={() => setFilterOn((v) => !v)}><Glyph name="filter" /></button>
         <span className="eq-filter"><input type="text" aria-label="Filter text" placeholder="filter name and keywords..." value={query} onChange={(e) => setQuery(e.target.value)} /><button type="button" aria-label="Clear" onClick={() => setQuery("")}><Glyph name="x" /></button></span>
         {editions.length > 1 && <span className="eq-edition"><EditionSegments value={edition} onChange={setEdition} /></span>}
+        <FacetFilterButton facets={facets} picks={picks} onChange={setPicks} />
+        {phone && <span className="eq-sortlist"><ComboBox aria-label="Sort the list" value={sortValue(sort)} onChange={(v) => setSort(parseSort(v))} options={sortOptions(columns, searching ? "Best match" : "Default order")} /></span>}
         <span className="eq-source"><SourceFilterButton filter={filter} onChange={setFilter} sources={listSources} /></span>
         <Button className="eq-coins" onClick={() => setCoins(true)}>Manage coins: {inv.totalGp} gp</Button>
       </div>

@@ -5,6 +5,8 @@ export interface ItemSummary extends ElementSummary {
   costCp: number;
   weight: number;
   requiresAttunement: boolean;
+  /** GitHub #143: a magic item's rarity as its content gives it ("Rare", "Uncommon (+1), Rare (+2)"); absent for ordinary gear. */
+  rarity?: string;
   /** B-55 W3: present (true) when the item comes from bundled content (the SRD packs); orders the add-item list's default version. */
   bundled?: boolean;
 }

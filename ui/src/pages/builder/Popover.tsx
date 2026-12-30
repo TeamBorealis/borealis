@@ -16,8 +16,9 @@ interface Props {
 }
 
 /**
- * A small popup under an anchor (B-55 version menu, source checklist). Closes on Escape (focus returns to the anchor),
- * a press outside it, a scroll outside it or a window resize. Rendered in the window root, fixed to the viewport.
+ * A small popup under an anchor, or over it near the window's end (B-55 version menu, source checklist). Closes on Escape
+ * (focus returns to the anchor), a press outside it, a scroll outside it or a window resize. Rendered in the window root,
+ * fixed to the viewport.
  */
 export function Popover({ anchor, align, onClose, className = "", children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -30,7 +31,12 @@ export function Popover({ anchor, align, onClose, className = "", children }: Pr
     const w = ref.current?.offsetWidth ?? 0;
     const max = Math.max(EDGE, window.innerWidth - w - EDGE);
     const left = align === "end" ? Math.min(Math.max(EDGE, r.right - w), max) : Math.min(Math.max(EDGE, r.left), max);
-    setPos({ top: r.bottom + GAP, left });
+    const h = ref.current?.offsetHeight ?? 0;
+    const lowest = window.innerHeight - h - EDGE;
+    const above = r.top - h - GAP;
+    // Under the anchor; over it where the window ends first; as low as it fits where neither side has the room.
+    const top = r.bottom + GAP <= lowest ? r.bottom + GAP : above >= EDGE ? above : Math.max(EDGE, lowest);
+    setPos({ top, left });
   }, [anchor, align]);
 
   useEffect(() => {

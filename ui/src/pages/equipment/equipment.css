@@ -35,29 +35,45 @@
 .eq-grid:not(.eq-ital) th.k-weight, .eq-grid:not(.eq-ital) td.k-weight { padding-left: 20px; }
 .eq-grid th.k-source, .eq-grid td.k-source { padding-right: 1px; }
 .eq-grid tbody tr.sel td { background: #272f33; }
-.eq-tools { position: relative; grid-column: 1 / -1; display: flex; align-items: center; gap: 0; margin: 5px 0 21px; height: 24px; }
+/* GitHub #143: a column header sorts; it keeps the header's look and shows an arrow once it is the chosen one. */
+.eq-sort { position: relative; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; line-height: inherit; cursor: pointer; }
+.eq-sort::before { content: ""; position: absolute; inset: -4px -5px; }
+.eq-sort.asc::after, .eq-sort.desc::after { content: ""; display: inline-block; margin-left: 4px; vertical-align: 1px; border: 3px solid transparent; }
+.eq-sort.asc::after { border-top-width: 0; border-bottom: 4px solid var(--gold); }
+.eq-sort.desc::after { border-bottom-width: 0; border-top: 4px solid var(--gold); }
+.eq-sort:focus-visible { outline: 1px solid var(--gold); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .eq-sort:hover { color: var(--gold); } }
+/* The row wraps when Edition and Filters leave no room for Manage coins (a window under about 1200 px). */
+.eq-tools { position: relative; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px; margin: 5px 0 21px; min-height: 24px; }
 .eq-cmds { display: flex; width: 170px; gap: 5px; flex: none; }
 .eq-cmd { display: flex; flex: 1 1 0; height: 24px; background: #161616; }
 .eq-cmd-btn { flex: 1 1 auto; background: #242425; border: 0; border-radius: 2px 0 0 2px; color: var(--gray-6); font-size: 10px; font-weight: 600; text-transform: uppercase; height: 24px; min-height: 24px; padding: 0; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .eq-cmd-btn:hover:not(:disabled) { color: #fff; background: #2d2d2e; } }
 .eq-cmd-btn:disabled { color: var(--gray-3); cursor: default; }
 .eq-qtybox { width: 19px; flex: none; background: #161616; border: 1px solid #242425; border-left-width: 0; border-radius: 0; color: #fff; text-align: center; font-size: 12px; padding: 0; height: 26px; min-height: 26px; box-sizing: border-box; height: 24px; min-height: 24px; }
-.eq-filter-tile { flex: none; margin-left: 10px; width: 26px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 0; background: #a5a5a5; color: #262626; display: inline-grid; place-content: center; cursor: pointer; }
+.eq-filter-tile { flex: none; margin-left: -1px; width: 26px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 0; background: #a5a5a5; color: #262626; display: inline-grid; place-content: center; cursor: pointer; }
 .eq-filter-tile[aria-pressed="false"] { background: #3a3a3a; color: #909090; }
-.eq-filter { flex: 1 1 auto; margin-left: 5px; height: 24px; display: flex; align-items: center; background: #161616; border: 1px solid #242424; }
+.eq-filter { flex: 1 1 96px; min-width: 0; margin-left: -6px; height: 24px; display: flex; align-items: center; background: #161616; border: 1px solid #242424; }
 .eq-filter input { flex: 1; min-width: 0; height: 22px; min-height: 0; border: 0; background: transparent; padding: 0 6px; color: var(--text); font-size: var(--fs-md); }
 .eq-filter input:focus { outline: none; }
 .eq-filter button { background: transparent; border: 0; width: 22px; height: 22px; min-height: 0; padding: 0; color: #8a8a8a; cursor: pointer; display: grid; place-content: center; }
 @media (hover: hover) and (pointer: fine) { .eq-filter button:hover { color: #fff; } }
-.eq-source { flex: none; width: 149px; margin-left: 11px; }
+.eq-source { flex: 1 1 96px; min-width: 0; max-width: 149px; }
 /* B-55 W3: Edition All/2024/2014 and the Source checklist replace the single-source combo box; same height as the bar. */
-.eq-edition { flex: none; margin-left: 11px; display: inline-flex; }
+.eq-edition { flex: none; display: inline-flex; }
 .eq-edition .pick-seg-btn { height: 24px; line-height: 22px; }
 .eq-source .pick-fsrc { width: 100%; height: 24px; justify-content: space-between; color: #f9f9f9; }
+.eq-facets { flex: none; }
+.eq-facets .pick-fsrc { height: 24px; white-space: nowrap; color: #f9f9f9; }
+.eq-facets .pick-fsrc.on { border-color: var(--gold); }
+.eq-fhead { padding: 6px 10px 2px; font-size: 9px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+.eq-fmenu .pick-fmanage:disabled { opacity: 0.5; cursor: default; }
+.eq-addform { display: flex; flex-direction: column; gap: 12px; }
+.eq-addform input { width: 7rem; }
 .eq-grid .eq-ver { width: 30px; min-width: 30px; padding: 0 4px 0 0; text-align: right; }
 .eq-tools .eq-source select, .eq-tools .eq-source .aur-combo select { color: #f9f9f9; height: 24px; min-height: 24px; }
 .eq-tools .eq-coins { height: 24px; min-height: 24px; }
-.eq-coins { flex: none; margin-left: 11px; width: 155px; height: 24px; white-space: nowrap; min-height: 24px; padding: 0 6px; background: #242425; border: 0; border-radius: 2px; font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--gray-6); }
+.eq-coins { flex: none; margin-left: auto; width: 155px; height: 24px; white-space: nowrap; min-height: 24px; padding: 0 6px; background: #242425; border: 0; border-radius: 2px; font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--gray-6); }
 .eq-glyph { width: 14px; height: 14px; fill: currentColor; flex: none; }
 .eq-inv { grid-column: 1 / -1; display: flex; flex-direction: column; min-height: 0; }
 .eq-inv-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--aur-line, #252d31); }
@@ -103,9 +119,11 @@
   .eq-cats-narrow { display: block; }
   .eq-items { min-height: 260px; }
   .eq-inv { min-height: 230px; }
-  .eq-tools { flex-wrap: wrap; height: auto; gap: 6px; }
-  .eq-cmds, .eq-source, .eq-edition { width: auto; margin-left: 0; }
+  .eq-tools { gap: 6px; }
+  .eq-source { max-width: none; }
+  .eq-cmds, .eq-source, .eq-edition, .eq-facets { width: auto; }
   .eq-filter-tile, .eq-coins { margin-left: 0; }
+  .eq-filter { margin-left: 5px; }
 }
 .eq-treasure { display: flex; flex-direction: column; gap: 14px; max-width: 70rem; }
 .eq-tlabel { display: block; font-size: var(--fs-2xs, 11px); font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }

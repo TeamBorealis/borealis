@@ -65,6 +65,7 @@ const COMMANDS: &[&str] = &[
     "reroll_max",
     "store_item",
     "move_item",
+    "reorder_items",
     "update_item_details",
     "extract_pack",
     "adjust_coins",

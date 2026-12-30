@@ -83,6 +83,9 @@ pub struct ItemSummary {
     pub weight: f64,
     /// Needs attunement.
     pub requires_attunement: bool,
+    /// GitHub #143: a magic item's rarity as its content gives it; absent for ordinary gear.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rarity: Option<String>,
     /// B-55: from bundled content (the SRD packs, `PackOrigin::Core`); the add-item list's
     /// default version order puts imported content first.
     #[serde(skip_serializing_if = "std::ops::Not::not")]

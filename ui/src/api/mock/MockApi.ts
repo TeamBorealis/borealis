@@ -591,6 +591,7 @@ export class MockApi implements Api {
   async setAttuned(a: { characterId: string; inventoryId: string; attuned: boolean }) { return this.mutate(a.characterId, (c) => eq.setAttuned(c, a.inventoryId, a.attuned)); }
   async storeItem(a: { characterId: string; inventoryId: string; storage: 0 | 1 | 2 }) { return this.mutate(a.characterId, (c) => eq.storeItem(c, a.inventoryId, a.storage)); }
   async moveItem(a: { characterId: string; inventoryId: string; direction: "up" | "down" }) { return this.mutate(a.characterId, (c) => eq.moveItem(c, a.inventoryId, a.direction)); }
+  async reorderItems(a: { characterId: string; inventoryIds: string[] }) { return this.mutate(a.characterId, (c) => eq.reorderItems(c, a.inventoryIds)); }
   async extractPack(a: { characterId: string; inventoryId: string }) { return this.mutate(a.characterId, (c) => eq.extractPack(c, a.inventoryId)); }
   async adjustCoins(a: { characterId: string; coin: Parameters<typeof eq.adjustCoins>[1]; delta: number }) { return this.mutate(a.characterId, (c) => eq.adjustCoins(c, a.coin, a.delta)); }
   async setCoins(a: { characterId: string; coin: Parameters<typeof eq.setCoins>[1]; amount: number }) { return this.mutate(a.characterId, (c) => eq.setCoins(c, a.coin, a.amount)); }

@@ -42,8 +42,8 @@ html.phone .eq-qtybox {
   background: var(--ph-fill); color: var(--ph-text); font: 600 var(--ph-t-body)/1 var(--ph-font-ui); font-variant-numeric: tabular-nums;
 }
 html.phone .eq-filter-tile { margin: 0; }
-html.phone .eq-tools .eq-filter { flex: 1 1 0; margin: 0; }
-html.phone .eq-source { flex: 1 1 100%; width: auto; margin: 0; }
+html.phone .eq-tools .eq-filter { flex: 1 1 60%; margin: 0; }
+html.phone .eq-source { flex: 1 1 100%; width: auto; max-width: none; margin: 0; }
 html.phone .eq-tools .eq-source select, html.phone .eq-tools .eq-source .ph-select { height: auto; min-height: var(--ph-hit); color: var(--ph-text); }
 html.phone .eq-coins, html.phone .eq-tools .eq-coins {
   flex: 1 1 100%; width: auto; height: auto; min-height: var(--ph-hit); margin: 0; border-radius: var(--ph-r-md); background: var(--ph-fill); color: var(--ph-text);
@@ -117,3 +117,12 @@ html.phone .eq-override-toggle { min-height: var(--ph-hit); }
 html.phone .eq-start-wrap { padding: 12px var(--ph-gutter) 0; }
 html.phone .pkg-actions { display: flex; gap: 8px; }
 html.phone .pkg-actions .btn { flex: 1 1 0; min-height: var(--ph-hit); }
+
+/* GitHub #143: the catalogue's Filters button and sort list share a row of their own under the filter; the quantity dialog's fields. */
+html.phone .eq-facets, html.phone .eq-sortlist { flex: 1 1 calc(50% - 8px); min-width: 0; margin: 0; }
+html.phone .eq-facets .pick-fsrc { width: 100%; height: auto; min-height: var(--ph-hit); justify-content: space-between; color: var(--ph-text); }
+html.phone .eq-tools .eq-sortlist .ph-select { height: auto; min-height: var(--ph-hit); color: var(--ph-text); }
+html.phone .eq-addform input {
+  width: 100%; height: auto; min-height: var(--ph-hit); padding: 0 12px; border: 1px solid var(--ph-field-line); border-radius: var(--ph-r-md); background: var(--ph-fill);
+  color: var(--ph-text); font: 400 var(--ph-t-body)/1.25 var(--ph-font-ui);
+}

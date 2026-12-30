@@ -1,6 +1,6 @@
-import { mdiArrowDown, mdiArrowUp, mdiCheck, mdiCheckCircle, mdiClose, mdiCloseBox, mdiFilter, mdiLink, mdiMapMarker, mdiPackageUp, mdiPencil } from "@mdi/js";
+import { mdiArrowDown, mdiArrowUp, mdiCheck, mdiCheckCircle, mdiClose, mdiCloseBox, mdiFilter, mdiLink, mdiMapMarker, mdiPackageUp, mdiPencil, mdiSort } from "@mdi/js";
 
-const PATHS = { check: mdiCheckCircle, filter: mdiFilter, link: mdiLink, pin: mdiMapMarker, extract: mdiPackageUp, details: mdiPencil, up: mdiArrowUp, down: mdiArrowDown, del: mdiCloseBox, x: mdiClose, tick: mdiCheck } as const;
+const PATHS = { check: mdiCheckCircle, filter: mdiFilter, link: mdiLink, pin: mdiMapMarker, extract: mdiPackageUp, details: mdiPencil, up: mdiArrowUp, down: mdiArrowDown, del: mdiCloseBox, x: mdiClose, tick: mdiCheck, sort: mdiSort } as const;
 export type GlyphName = keyof typeof PATHS;
 
 /** Open-set (Material Design Icons) glyph used by the classic-builder-style equipment grids and action row. */

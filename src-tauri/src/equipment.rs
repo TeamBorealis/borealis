@@ -5,14 +5,14 @@ use crate::dto::{CharacterSnapshot, ElementSummary, Page};
 use crate::dto_ext::{EquipRequest, ItemFilter, ItemPatch, ItemSummary};
 use crate::elements::summary;
 use crate::error::{ApiError, ApiResult};
-use crate::gear_info::{category, cost_cp, is_item, requires_attunement, weight_lb};
+use crate::gear_info::{category, cost_cp, is_item, rarity, requires_attunement, weight_lb};
 use crate::item_categories::{keywords, list_category, matches_item_search, proxy_rows};
 use crate::session::Draft;
 use crate::state::AppState;
 use borealis_engine::commands;
 use borealis_engine::money::Coin;
 use borealis_engine::proxy::ProxyEntry;
-use borealis_engine::state::{CharacterState, Coins, EquipSlot};
+use borealis_engine::state::{CharacterState, Coins, EquipSlot, InventoryItem};
 
 const DEFAULT_PAGE: usize = 100;
 const MAX_PAGE: usize = 1000;
@@ -423,6 +423,42 @@ impl AppState {
         })
     }
 
+    /// Put the inventory lines in the order of `uids` (GitHub #143: sorting the inventory). `uids`
+    /// names every listed line once; added picks' lines are not listed and keep their places (B3).
+    ///
+    /// # Errors
+    /// `invalid_argument` when `uids` is not exactly the listed lines.
+    pub fn reorder_items(&self, id: &str, uids: &[String]) -> ApiResult<CharacterSnapshot> {
+        self.mutate(id, |_, d| {
+            let items = &mut d.character.build.inventory.items;
+            let mut listed: Vec<Option<InventoryItem>> = items
+                .iter()
+                .filter(|i| !i.added_pick)
+                .cloned()
+                .map(Some)
+                .collect();
+            let mut ordered = Vec::with_capacity(listed.len());
+            for uid in uids {
+                let line = listed
+                    .iter_mut()
+                    .find(|l| l.as_ref().is_some_and(|i| &i.uid == uid))
+                    .and_then(Option::take)
+                    .ok_or_else(not_the_inventory)?;
+                ordered.push(line);
+            }
+            if listed.iter().any(Option::is_some) {
+                return Err(not_the_inventory());
+            }
+            let mut ordered = ordered.into_iter();
+            for slot in items.iter_mut().filter(|i| !i.added_pick) {
+                if let Some(line) = ordered.next() {
+                    *slot = line;
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// Edit the display name, notes and visibility of a line.
     ///
     /// # Errors
@@ -574,6 +610,11 @@ impl AppState {
     }
 }
 
+/// The refusal of an order that is not the listed inventory lines, each once.
+fn not_the_inventory() -> ApiError {
+    ApiError::invalid("The inventory has changed. Sort it again.")
+}
+
 /// The name of storage container `slot` (1 or 2): the saved one, or else "Storage 1" or
 /// "Storage 2", numbered ("Storage 2 (2)") when another container already has that name, since
 /// stored items point at their container by name.
@@ -660,6 +701,7 @@ fn proxy_row(p: &ProxyEntry<'_>) -> ItemSummary {
         cost_cp: 0,
         weight: 0.0,
         requires_attunement: false,
+        rarity: None,
         bundled: false,
     }
 }
@@ -675,6 +717,7 @@ pub(crate) fn item_row(
         cost_cp: cost_cp(e),
         weight: weight_lb(e),
         requires_attunement: requires_attunement(e),
+        rarity: rarity(e),
         bundled: store
             .get(&e.id)
             .is_some_and(|s| s.origin == borealis_content::PackOrigin::Core),

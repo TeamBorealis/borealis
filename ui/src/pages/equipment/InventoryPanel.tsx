@@ -10,6 +10,7 @@ import { PressMenu } from "../play/rolls/PressMenu";
 import { usePress } from "../play/rolls/usePress";
 import { ItemActionsDialog, useAddToAttacks, useEquipItem } from "./ItemActions";
 import { itemMenuItems } from "./itemMenu";
+import { INVENTORY_SORTS, inventoryOrder, type InventorySort } from "./inventorySort";
 import { RequirementsOverride } from "./RequirementsOverride";
 import { attuneBlocked, attunementWarnings, restrictionText } from "./attunement";
 import { chargesLabel } from "./RolledCharges";
@@ -17,8 +18,8 @@ import { chargesLabel } from "./RolledCharges";
 const SLOT_LABEL: Record<EquipSlot, string> = { worn: "Worn", primary: "Primary Hand", secondary: "Secondary Hand", "two-handed": "Two-Handed" };
 const slotLabel = (i: InventoryItem): string => (i.equipped === "worn" && /^armor$/i.test(i.category) ? "Armor" : i.equipped ? SLOT_LABEL[i.equipped] : "");
 
-function Act({ icon, label, disabled, onClick }: { icon: GlyphName; label: string; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" disabled={disabled} onClick={onClick}><Glyph name={icon} />{label}</button>;
+function Act({ icon, label, disabled, onClick }: { icon: GlyphName; label: string; disabled?: boolean; onClick: (el: HTMLElement) => void }) {
+  return <button type="button" disabled={disabled} onClick={(e) => onClick(e.currentTarget)}><Glyph name={icon} />{label}</button>;
 }
 
 /** The row's name: a click selects it; a long press (touch), right-click or the menu key opens the item menu. */
@@ -37,6 +38,7 @@ export function InventoryPanel({ onSelectElement }: { onSelectElement: (itemId: 
   const [selId, setSelId] = useState<string | null>(null);
   const [details, setDetails] = useState<"view" | "edit" | null>(null);
   const [menu, setMenu] = useState<{ item: InventoryItem; anchor: HTMLElement } | null>(null);
+  const [sortAnchor, setSortAnchor] = useState<HTMLElement | null>(null);
   const addToAttacks = useAddToAttacks();
   if (!snapshot) return null;
   const inv = snapshot.inventory;
@@ -47,6 +49,11 @@ export function InventoryPanel({ onSelectElement }: { onSelectElement: (itemId: 
   const selIdx = sel ? inv.items.indexOf(sel) : -1;
   const toggleEquip = (i: InventoryItem) => (i.equipped ? void mutate((api, id) => api.unequipItem({ characterId: id, inventoryId: i.id })) : void equip(i, "auto"));
   const pick = (i: InventoryItem) => { setSelId(i.id); onSelectElement(i.itemId); };
+  // GitHub #143: a sort sets the order of the stored lines, so it is saved and the character sheet prints it
+  const sortBy = (by: InventorySort) => {
+    const inventoryIds = inventoryOrder(items, by);
+    if (inventoryIds.some((id, n) => id !== items[n]?.id)) void mutate((api, id) => api.reorderItems({ characterId: id, inventoryIds }));
+  };
   const showDeleteAll = !sel || sel.quantity > 1;
   // Aurora's inventory context menu (GitHub #28): right-click, long press or the menu key on a row
   const openMenu = (i: InventoryItem, anchor: HTMLElement) => { pick(i); setMenu({ item: i, anchor }); };
@@ -111,11 +118,13 @@ export function InventoryPanel({ onSelectElement }: { onSelectElement: (itemId: 
         <Act icon="details" label="Details" disabled={!sel} onClick={() => setDetails("view")} />
         <Act icon="up" label="Up" disabled={!sel || selIdx <= 0} onClick={() => sel && void mutate((api, id) => api.moveItem({ characterId: id, inventoryId: sel.id, direction: "up" }))} />
         <Act icon="down" label="Down" disabled={!sel || selIdx >= inv.items.length - 1} onClick={() => sel && void mutate((api, id) => api.moveItem({ characterId: id, inventoryId: sel.id, direction: "down" }))} />
+        <Act icon="sort" label="Sort" disabled={items.length < 2} onClick={setSortAnchor} />
         <Act icon="del" label="Delete" disabled={!sel} onClick={() => { if (sel) { haptic("delete"); void mutate((api, id) => api.removeItem({ characterId: id, inventoryId: sel.id, all: false })); } }} />
         {showDeleteAll && <Act icon="del" label="Delete all" disabled={!sel} onClick={() => { if (sel) { haptic("delete"); void mutate((api, id) => api.removeItem({ characterId: id, inventoryId: sel.id, all: true })); setSelId(null); } }} />}
       </div>
       {details && sel && <ItemActionsDialog item={sel} index={selIdx} count={inv.items.length} startEditing={details === "edit"} onClose={() => setDetails(null)} />}
       {menu && <PressMenu anchor={menu.anchor} label={menu.item.displayName} items={menuItems(menu.item)} onClose={() => setMenu(null)} />}
+      {sortAnchor && <PressMenu anchor={sortAnchor} label="Sort the inventory" items={INVENTORY_SORTS.map(({ by, label }) => ({ label, run: () => sortBy(by) }))} onClose={() => setSortAnchor(null)} />}
     </section>
   );
 }

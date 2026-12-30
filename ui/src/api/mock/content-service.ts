@@ -124,7 +124,7 @@ export class ContentService {
     const sourceOk = (source: string) => (!q.source || q.source === source) && sourceAllowed(scope, source);
     const hits = ITEMS.map((i) => ({ i, e: getElement(i.id)! }))
       .filter(({ i, e }) => (!q.category || i.category === q.category) && itemAdmitted(scope, e) && sourceOk(e.source) && named(e.name, []))
-      .map(({ i, e }) => ({ ...this.summary(e), category: i.category, costCp: i.costCp, weight: i.weight, requiresAttunement: !!i.attune, ...(BUNDLED_SOURCES.includes(e.source) ? { bundled: true } : {}) }));
+      .map(({ i, e }) => ({ ...this.summary(e), category: i.category, costCp: i.costCp, weight: i.weight, requiresAttunement: !!i.attune, ...(i.rarity ? { rarity: i.rarity } : {}), ...(BUNDLED_SOURCES.includes(e.source) ? { bundled: true } : {}) }));
     const proxies = q.category ? this.proxies().filter((p) => p.category === q.category && sourceOk(p.source) && named(p.name, p.keywords)).map((p) => this.proxySummary(p)) : [];
     const sorted = [...hits, ...proxies].sort((a, b) => a.name.localeCompare(b.name));
     return { total: sorted.length, items: sorted.slice(q.offset ?? 0, (q.offset ?? 0) + (q.limit ?? 100)) };
