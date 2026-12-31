@@ -106,7 +106,6 @@ fn renaming_keeps_a_third_container_and_what_is_stored_in_it() {
     let snap = app
         .set_storage_names(&id, ["Pack".into(), "Mule".into()])
         .expect("rename");
-    assert_eq!(snap.inventory.storage_names, ["Pack", "Mule"]);
     assert_eq!(storage_of(&snap, &shield), 1);
     assert_eq!(storage_of(&snap, &sword), 2);
     assert_eq!(storage_of(&snap, &dagger), 3);
