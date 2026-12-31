@@ -582,8 +582,12 @@ impl AppState {
 
     /// Rename the two storage containers; stored items follow their container.
     ///
+    /// GitHub #126: a save can name more than two (an Aurora file can). Those keep their names
+    /// and their items, and a new name may not take one of theirs, since stored items point at
+    /// their container by name.
+    ///
     /// # Errors
-    /// `invalid_argument` for empty, overlong or identical names.
+    /// `invalid_argument` for empty, overlong or identical names, or a name another container has.
     pub fn set_storage_names(&self, id: &str, names: [String; 2]) -> ApiResult<CharacterSnapshot> {
         let names = names.map(|n| n.trim().to_string());
         if names.iter().any(|n| n.is_empty() || n.chars().count() > 60) {
@@ -597,14 +601,21 @@ impl AppState {
         self.mutate(id, |_, d| {
             let inv = &mut d.character.build.inventory;
             let old = inv.storages.clone();
+            let others = old.get(2..).unwrap_or_default();
+            if others
+                .iter()
+                .any(|o| names.iter().any(|n| n.eq_ignore_ascii_case(o)))
+            {
+                return Err(ApiError::invalid("Another storage already has that name."));
+            }
             for item in &mut inv.items {
                 let slot = item
                     .storage
                     .as_ref()
                     .and_then(|s| old.iter().position(|o| o == s));
-                item.storage = slot.and_then(|p| names.get(p).cloned());
+                item.storage = slot.and_then(|p| names.get(p).or(old.get(p)).cloned());
             }
-            inv.storages = names.to_vec();
+            inv.storages = names.iter().chain(others).cloned().collect();
             Ok(())
         })
     }

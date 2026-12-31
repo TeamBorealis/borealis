@@ -596,7 +596,13 @@ export class MockApi implements Api {
   async adjustCoins(a: { characterId: string; coin: Parameters<typeof eq.adjustCoins>[1]; delta: number }) { return this.mutate(a.characterId, (c) => eq.adjustCoins(c, a.coin, a.delta)); }
   async setCoins(a: { characterId: string; coin: Parameters<typeof eq.setCoins>[1]; amount: number }) { return this.mutate(a.characterId, (c) => eq.setCoins(c, a.coin, a.amount)); }
   async convertCoins(a: { characterId: string; to: Parameters<typeof eq.convertCoins>[1] }) { return this.mutate(a.characterId, (c) => eq.convertCoins(c, a.to)); }
-  async setStorageNames(a: { characterId: string; names: [string, string] }) { return this.mutate(a.characterId, (c) => ({ ...c, storageNames: a.names })); }
+  async setStorageNames(a: { characterId: string; names: [string, string] }) {
+    // the checks of the Rust `set_storage_names` (GitHub #126)
+    const names = a.names.map((n) => n.trim()) as [string, string];
+    if (names.some((n) => n.length === 0 || [...n].length > 60)) throw apiError("invalid_argument", "Storage names must be 1 to 60 characters.");
+    if (names[0].toLowerCase() === names[1].toLowerCase()) throw apiError("invalid_argument", "The two storages need different names.");
+    return this.mutate(a.characterId, (c) => ({ ...c, storageNames: names }));
+  }
   async updateItemDetails(a: Parameters<Api["updateItemDetails"]>[0]) {
     return this.mutate(a.characterId, (c) => ({ ...c, items: c.items.map((i) => (i.id === a.inventoryId ? { ...i, ...a.patch } : i)) }));
   }
