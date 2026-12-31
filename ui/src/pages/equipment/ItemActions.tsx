@@ -9,6 +9,7 @@ import { useSettings } from "../../state/SettingsContext";
 import { attuneBlocked, restrictionText, weaponsFiring } from "./attunement";
 import { RequirementsOverride } from "./RequirementsOverride";
 import { RolledChargesEditor } from "./RolledCharges";
+import { StorageNamesForm } from "./StorageNames";
 
 /** Equips an item; for weapons missing from the attacks list it offers to add one (per setting). */
 export function useEquipItem() {
@@ -37,6 +38,7 @@ export function useAddToAttacks() {
 export function ItemActionsDialog({ item, index, count, onClose, startEditing = false }: { item: InventoryItem; index: number; count: number; onClose: () => void; startEditing?: boolean }) {
   const { snapshot, mutate } = useCharacter();
   const [editing, setEditing] = useState(startEditing);
+  const [renaming, setRenaming] = useState(false);
   const addToAttacks = useAddToAttacks();
   // opened on the edit form (the inventory menu's Edit Item Details), leaving it closes the dialog
   const leaveEditing = () => (startEditing ? onClose() : setEditing(false));
@@ -52,6 +54,7 @@ export function ItemActionsDialog({ item, index, count, onClose, startEditing = 
   const equip = async (slot: "auto" | "primary" | "secondary" | "versatile") => { await equipItem(item, slot); onClose(); };
   const run = (fn: Parameters<typeof mutate>[0]) => void mutate(fn).then(onClose);
 
+  if (renaming) return <StorageNamesForm names={names} onDone={() => setRenaming(false)} />;
   if (editing) {
     return (
       <Modal title={`Edit ${item.name}`} onClose={leaveEditing}
@@ -90,6 +93,7 @@ export function ItemActionsDialog({ item, index, count, onClose, startEditing = 
           {item.storage !== 0 && <Button onClick={() => run((api, id) => api.storeItem({ characterId: id, inventoryId: item.id, storage: 0 }))}>Retrieve</Button>}
           {item.storage !== 1 && <Button onClick={() => run((api, id) => api.storeItem({ characterId: id, inventoryId: item.id, storage: 1 }))}>Store in {names[0]}</Button>}
           {item.storage !== 2 && <Button onClick={() => run((api, id) => api.storeItem({ characterId: id, inventoryId: item.id, storage: 2 }))}>Store in {names[1]}</Button>}
+          <Button onClick={() => setRenaming(true)}>Rename storage…</Button>
         </div>
         <div className="row">
           {item.isPack && <Button onClick={() => run((api, id) => api.extractPack({ characterId: id, inventoryId: item.id }))}>Extract contents</Button>}
