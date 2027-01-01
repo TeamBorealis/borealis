@@ -135,7 +135,7 @@ fn trait_from_rule(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    let effects: Vec<Value> = rule
+    let mut effects: Vec<Value> = rule
         .fields
         .get("effect")
         .and_then(Value::as_object)
@@ -150,6 +150,18 @@ fn trait_from_rule(
         })
         .into_iter()
         .collect();
+    if let Some(cost) = rule.fields.get("resource_cost") {
+        if let (Some(id), Some(amount)) = (
+            cost.get("resource_id").and_then(Value::as_str),
+            cost.get("cost").and_then(Value::as_u64),
+        ) {
+            if !id.trim().is_empty() && (1..=9999).contains(&amount) {
+                effects.push(
+                    serde_json::json!({"kind":"resource_cost","resourceId":id,"cost":amount}),
+                );
+            }
+        }
+    }
     Some((
         target,
         CompanionTrait {

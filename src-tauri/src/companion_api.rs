@@ -77,6 +77,23 @@ fn edit(old: &CompanionEdits, key: &str, value: &Value) -> ApiResult<Option<Comp
                 .validated().map_err(api_error)?,
             ..old.clone()
         },
+        "spendResource" => {
+            let id = value.get("resourceId").and_then(Value::as_str)
+                .ok_or_else(|| ApiError::invalid("Missing companion resource ID."))?;
+            let cost = value.get("cost").and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| ApiError::invalid("Invalid resource cost."))?;
+            let mut next = old.clone();
+            next.play.spend_resource(id, cost).map_err(api_error)?;
+            next
+        }
+        "castSpell" => {
+            let cast = serde_json::from_value::<borealis_character::companions::CompanionCast>(value.clone())
+                .map_err(|_| ApiError::invalid("Invalid companion cast."))?;
+            let mut next = old.clone();
+            next.play.cast_spell(&cast).map_err(api_error)?;
+            next
+        }
         "notes" => CompanionEdits {
             notes: text(key, value)?,
             ..old.clone()
@@ -147,6 +164,7 @@ fn patched(
                     new.edits.play.damage_taken = 0;
                     new.edits.play.temporary_hp = 0;
                     new.edits.play.conditions.clear();
+                    new.edits.play.concentration = None;
                     for pool in &mut new.edits.play.resources {
                         pool.used = 0;
                     }
@@ -220,6 +238,11 @@ impl AppState {
         let map = patch
             .as_object()
             .ok_or_else(|| ApiError::invalid("The companion patch must be an object."))?;
+        if (map.contains_key("spendResource") || map.contains_key("castSpell")) && map.len() != 1 {
+            return Err(ApiError::invalid(
+                "A companion activation must be a separate patch.",
+            ));
+        }
         let target = companion_id.unwrap_or(GRANTED_ID);
         self.mutate(id, |ctx, d| {
             if target == GRANTED_ID {

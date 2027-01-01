@@ -17,7 +17,7 @@ export function companionHeal(c: CompanionState, amount: number): CompanionPlay 
   return {...p, damageTaken: Math.max(0, Math.min(p.damageTaken, Math.max(0,c.hp)) - amount)};
 }
 export function companionRest(p: CompanionPlay, long: boolean): CompanionPlay {
-  return {...p, ...(long ? {damageTaken: 0, temporaryHp: 0} : {}),
+  return {...p, ...(long ? {damageTaken: 0, temporaryHp: 0, concentration: null} : {}),
     resources: p.resources.map(r => r.recovery === "short_rest" || (long && r.recovery === "long_rest") ? {...r,used:0} : r)};
 }
 

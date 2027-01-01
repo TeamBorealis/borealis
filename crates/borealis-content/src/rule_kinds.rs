@@ -193,6 +193,19 @@ pub const REST_TIMING: &str = "rest/level timing of a re-pick or a recovery is n
 pub const IMPLIED: &str = "implied by another field or by the engine model";
 
 /// Every custom rule kind the engine reads, sorted by kind.
+const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
+const COMPANION_STATS: &[&str] = &[
+    "armor_class",
+    "hit_points",
+    "speed",
+    "strength",
+    "dexterity",
+    "constitution",
+    "intelligence",
+    "wisdom",
+    "charisma",
+];
+
 pub const KNOWN_KINDS: &[KindSpec] = &[
     k(
         "ability_distribution",
@@ -277,6 +290,19 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         COMBAT,
         true,
         &["applies_to", "floor", "d20_floor"],
+    ),
+    k(
+        "companion_trait",
+        "companion_list",
+        false,
+        &["name", "text", "target", "effect", "resource_cost"],
+    )
+    .shape(
+        &["name", "target"],
+        &[
+            ("target", COMPANION_TARGETS),
+            ("effect.stat", COMPANION_STATS),
+        ],
     ),
     k("condition_immunity", COMBAT, true, &["conditions"]),
     k(

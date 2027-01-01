@@ -23,3 +23,24 @@ recovery setting. They are not automatically granted by class content yet. Formu
 needs a numeric creature maximum before it can be damaged or healed. Conditions are manual
 tracking, not an automatic modifiers engine. The existing custom-trait mechanical effects
 continue to determine companion stats.
+
+## Trait activation and spellcasting
+
+A custom trait can select a companion resource and an activation cost. The generic
+`companion_trait` content rule also accepts `resource_cost: { resource_id, cost }`.
+The resource must already exist with that ID on each affected companion.
+Activating a trait spends against the current saved balance, not a copy of the owner's resource.
+A missing or depleted resource disables activation. The rules text remains descriptive.
+
+In Manage, add a spell from the installed spell compendium and enable at-will, ordinary slots,
+or one or more explicit resource payments by casting level. A companion resource can represent
+a slot pool of levels 1–9; slots reuse the existing casting choice and roll controls.
+For daily spell uses, configure a long-rest pool (either per spell or shared); for costs in
+points or charges, choose that pool. The spell and trait may spend from the same resource.
+The native cast operation validates the method, checks the balance, and tracks the companion's
+concentration in one update. The owner's spell slots, resources and concentration are unaffected.
+
+The Import Creature Spells option reads structured spell blocks, adds at-will spells and
+individual or shared per-day resources, and preserves already configured spells. Unlinked or
+annotated spell entries remain visible in the creature stat block and need manual configuration.
+No spell or creature-specific content is hardcoded into this framework.

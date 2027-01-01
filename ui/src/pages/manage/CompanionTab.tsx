@@ -6,6 +6,7 @@ import { useCharacter } from "../../state/CharacterContext";
 import { CompanionOverview } from "./CompanionOverview";
 import { CompanionResources } from "./CompanionResources";
 import { playOf } from "../play/companionPlay";
+import { CompanionSpells } from "./CompanionSpells";
 import { CompanionTraits } from "./CompanionTraits";
 import { CreaturePicker } from "./CreaturePicker";
 import { MgField, MgSection } from "./Field";
@@ -122,7 +123,8 @@ export function CompanionTab() {
       </MgSection>
       <div className="cmp-manage-grid"><div className="cmp-manage-column">
       <CompanionResources key={`${c.id}-resources`} resources={playOf(c).resources} busy={busy} onChange={(resources)=>update({play:{...playOf(c),resources}})} />
-      <CompanionTraits key={c.id} traits={c.customTraits} grantedTraits={c.grantedTraits ?? []} onChange={(traits) => update({ traits })} />
+      <CompanionSpells key={c.id+"-spells"} play={playOf(c)} creatureId={c.creature?.id} features={[...c.traits,...c.actions,...(c.bonusActions??[]),...c.reactions]} ruleset={snapshot.ruleset} busy={busy} onChange={play=>update({play})}/>
+      <CompanionTraits resources={playOf(c).resources} key={c.id} traits={c.customTraits} grantedTraits={c.grantedTraits ?? []} onChange={(traits) => update({ traits })} />
       <MgSection title="Adjustments" sub="Bonuses added to the creature's armor class, hit points and walking speed.">
         <div className="mg-grid cmp-bonuses">
           {BONUSES.map(([key, label, step]) => (

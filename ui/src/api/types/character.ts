@@ -518,12 +518,29 @@ export interface CompanionResource {
   maximum: number;
   used: number;
   recovery: CompanionRecovery;
+  slotLevel?: number;
 }
+export interface CompanionSpellPayment { resourceId: string; cost: number; castLevel: number }
+export interface CompanionSpell {
+  id: string;
+  name: string;
+  level: number;
+  atWill: boolean;
+  usesSlots: boolean;
+  concentration: boolean;
+  payments: CompanionSpellPayment[];
+}
+export interface CompanionCast { spellId: string; resourceId?: string; castLevel: number }
+
 export interface CompanionPlay {
   damageTaken: number;
   temporaryHp: number;
   conditions: string[];
   resources: CompanionResource[];
+  spells?: CompanionSpell[];
+  concentration?: string | null;
+  spellSaveDc?: number | null;
+  spellAttackBonus?: number | null;
 }
 
 export interface CompanionState {
@@ -583,6 +600,8 @@ export interface CompanionState {
 
 /** `updateCompanion` patch. Limits: names 60 characters, at most 30 traits (text 2000), notes 4000, bonuses -99..99. */
 export interface CompanionPatch {
+  spendResource?: { resourceId: string; cost: number };
+  castSpell?: CompanionCast;
   play?: CompanionPlay;
   name?: string;
   portrait?: string | null;

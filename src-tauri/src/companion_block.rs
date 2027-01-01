@@ -102,6 +102,11 @@ fn feature(f: &Feature) -> CompanionFeature {
     CompanionFeature {
         name: f.name.clone(),
         text: plain_text(&f.text),
+        effects: f
+            .spellcasting
+            .as_ref()
+            .map(|block| vec![serde_json::json!({"kind":"spellcasting_block","block":block})])
+            .unwrap_or_default(),
         ..CompanionFeature::default()
     }
 }

@@ -5714,6 +5714,12 @@
   "CompanionPlay": {
    "k": "object",
    "props": {
+    "concentration": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "conditions": {
      "opt": false,
      "t": {
@@ -5736,6 +5742,28 @@
       "t": {
        "k": "ref",
        "name": "CompanionResource"
+      }
+     }
+    },
+    "spellAttackBonus": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spellSaveDc": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spells": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionSpell"
       }
      }
     },
@@ -5774,6 +5802,12 @@
       "k": "prim"
      }
     },
+    "slotLevel": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "used": {
      "opt": false,
      "t": {
@@ -5798,6 +5832,80 @@
      }
     },
     "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionSpell": {
+   "k": "object",
+   "props": {
+    "atWill": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "concentration": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "level": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "payments": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionSpellPayment"
+      }
+     }
+    },
+    "usesSlots": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionSpellPayment": {
+   "k": "object",
+   "props": {
+    "castLevel": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "cost": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "resourceId": {
      "opt": false,
      "t": {
       "k": "prim"

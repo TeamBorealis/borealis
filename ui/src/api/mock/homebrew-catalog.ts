@@ -1541,6 +1541,40 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
             ]
           }
         ]
+      },
+      {
+        "key": "resource_cost",
+        "label": "Activation resource (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "resource_cost"
+        ],
+        "fields": [
+          {
+            "key": "resource_id",
+            "label": "Companion resource ID",
+            "tab": "rules",
+            "control": "text",
+            "required": true,
+            "bindings": [
+              "resource_cost.resource_id"
+            ]
+          },
+          {
+            "key": "cost",
+            "label": "Points or uses spent",
+            "tab": "rules",
+            "control": "number",
+            "required": true,
+            "min": 1.0,
+            "max": 9999.0,
+            "bindings": [
+              "resource_cost.cost"
+            ]
+          }
+        ]
       }
     ]
   },

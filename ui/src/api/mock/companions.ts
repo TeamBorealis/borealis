@@ -1,4 +1,5 @@
 import type { AbilityRecord, CompanionFeature, CompanionPlay, CompanionPatch, CompanionState, ElementType } from "../types";
+import { castCompanionSpell, spendCompanionResource } from "../../pages/play/companionCasting";
 import type { MockElement } from "./data-types";
 import { apiError } from "./errors";
 import { type MockCharacter, mod } from "./state";
@@ -134,9 +135,16 @@ function checkedCreature(id: string | null | undefined): string | null {
 }
 
 function editsFrom(old: MockCompanionEdits, p: CompanionPatch): MockCompanionEdits {
+  let play = p.play ?? old.play;
+  if (p.spendResource || p.castSpell) {
+    if (Object.keys(p).length !== 1 || !play) throw invalid("Invalid companion activation.");
+    try {
+      play = p.spendResource ? spendCompanionResource(play,p.spendResource.resourceId,p.spendResource.cost) : castCompanionSpell(play,p.castSpell!);
+    } catch (e) { throw invalid(String(e)); }
+  }
   return checkedEdits({
     notes: p.notes ?? old.notes, traits: p.traits ?? old.traits, armorClassBonus: p.armorClassBonus ?? old.armorClassBonus,
-    hitPointsBonus: p.hitPointsBonus ?? old.hitPointsBonus, speedBonus: p.speedBonus ?? old.speedBonus, play: p.play ?? old.play,
+    hitPointsBonus: p.hitPointsBonus ?? old.hitPointsBonus, speedBonus: p.speedBonus ?? old.speedBonus, play,
   });
 }
 
@@ -165,7 +173,7 @@ export function updateAdded(k: MockCompanions, id: string, p: CompanionPatch): M
   if (!old) throw apiError("not_found", `No companion has the id "${id}".`);
   const edits = editsFrom(old, p);
   if (p.creatureId !== undefined && p.creatureId !== old.creatureId && edits.play) {
-    edits.play = {...edits.play, damageTaken: 0, temporaryHp: 0, conditions: [], resources: edits.play.resources.map(r => ({...r, used: 0}))};
+    edits.play = {...edits.play, damageTaken: 0, temporaryHp: 0, conditions: [], concentration:null, resources: edits.play.resources.map(r => ({...r, used: 0}))};
   }
   const next: MockAddedCompanion = {
     ...edits, id, name: p.name === undefined ? old.name : checkedName(p.name),

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import type { CharacterSnapshot, CompanionFeature, CompanionState } from "../../api/contract";
-import type { CompanionPlay } from "../../api/types/character";
+import type { CompanionPatch, CompanionPlay } from "../../api/types/character";
 import { Button, IconButton } from "../../components";
 import { Expander } from "../../components/controls";
 import { useCharacter } from "../../state/CharacterContext";
 import { CompanionOverview } from "../manage/CompanionOverview";
 import { AmountControl } from "./AmountControl";
 import { companionAttack, companionDamage, companionHeal, companionHp, companionRest, playOf } from "./companionPlay";
+import { canSpend, traitCost } from "./companionCasting";
+import { CompanionSpellPanel } from "./CompanionSpellPanel";
 import { usePlayMutate } from "./playQueue";
 import { D20Button } from "./rolls/RollButton";
 import { useRoller } from "./rolls/RollContext";
@@ -16,15 +18,18 @@ import "../manage/companions.css";
 const abilities = {str:"Strength",dex:"Dexterity",con:"Constitution",int:"Intelligence",wis:"Wisdom",cha:"Charisma"} as const;
 const conditionNames = ["Blinded","Charmed","Deafened","Frightened","Grappled","Incapacitated","Invisible","Paralyzed","Petrified","Poisoned","Prone","Restrained","Stunned","Unconscious"];
 
-function FeatureList({title,features,companion,rolls=false}: {title:string;features:CompanionFeature[];companion:CompanionState;rolls?:boolean}) {
+function FeatureList({title,features,companion,rolls=false,activate,blocked}: {title:string;features:CompanionFeature[];companion:CompanionState;rolls?:boolean;activate?:(resourceId:string,cost:number)=>void;blocked?:boolean}) {
   const roller=useRoller();
   if (!features.length) return null;
   return <Expander title={title}><ul className="v5-list">{features.map((f,i)=>{
     const {modifier,expr,notation}=rolls?companionAttack(f.text):{modifier:null,expr:null,notation:null};
     const label=`${companion.name || "Companion"}: ${f.name}`;
+    const cost=traitCost(f);
+    const pool=cost && playOf(companion).resources.find(r=>r.id===cost.resourceId);
     const damage=expr?{label:`${label} damage`,expr}:null;
     return <li className="cmp-feature" key={i}><strong>{f.name}</strong><p>{f.text}</p>
       <div className="v5-inline">
+        {cost && activate && <><Button small disabled={blocked || !canSpend(playOf(companion),cost.resourceId,cost.cost)} onClick={()=>activate(cost.resourceId,cost.cost)}>Activate {f.name} ({cost.cost} {pool?.name ?? "missing resource"})</Button></>}
         {modifier!==null && <D20Button what={`${label} attack`} modifier={modifier} damage={damage} prefix="Attack"/>}
         {expr && <Button small onClick={()=>roller.dice({label:`${label} damage`,expr})}>Damage {notation}</Button>}
       </div>
@@ -39,11 +44,12 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
   const [condition,setCondition]=useState("");
   const p=playOf(c);
   const blocked=busy||pending;
-  const save=(play:CompanionPlay)=>{
+  const patch=(patch:CompanionPatch)=>{
     if(blocked)return;
     setPending(true);
-    void run((api,id)=>api.updateCompanion({characterId:id,companionId:c.id,patch:{play}})).finally(()=>setPending(false));
+    void run((api,id)=>api.updateCompanion({characterId:id,companionId:c.id,patch})).finally(()=>setPending(false));
   };
+  const save=(play:CompanionPlay)=>patch({play});
   const hp=companionHp(c);
   const knownHp=!c.hpNote && c.hp>=0;
   const availableConditions=[...new Set([...conditionNames,...s.play.conditions.map(t=>t.name)])].filter(name=>!p.conditions.includes(name));
@@ -97,7 +103,8 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
       <FeatureList title="Reactions" features={c.reactions} companion={c} rolls/>
       <Expander title="Saving Throws"><ul className="v5-list">{c.saves.map(r=><li key={r.name} className="v5-line"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} save`} modifier={r.bonus}/></li>)}</ul></Expander>
       <Expander title="Skills"><ul className="v5-list">{c.skills.map(r=><li key={r.name} className="v5-line"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} check`} modifier={r.bonus}/></li>)}</ul></Expander>
-      <FeatureList title="Traits" features={c.traits} companion={c}/>
+      <CompanionSpellPanel play={p} companion={c} blocked={blocked} patch={patch}/>
+      <FeatureList title="Traits" features={c.traits} companion={c} blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
       <FeatureList title="Defenses" features={c.defenses} companion={c}/>
       <Expander title="Senses and Movement">
         <p>Passive Perception: {c.passivePerception}</p><p>{c.senses || "No special senses"}</p>

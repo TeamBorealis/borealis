@@ -78,6 +78,37 @@ pub struct CompanionResource {
     pub maximum: u32,
     pub used: u32,
     pub recovery: CompanionRecovery,
+    /// A resource can represent spell slots of one level.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slot_level: Option<u8>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CompanionSpell {
+    pub id: String,
+    pub name: String,
+    pub level: u8,
+    pub at_will: bool,
+    pub uses_slots: bool,
+    pub concentration: bool,
+    pub payments: Vec<CompanionSpellPayment>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanionSpellPayment {
+    pub resource_id: String,
+    pub cost: u32,
+    pub cast_level: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompanionCast {
+    pub spell_id: String,
+    pub resource_id: Option<String>,
+    pub cast_level: u8,
 }
 
 /// Saved session state belongs to this companion, not its owner or creature definition.
@@ -89,6 +120,14 @@ pub struct CompanionPlay {
     pub temporary_hp: u32,
     pub conditions: Vec<String>,
     pub resources: Vec<CompanionResource>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spells: Vec<CompanionSpell>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub concentration: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spell_save_dc: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spell_attack_bonus: Option<i32>,
 }
 
 impl CompanionPlay {
@@ -97,12 +136,70 @@ impl CompanionPlay {
         *self == Self::default()
     }
 
+    /// Spend against the current saved balance, without replacing another pool's balance.
+    pub fn spend_resource(&mut self, id: &str, cost: u32) -> Result<(), CompanionError> {
+        let pool = self
+            .resources
+            .iter_mut()
+            .find(|p| p.id == id)
+            .ok_or_else(|| invalid("Companion resource not found.".into()))?;
+        if cost == 0 || cost > pool.maximum.saturating_sub(pool.used) {
+            return Err(invalid("Not enough companion resources.".into()));
+        }
+        pool.used += cost;
+        Ok(())
+    }
+
+    /// Validate the configured casting method and pay before changing concentration.
+    pub fn cast_spell(&mut self, cast: &CompanionCast) -> Result<(), CompanionError> {
+        let spell = self
+            .spells
+            .iter()
+            .find(|s| s.id == cast.spell_id)
+            .ok_or_else(|| invalid("Companion spell not found.".into()))?;
+        let concentrate = spell.concentration;
+        if cast.cast_level < spell.level || cast.cast_level > 9 {
+            return Err(invalid("Invalid casting level.".into()));
+        }
+        if let Some(id) = &cast.resource_id {
+            let pool = self
+                .resources
+                .iter()
+                .find(|p| &p.id == id)
+                .ok_or_else(|| invalid("Companion resource not found.".into()))?;
+            let cost = if spell.uses_slots
+                && pool.slot_level == Some(cast.cast_level)
+                && spell.level > 0
+            {
+                1
+            } else {
+                if pool.slot_level.is_some() {
+                    return Err(invalid("Invalid spell slot casting method.".into()));
+                }
+                spell
+                    .payments
+                    .iter()
+                    .find(|p| &p.resource_id == id && p.cast_level == cast.cast_level)
+                    .map(|p| p.cost)
+                    .ok_or_else(|| invalid("That resource cannot cast this spell.".into()))?
+            };
+            self.spend_resource(id, cost)?;
+        } else if !spell.at_will || cast.cast_level != spell.level {
+            return Err(invalid("This spell needs a casting resource.".into()));
+        }
+        if concentrate {
+            self.concentration = Some(cast.spell_id.clone());
+        }
+        Ok(())
+    }
+
     /// Bounds play-time data and refuses duplicate pool identifiers.
     pub fn validated(self) -> Result<Self, CompanionError> {
         if self.damage_taken > 99999
             || self.temporary_hp > 99999
             || self.conditions.len() > 30
             || self.resources.len() > 30
+            || self.spells.len() > 100
         {
             return Err(invalid("Companion play values exceed their limits.".into()));
         }
@@ -110,17 +207,49 @@ impl CompanionPlay {
         for condition in &self.conditions {
             check_name("Condition", condition)?;
         }
+        let mut slot_levels = std::collections::BTreeSet::new();
         for pool in &self.resources {
             check_name("Resource name", &pool.name)?;
             check_name("Resource ID", &pool.id)?;
             if !ids.insert(&pool.id)
                 || !(1..=9999).contains(&pool.maximum)
                 || pool.used > pool.maximum
+                || pool
+                    .slot_level
+                    .is_some_and(|l| !(1..=9).contains(&l) || !slot_levels.insert(l))
             {
                 return Err(invalid(
                     "Companion resources need unique IDs and valid balances.".into(),
                 ));
             }
+        }
+        let mut spell_ids = std::collections::BTreeSet::new();
+        for spell in &self.spells {
+            check_text("Spell ID", &spell.id, 256)?;
+            check_text("Spell name", &spell.name, 256)?;
+            let mut payments = std::collections::BTreeSet::new();
+            if spell.id.trim().is_empty()
+                || spell.name.trim().is_empty()
+                || !spell_ids.insert(&spell.id)
+                || spell.level > 9
+                || spell.payments.len() > 30
+                || spell.payments.iter().any(|p| {
+                    p.resource_id.trim().is_empty()
+                        || !(1..=9999).contains(&p.cost)
+                        || p.cast_level < spell.level
+                        || p.cast_level > 9
+                        || !payments.insert((&p.resource_id, p.cast_level))
+                })
+            {
+                return Err(invalid("Invalid companion spell or casting method.".into()));
+            }
+        }
+        if self.spell_save_dc.is_some_and(|dc| !(1..=99).contains(&dc))
+            || self
+                .spell_attack_bonus
+                .is_some_and(|b| !(-99..=99).contains(&b))
+        {
+            return Err(invalid("Invalid companion casting statistics.".into()));
         }
         Ok(self)
     }
