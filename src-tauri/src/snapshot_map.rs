@@ -605,6 +605,13 @@ fn slots(snap: &Engine) -> (Vec<SelectionSlot>, SelectionProgress) {
             left_out: s.left_out.as_ref().map(other_edition),
             problem: s.problem.as_ref().map(|p| p.message.clone()),
             prerequisites_unmet: s.prerequisites_unmet,
+            selection_budget: s.selection_budget.as_ref().map(|b| crate::dto::SelectionBudgetSummary {
+                name: b.name.clone(),
+                maximum: b.maximum,
+                spent: b.spent,
+                remaining: b.remaining,
+                exceeded: b.exceeded,
+            }),
         });
     }
     ranked.sort();
@@ -681,6 +688,7 @@ mod tests {
                     level: None,
                     edition: None,
                     prerequisites_unmet: false,
+                    selection_cost: None,
                 })
                 .collect(),
             replaceable: false,
@@ -690,6 +698,7 @@ mod tests {
             left_out: None,
             problem: None,
             prerequisites_unmet: false,
+            selection_budget: None,
         }
     }
 

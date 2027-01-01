@@ -571,6 +571,7 @@ fn list_option(item: i64, text: &str, source: &str) -> SlotOptionBase {
         edition_notes: Vec::new(),
         bundled: false,
         prerequisites_unmet: false,
+        selection_cost: None,
     }
 }
 
@@ -730,6 +731,7 @@ fn row_option(store: &ContentStore, row: &[Candidate<'_, OptionRef>]) -> Option<
         .map(|c| SlotOptionBase {
             bundled: c.bundled,
             prerequisites_unmet: c.option.prerequisites_unmet,
+            selection_cost: c.option.selection_cost,
             ..element_option(summary(store, c.element), c.option.edition.as_ref())
         })
         .collect();
@@ -752,6 +754,7 @@ fn element_option(summary: ElementSummary, badge: Option<&EditionBadge>) -> Slot
         edition_notes: badge.map(|b| b.notes.clone()).unwrap_or_default(),
         bundled: false,
         prerequisites_unmet: false,
+        selection_cost: None,
     }
 }
 

@@ -194,6 +194,8 @@ export interface SlotOptionBase extends ElementSummary {
   bundled?: boolean;
   /** HR3 (GitHub #24): present (true) when only a prerequisite house rule offers the option ("prerequisites not met"). */
   prerequisitesUnmet?: boolean;
+  /** Point cost in the slot's shared selection budget, when applicable. */
+  selectionCost?: number;
 }
 /** A picker row: one name (B-55, specs/version-rows-and-filters.md). Its own fields are its default version. */
 export interface SlotOption extends SlotOptionBase {

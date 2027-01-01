@@ -1,4 +1,4 @@
-import type { PlayCondition, PlayExhaustion, PlayResource, PlayToggle } from "../../api/contract";
+import type { PlayCondition, PlayExhaustion, PlayResource, PlayToggle, SelectionBudgetSummary } from "../../api/contract";
 import { Button, EmptyState, IconButton, SafeHtml, Switch } from "../../components";
 import { Expander } from "../../components/controls";
 import { Tag } from "../ai/Panes";
@@ -85,6 +85,34 @@ function ResourceRow({ r, state, selected, onSelect }: { r: PlayResource; state?
         {state && <StateSwitch t={state} />}
       </span>
     </li>
+  );
+}
+
+/** Shared selection-point pools. Values come from the engine's slot snapshots, not a second UI counter. */
+export function SelectionBudgetsCard({ budgets }: { budgets: SelectionBudgetSummary[] }) {
+  if (budgets.length === 0) return null;
+  return (
+    <Expander title="Selection budgets">
+      <ul className="v5-list" aria-label="Selection budgets">
+        {budgets.map((budget) => {
+          const max = Math.max(1, budget.maximum);
+          const used = Math.min(Math.max(0, budget.spent), max);
+          const status = budget.exceeded
+            ? `Over budget by ${budget.spent - budget.maximum} points`
+            : `${budget.remaining} points remaining`;
+          return (
+            <li key={budget.name} className="v5-line">
+              <div className="v5-row grow">
+                <span className="grow">{budget.name}</span>
+                <span className="meta">{budget.spent} / {budget.maximum} points</span>
+              </div>
+              <progress max={max} value={used} aria-label={`${budget.name} points spent`} />
+              <p className={budget.exceeded ? "error-text" : "meta"}>{status}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </Expander>
   );
 }
 

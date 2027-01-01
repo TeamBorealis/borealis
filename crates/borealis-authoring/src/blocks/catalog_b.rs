@@ -87,6 +87,26 @@ const RESOURCE_MAX: C = C::Variant(&[
 
 /// Uses & resources, Attacks & damage, Defence & saves, Checks & movement, Core rules only.
 pub(super) const CUSTOM: &[BlockSpec] = &[
+    gated(
+        "selection_budget",
+        "Shared selection-point budget",
+        G::Basic,
+        &[
+            f("name", "Budget name", C::Text).req(),
+            f("maximum", "Maximum points", C::Text)
+                .req()
+                .help("Enter a number, class_level/owner_level, level/total_level, class:<name>, or stat:<name>."),
+        ],
+    ),
+    plain(
+        "selection_cost",
+        "Selection point cost",
+        G::Basic,
+        &[
+            f("budget", "Budget name", C::Text).req(),
+            f("cost", "Points", C::Number { min: 1, max: 999 }).req(),
+        ],
+    ),
     common(gated(
         "resource",
         "Limited uses / pool",
