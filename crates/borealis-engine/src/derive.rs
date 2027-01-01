@@ -478,7 +478,22 @@ impl<'u> Evaluation<'u> {
                         !self.graph.slot_has_options(id, si)
                     })
                     && self.graph.slot_all_known(id, si);
+                // A valid point pool with no affordable choices is complete, even when
+                // the caller omits option lists. A missing or overdrawn pool is not complete.
+                let selection_budget = crate::selection_budgets::snapshot(&self.graph, id, si);
+                let budget_complete = !satisfied
+                    && !rule.is_list()
+                    && selection_budget.as_ref().is_some_and(|budget| {
+                        !budget.exceeded
+                            && (budget.remaining == 0
+                                || if include_options {
+                                    options.is_empty()
+                                } else {
+                                    !self.graph.slot_has_options(id, si)
+                                })
+                    });
                 let empty_reason = (include_options
+                    && !budget_complete
                     && options.is_empty()
                     && !satisfied
                     && !all_known
@@ -540,10 +555,7 @@ impl<'u> Evaluation<'u> {
                         })
                         .map(|i| (i.id, i.text.clone()))
                         .collect(),
-                    requires_selection: !optional
-                        && !satisfied
-                        && !all_known
-                        && !(rule.budget.is_some() && options.is_empty()),
+                    requires_selection: !optional && !satisfied && !all_known && !budget_complete,
                     all_known,
                     locked,
                     default,
@@ -563,7 +575,7 @@ impl<'u> Evaluation<'u> {
                     left_out,
                     problem,
                     prerequisites_unmet,
-                    selection_budget: crate::selection_budgets::snapshot(&self.graph, id, si),
+                    selection_budget,
                 });
             }
         }

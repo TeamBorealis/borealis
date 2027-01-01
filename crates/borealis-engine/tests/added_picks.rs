@@ -45,6 +45,12 @@ fn engine() -> &'static Engine {
                      {"kind": "selection_budget", "name": "shared", "maximum": 3},
                      {"kind": "select", "type": "Feat", "name": "Shared B", "budget": "shared"}
                    ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_ONE", "name": "Budget One", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "one", "maximum": 1},
+                     {"kind": "select", "type": "Feat", "name": "First Pick", "budget": "one"},
+                     {"kind": "select", "type": "Feat", "name": "Second Pick", "budget": "one"}
+                   ]}),
             json!({"id": "ID_TB_FEAT_BUDGET_ZERO", "name": "Budget Zero", "type": "Feat", "source": BOOK,
                    "rules": [
                      {"kind": "selection_budget", "name": "zero", "maximum": 0},
@@ -470,14 +476,42 @@ fn selection_budgets_combine_contributions_and_explain_unusable_pools() {
     let zero = slot("ID_TB_FEAT_BUDGET_ZERO", "Zero Picks");
     assert!(zero.options.is_empty());
     assert!(!zero.requires_selection);
+    assert!(zero.empty_reason.is_none());
 
     // An unknown budget name is visible as a content problem, not treated as unlimited.
     let unknown = slot("ID_TB_FEAT_BUDGET_UNKNOWN", "Unknown Picks");
     assert!(unknown.options.is_empty());
+    assert!(unknown.requires_selection);
     assert!(unknown.problem.as_ref().unwrap().message.contains("not declared"));
 
     // An unreadable maximum is also surfaced and does not remove the limit.
     let invalid = slot("ID_TB_FEAT_BUDGET_INVALID", "Invalid Picks");
     assert!(invalid.options.is_empty());
+    assert!(invalid.requires_selection);
     assert!(invalid.problem.as_ref().unwrap().message.contains("unreadable maximum"));
+}
+
+
+#[test]
+fn selection_budget_completion_matches_full_and_light_snapshots() {
+    let e = engine();
+    let hero = wizard(1, 10);
+    let mut s = add(&hero, AddedKind::Feat, "ID_TB_FEAT_BUDGET_ONE", None);
+    s = add(&s, AddedKind::Feat, "ID_TB_FEAT_BUDGET_ZERO", None);
+    let first = e.derive(&s).slots.into_iter().find(|slot| slot.name == "First Pick").unwrap();
+    assert!(first.options.iter().any(|o| o.id == PLAIN));
+    let assert_required = |state: &CharacterState, expected: bool| {
+        for include_options in [true, false] {
+            let snap = e.derive_with(state, include_options);
+            let second = snap.slots.iter().find(|slot| slot.name == "Second Pick").unwrap();
+            assert_eq!(second.requires_selection, expected, "include_options={include_options}");
+            let zero = snap.slots.iter().find(|slot| slot.name == "Zero Picks").unwrap();
+            assert!(!zero.requires_selection, "include_options={include_options}");
+        }
+    };
+    assert_required(&s, true);
+    s = commands::select(e, &s, &first.key, Choice::Element(PLAIN.into())).unwrap().state;
+    assert_required(&s, false);
+    s = commands::clear(e, &s, &first.key).unwrap().state;
+    assert_required(&s, true);
 }
