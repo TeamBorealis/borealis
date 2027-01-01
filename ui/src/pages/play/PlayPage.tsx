@@ -3,6 +3,7 @@ import type { CharacterSnapshot, SelectionBudgetSummary } from "../../api/contra
 import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
+import { CompanionsPanel } from "./CompanionsPanel";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { ActionDetail, type ActionPick, ActionsPanel, actionTitle } from "./ActionsPanel";
 import { HitDiceCard } from "./DiceCards";
@@ -30,6 +31,7 @@ function tabsFor(s: CharacterSnapshot) {
     { id: "abilities", label: "Abilities" },
     { id: "actions", label: "Actions" },
     ...(s.spellcasting.classes.length > 0 ? [{ id: "spells", label: "Spells" }] : []),
+    ...((s.companions?.length??0)>0 ? [{id:"companions",label:"Companions"}] : []),
     { id: "traits", label: "Traits" },
   ];
 }
@@ -109,6 +111,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<ActionDetail s={s} pick={action} />} list={<div className="pr-cols"><RollBar s={s} /><ActionsPanel s={s} selected={action} onSelect={setAction} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
+    companions: () => <CompanionsPanel s={s} />,
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
       list={<>{statRow}<FeaturesCard features={play.features} selectedId={featId} onSelect={setFeatId} />
         <DefensesCard play={play} /><SensesCard play={play} /><SituationalCard play={play} /></>} />,

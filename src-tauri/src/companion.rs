@@ -233,7 +233,9 @@ mod tests {
             defenses: Vec::new(),
             traits: Vec::new(),
             actions: Vec::new(),
+            bonus_actions: Vec::new(),
             reactions: Vec::new(),
+            play: Default::default(),
         };
         assert!(sheet_block(&state(None)).is_none());
         let creature = ElementRef {

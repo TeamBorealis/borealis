@@ -326,7 +326,9 @@ pub struct CompanionState {
     /// Traits granted by active class, subclass, feat, or other content features.
     pub granted_traits: Vec<CompanionFeature>,
     pub actions: Vec<CompanionFeature>,
+    pub bonus_actions: Vec<CompanionFeature>,
     pub reactions: Vec<CompanionFeature>,
+    pub play: borealis_character::companions::CompanionPlay,
     /// The user's notes.
     pub notes: String,
     /// The traits the user wrote (also at the end of `traits`).

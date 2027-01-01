@@ -71,6 +71,7 @@ fn edits_from(map: &mut Map<String, Value>) -> CompanionEdits {
         armor_class_bonus: take_bonus(map, "armor_class_bonus"),
         hit_points_bonus: take_bonus(map, "hit_points_bonus"),
         speed_bonus: take_bonus(map, "speed_bonus"),
+        play: super::CompanionPlay::from_saved(map.remove("play").unwrap_or(Value::Null)),
     }
 }
 

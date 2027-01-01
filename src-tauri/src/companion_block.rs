@@ -47,6 +47,7 @@ pub struct CompanionBlock {
     pub lines: StatLines,
     pub traits: Vec<CompanionFeature>,
     pub actions: Vec<CompanionFeature>,
+    pub bonus_actions: Vec<CompanionFeature>,
     pub reactions: Vec<CompanionFeature>,
 }
 
@@ -130,6 +131,7 @@ pub fn monster_block(m: &MonsterData) -> CompanionBlock {
         lines: monster_lines(m),
         traits: m.traits.iter().map(feature).collect(),
         actions: m.actions.iter().map(feature).collect(),
+        bonus_actions: m.bonus_actions.iter().map(feature).collect(),
         reactions: m.reactions.iter().map(feature).collect(),
     }
 }
@@ -204,6 +206,7 @@ pub fn element_block(el: &Element, lookup: &dyn Fn(&str) -> Option<Element>) -> 
         lines: element_lines(el, proficiency),
         traits: linked(el, "traits", lookup),
         actions: linked(el, "actions", lookup),
+        bonus_actions: linked(el, "bonus-actions", lookup),
         reactions: linked(el, "reactions", lookup),
     }
 }

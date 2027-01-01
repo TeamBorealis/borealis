@@ -65,6 +65,7 @@ fn full() -> Companions {
         armor_class_bonus: 1,
         hit_points_bonus: 0,
         speed_bonus: 10,
+        play: Default::default(),
     };
     let owl = AddedCompanion {
         id: "companion-1".into(),
@@ -151,4 +152,30 @@ fn the_aurora_import_of_a_companion_is_unchanged() {
     let saved = c.to_json_string().expect("save");
     assert!(!saved.contains("\"companions\""));
     assert_eq!(Character::from_json_str(&saved).expect("reload"), c);
+}
+
+#[test]
+fn companion_play_is_independent_persistent_and_old_saves_keep_defaults() {
+    use borealis_character::companions::{CompanionPlay, CompanionRecovery, CompanionResource};
+    let mut companions = full();
+    companions.added[0].edits.play = CompanionPlay {
+        damage_taken: 3,
+        temporary_hp: 2,
+        conditions: vec!["Prone".into()],
+        resources: vec![CompanionResource {
+            id: "focus".into(),
+            name: "Focus".into(),
+            maximum: 4,
+            used: 2,
+            recovery: CompanionRecovery::ShortRest,
+        }],
+    };
+    let json = serde_json::to_value(&companions).unwrap();
+    let loaded = Companions::from_value(json);
+    assert_eq!(loaded, companions);
+    assert!(loaded.granted.play.is_empty());
+    assert!(loaded.added[1].edits.play.is_empty());
+    let mut bad = loaded.added[0].edits.play.clone();
+    bad.resources[0].used = 5;
+    assert!(bad.validated().is_err());
 }

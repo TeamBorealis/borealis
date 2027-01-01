@@ -1,4 +1,4 @@
-import type { AbilityRecord, CompanionFeature, CompanionPatch, CompanionState, ElementType } from "../types";
+import type { AbilityRecord, CompanionFeature, CompanionPlay, CompanionPatch, CompanionState, ElementType } from "../types";
 import type { MockElement } from "./data-types";
 import { apiError } from "./errors";
 import { type MockCharacter, mod } from "./state";
@@ -13,7 +13,7 @@ const MAX_BONUS = 99;
 export const GRANTED_ID = "granted";
 
 /** The user's notes, traits and bonuses on one companion. */
-export interface MockCompanionEdits { notes: string; traits: CompanionFeature[]; armorClassBonus: number; hitPointsBonus: number; speedBonus: number }
+export interface MockCompanionEdits { notes: string; traits: CompanionFeature[]; armorClassBonus: number; hitPointsBonus: number; speedBonus: number; play?: CompanionPlay }
 /** A companion added by hand. */
 export interface MockAddedCompanion extends MockCompanionEdits { id: string; creatureId: string | null; name: string; portrait: string | null }
 /** What the mock keeps about a character's companions (the backend's top-level `companions` plus the granted creature). */
@@ -81,7 +81,7 @@ function stateOf(id: string, granted: boolean, creatureId: string | null, name: 
     flySpeed: c?.fly ?? 0, climbSpeed: 0, swimSpeed: 0, burrowSpeed: 0, skills, passivePerception: 10 + perception,
     saves: SAVES.map(([k, n, ability]) => ({ name: n, ability, bonus: mod(abilities[k]) })),
     senses: c?.senses ?? "", languages: "—", defenses: [],
-    traits: [...(c?.traits ?? []), ...e.traits], actions: c?.actions ?? [], reactions: [],
+    traits: [...(c?.traits ?? []), ...e.traits], actions: c?.actions ?? [], bonusActions: [], reactions: [], play: e.play,
     notes: e.notes, customTraits: e.traits, armorClassBonus: e.armorClassBonus, hitPointsBonus: e.hitPointsBonus, speedBonus: e.speedBonus,
   };
 }
@@ -117,7 +117,14 @@ function checkedEdits(e: MockCompanionEdits): MockCompanionEdits {
   for (const b of [e.armorClassBonus, e.hitPointsBonus, e.speedBonus]) {
     if (!Number.isInteger(b) || Math.abs(b) > MAX_BONUS) throw invalid(`Bonuses must be whole numbers between -${MAX_BONUS} and ${MAX_BONUS}.`);
   }
-  return { ...e, notes: e.notes.trimEnd(), traits: e.traits.map((t) => ({ name: t.name.trim(), text: t.text.trimEnd() })) };
+  if (e.play) {
+    const { damageTaken, temporaryHp, conditions, resources } = e.play;
+    if (![damageTaken, temporaryHp].every(n => Number.isInteger(n) && n >= 0 && n <= 99999) ||
+      conditions.length > 30 || resources.length > 30 || new Set(resources.map(r => r.id)).size !== resources.length ||
+      resources.some(r => !r.id.trim() || !r.name.trim() || !Number.isInteger(r.maximum) || r.maximum < 1 || r.maximum > 9999 || !Number.isInteger(r.used) || r.used < 0 || r.used > r.maximum))
+      throw invalid("Invalid companion play state.");
+  }
+  return { ...e, notes: e.notes.trimEnd(), traits: e.traits.map((t) => ({ ...t, name: t.name.trim(), text: t.text.trimEnd() })) };
 }
 
 function checkedCreature(id: string | null | undefined): string | null {
@@ -129,7 +136,7 @@ function checkedCreature(id: string | null | undefined): string | null {
 function editsFrom(old: MockCompanionEdits, p: CompanionPatch): MockCompanionEdits {
   return checkedEdits({
     notes: p.notes ?? old.notes, traits: p.traits ?? old.traits, armorClassBonus: p.armorClassBonus ?? old.armorClassBonus,
-    hitPointsBonus: p.hitPointsBonus ?? old.hitPointsBonus, speedBonus: p.speedBonus ?? old.speedBonus,
+    hitPointsBonus: p.hitPointsBonus ?? old.hitPointsBonus, speedBonus: p.speedBonus ?? old.speedBonus, play: p.play ?? old.play,
   });
 }
 
@@ -156,8 +163,12 @@ export function updateGranted(k: MockCompanions, p: CompanionPatch): MockCompani
 export function updateAdded(k: MockCompanions, id: string, p: CompanionPatch): MockCompanions {
   const old = k.added.find((a) => a.id === id);
   if (!old) throw apiError("not_found", `No companion has the id "${id}".`);
+  const edits = editsFrom(old, p);
+  if (p.creatureId !== undefined && p.creatureId !== old.creatureId && edits.play) {
+    edits.play = {...edits.play, damageTaken: 0, temporaryHp: 0, conditions: [], resources: edits.play.resources.map(r => ({...r, used: 0}))};
+  }
   const next: MockAddedCompanion = {
-    ...editsFrom(old, p), id, name: p.name === undefined ? old.name : checkedName(p.name),
+    ...edits, id, name: p.name === undefined ? old.name : checkedName(p.name),
     portrait: p.portrait === undefined ? old.portrait : p.portrait, creatureId: p.creatureId === undefined ? old.creatureId : checkedCreature(p.creatureId),
   };
   return { ...k, added: k.added.map((a) => (a.id === id ? next : a)) };

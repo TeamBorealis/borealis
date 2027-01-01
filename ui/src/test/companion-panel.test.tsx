@@ -28,7 +28,7 @@ async function open(companion: CompanionState) {
 }
 
 describe("the Manage > Companion tab", () => {
-  it("holds the header, the sentence, Companion Name and Companions Gallery, and no statistics or CR", async () => {
+  it("holds the identity, combat overview, name and gallery without a redundant CR tile", async () => {
     const user = await open(base);
     await user.click(await screen.findByRole("tab", { name: "Companion" }));
     const section = await screen.findByRole("region", { name: "COMPANION" });
@@ -37,6 +37,8 @@ describe("the Manage > Companion tab", () => {
     expect(within(section).getByRole("button", { name: "Companions Gallery" }).classList.contains("mg-tool")).toBe(true);
     expect(within(section).queryByText("CR")).toBeNull();
     expect(within(section).queryByText("AC")).toBeNull();
+    expect(within(section).getByText("Armor Class")).toBeTruthy();
+    expect(within(section).getByText("9 / 9")).toBeTruthy();
   });
 
   // U18 (approved addition, like U8): Aurora hides the tab without a companion; Borealis always shows it so any character can add one (#13).

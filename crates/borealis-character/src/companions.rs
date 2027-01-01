@@ -60,6 +60,81 @@ pub struct CompanionTrait {
     pub extra: BTreeMap<String, Value>,
 }
 
+/// How a companion resource replenishes; manual is useful for independent creatures.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompanionRecovery {
+    #[default]
+    Manual,
+    ShortRest,
+    LongRest,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CompanionResource {
+    pub id: String,
+    pub name: String,
+    pub maximum: u32,
+    pub used: u32,
+    pub recovery: CompanionRecovery,
+}
+
+/// Saved session state belongs to this companion, not its owner or creature definition.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CompanionPlay {
+    /// Damage taken, rather than absolute HP, preserves wounds when derived max HP changes.
+    pub damage_taken: u32,
+    pub temporary_hp: u32,
+    pub conditions: Vec<String>,
+    pub resources: Vec<CompanionResource>,
+}
+
+impl CompanionPlay {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Bounds play-time data and refuses duplicate pool identifiers.
+    pub fn validated(self) -> Result<Self, CompanionError> {
+        if self.damage_taken > 99999
+            || self.temporary_hp > 99999
+            || self.conditions.len() > 30
+            || self.resources.len() > 30
+        {
+            return Err(invalid("Companion play values exceed their limits.".into()));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for condition in &self.conditions {
+            check_name("Condition", condition)?;
+        }
+        for pool in &self.resources {
+            check_name("Resource name", &pool.name)?;
+            check_name("Resource ID", &pool.id)?;
+            if !ids.insert(&pool.id)
+                || !(1..=9999).contains(&pool.maximum)
+                || pool.used > pool.maximum
+            {
+                return Err(invalid(
+                    "Companion resources need unique IDs and valid balances.".into(),
+                ));
+            }
+        }
+        Ok(self)
+    }
+
+    /// Invalid saved play data is repaired without losing the companion's other edits.
+    #[must_use]
+    pub fn from_saved(value: Value) -> Self {
+        serde_json::from_value::<Self>(value)
+            .ok()
+            .and_then(|p| p.validated().ok())
+            .unwrap_or_default()
+    }
+}
+
 /// The user's edits on one companion: notes, traits and simple bonuses.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct CompanionEdits {
@@ -78,6 +153,9 @@ pub struct CompanionEdits {
     /// Added to the creature's walking speed (feet).
     #[serde(skip_serializing_if = "is_zero")]
     pub speed_bonus: i32,
+    /// Session state, absent in old character files.
+    #[serde(skip_serializing_if = "CompanionPlay::is_empty")]
+    pub play: CompanionPlay,
 }
 
 /// A companion the user added by hand.
@@ -159,6 +237,7 @@ impl CompanionEdits {
     /// # Errors
     /// [`CompanionError::Invalid`] naming the first value out of range.
     pub fn validated(self) -> Result<Self, CompanionError> {
+        self.play.clone().validated()?;
         check_text("Notes", &self.notes, MAX_COMPANION_NOTES)?;
         if self.traits.len() > MAX_COMPANION_TRAITS {
             return Err(invalid(format!(

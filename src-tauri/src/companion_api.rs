@@ -71,6 +71,12 @@ fn creature(hub: &ContentHub, value: &Value) -> ApiResult<String> {
 /// The edits after one patch key, or `None` when the key is not an edit key.
 fn edit(old: &CompanionEdits, key: &str, value: &Value) -> ApiResult<Option<CompanionEdits>> {
     let new = match key {
+        "play" => CompanionEdits {
+            play: serde_json::from_value::<borealis_character::companions::CompanionPlay>(value.clone())
+                .map_err(|_| ApiError::invalid("Invalid companion play state."))?
+                .validated().map_err(api_error)?,
+            ..old.clone()
+        },
         "notes" => CompanionEdits {
             notes: text(key, value)?,
             ..old.clone()
@@ -135,7 +141,18 @@ fn patched(
         match key.as_str() {
             "name" => new.name = validated_name(&text(key, value)?).map_err(api_error)?,
             "portrait" => new.portrait = portrait(value)?,
-            "creatureId" => new.creature = creature(hub, value)?,
+            "creatureId" => {
+                let next = creature(hub, value)?;
+                if next != new.creature {
+                    new.edits.play.damage_taken = 0;
+                    new.edits.play.temporary_hp = 0;
+                    new.edits.play.conditions.clear();
+                    for pool in &mut new.edits.play.resources {
+                        pool.used = 0;
+                    }
+                }
+                new.creature = next;
+            }
             _ => new.edits = edit(&new.edits, key, value)?.ok_or_else(|| unknown(key))?,
         }
     }
