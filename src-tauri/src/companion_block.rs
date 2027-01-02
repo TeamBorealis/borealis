@@ -47,6 +47,7 @@ pub struct CompanionBlock {
     pub lines: StatLines,
     pub traits: Vec<CompanionFeature>,
     pub actions: Vec<CompanionFeature>,
+    pub bonus_actions: Vec<CompanionFeature>,
     pub reactions: Vec<CompanionFeature>,
 }
 
@@ -101,6 +102,12 @@ fn feature(f: &Feature) -> CompanionFeature {
     CompanionFeature {
         name: f.name.clone(),
         text: plain_text(&f.text),
+        effects: f
+            .spellcasting
+            .as_ref()
+            .map(|block| vec![serde_json::json!({"kind":"spellcasting_block","block":block})])
+            .unwrap_or_default(),
+        ..CompanionFeature::default()
     }
 }
 
@@ -129,6 +136,7 @@ pub fn monster_block(m: &MonsterData) -> CompanionBlock {
         lines: monster_lines(m),
         traits: m.traits.iter().map(feature).collect(),
         actions: m.actions.iter().map(feature).collect(),
+        bonus_actions: m.bonus_actions.iter().map(feature).collect(),
         reactions: m.reactions.iter().map(feature).collect(),
     }
 }
@@ -178,6 +186,7 @@ fn linked(
                 .and_then(|s| s.descriptions.first())
                 .map_or_else(|| plain_text(&e.description), |d| plain_text(&d.text)),
             name: e.name,
+            ..CompanionFeature::default()
         })
         .collect()
 }
@@ -202,6 +211,7 @@ pub fn element_block(el: &Element, lookup: &dyn Fn(&str) -> Option<Element>) -> 
         lines: element_lines(el, proficiency),
         traits: linked(el, "traits", lookup),
         actions: linked(el, "actions", lookup),
+        bonus_actions: linked(el, "bonus-actions", lookup),
         reactions: linked(el, "reactions", lookup),
     }
 }

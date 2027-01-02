@@ -31,7 +31,7 @@ export const otherSpellCastable = (spell: SpellEntry, play: PlayState): boolean 
   spell.level > 0 && (Boolean(spell.noSlot) || freeCastOf(spell, play) !== null);
 
 /** The slots a spell of `level` can use now: every pool of that level or higher with a slot left (GitHub #14). */
-export function slotChoices(level: number, play: PlayState): CastChoice[] {
+export function slotChoices(level: number, play: Pick<PlayState, "spellSlots" | "pactSlots">): CastChoice[] {
   const normal = play.spellSlots
     .filter((s) => s.level >= level && s.used < s.max)
     .map((s): CastChoice => ({ kind: "slot", level: s.level, pact: false, left: s.max - s.used }));

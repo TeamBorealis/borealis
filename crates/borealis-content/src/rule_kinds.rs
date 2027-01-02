@@ -193,6 +193,19 @@ pub const REST_TIMING: &str = "rest/level timing of a re-pick or a recovery is n
 pub const IMPLIED: &str = "implied by another field or by the engine model";
 
 /// Every custom rule kind the engine reads, sorted by kind.
+const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
+const COMPANION_STATS: &[&str] = &[
+    "armor_class",
+    "hit_points",
+    "speed",
+    "strength",
+    "dexterity",
+    "constitution",
+    "intelligence",
+    "wisdom",
+    "charisma",
+];
+
 pub const KNOWN_KINDS: &[KindSpec] = &[
     k(
         "ability_distribution",
@@ -277,6 +290,23 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         COMBAT,
         true,
         &["applies_to", "floor", "d20_floor"],
+    ),
+    k("companion_improvement_cost", "companion_list", false, &["budget", "cost"]).shape(&["budget", "cost"], &[]),
+    k("companion_improvements", "companion_list", true, &["name", "target", "budget", "maximum", "scale", "options"]).shape(&["name", "target", "maximum", "options"], &[("target", COMPANION_TARGETS)]),
+    k("companion_resource", "companion_list", true, &["id", "name", "target", "maximum", "scale", "recovery", "slot_level", "recharge_min"]).shape(&["id", "name", "target", "maximum"], &[("target", COMPANION_TARGETS), ("recovery", &["manual", "short_rest", "long_rest", "recharge"])]),
+    k("companion_spell", "companion_list", true, &["target", "spell", "method", "resource_id", "cost", "cast_level", "scale"]).shape(&["target", "spell", "method"], &[("target", COMPANION_TARGETS), ("method", &["at_will", "slots", "resource"])]),
+    k(
+        "companion_trait",
+        "companion_list",
+        true,
+        &["name", "text", "target", "effect", "resource_cost", "action"],
+    )
+    .shape(
+        &["name", "target"],
+        &[
+            ("target", COMPANION_TARGETS),
+            ("effect.stat", COMPANION_STATS),
+        ],
     ),
     k("condition_immunity", COMBAT, true, &["conditions"]),
     k(
@@ -595,6 +625,10 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         false,
         &["name", "options", "level"],
     ),
+    k("selection_budget", "selection_budgets", true, &["name", "maximum"])
+        .shape(&["name", "maximum"], &[]),
+    k("selection_cost", "selection_budgets", false, &["budget", "cost"])
+        .shape(&["budget", "cost"], &[]),
     k("sense", COMBAT, true, &["sense", "range", "note"]),
     k("skill_bonus", ATTACK, true, &["skills", "value", "minimum"]),
     ku(

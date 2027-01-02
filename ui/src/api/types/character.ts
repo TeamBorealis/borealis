@@ -106,6 +106,16 @@ export interface SelectionSlot {
   problem: string | null;
   /** HR3: the chosen feat or multiclass does not meet its prerequisites (taken under a prerequisite house rule). */
   prerequisitesUnmet: boolean;
+  /** Shared selection-point budget used by this slot, if any. */
+  selectionBudget?: SelectionBudgetSummary | null;
+}
+
+export interface SelectionBudgetSummary {
+  name: string;
+  maximum: number;
+  spent: number;
+  remaining: number;
+  exceeded: boolean;
 }
 
 /** Why an open slot offers nothing (U14, GitHub #10). */
@@ -501,6 +511,46 @@ export interface AttackAbilityLine {
   damage: string;
 }
 
+export type CompanionRecovery = "manual" | "short_rest" | "long_rest" | "recharge";
+export interface CompanionResource {
+  id: string;
+  name: string;
+  maximum: number;
+  used: number;
+  recovery: CompanionRecovery;
+  slotLevel?: number;
+  source?: string;
+  rechargeMin?: number;
+}
+export interface CompanionSpellPayment { resourceId: string; cost: number; castLevel: number }
+export interface CompanionSpell {
+  id: string;
+  name: string;
+  level: number;
+  atWill: boolean;
+  usesSlots: boolean;
+  concentration: boolean;
+  payments: CompanionSpellPayment[];
+  source?: string;
+}
+export interface CompanionCast { spellId: string; resourceId?: string; castLevel: number }
+
+export interface CompanionImprovementOption { id: string; name: string; cost: number; selected: boolean; eligible: boolean }
+export interface CompanionImprovementGroup { id: string; name: string; maximum: number; spent: number; options: CompanionImprovementOption[] }
+export interface CompanionPlay {
+  damageTaken: number;
+  temporaryHp: number;
+  conditions: string[];
+  resources: CompanionResource[];
+  spells?: CompanionSpell[];
+  concentration?: string | null;
+  spellSaveDc?: number | null;
+  spellAttackBonus?: number | null;
+  sharedRest?: boolean;
+  improvementChoices?: Record<string, string[]>;
+  improvementGroups?: CompanionImprovementGroup[];
+}
+
 export interface CompanionState {
   /** `granted` for the companion a feature grants (a Companion select), `companion-<n>` for one added by hand. */
   id: string;
@@ -539,10 +589,14 @@ export interface CompanionState {
   languages: string;
   /** Damage and condition lines ("Damage Resistances": "Poison"), in stat block order. */
   defenses: CompanionFeature[];
-  /** The creature's traits, then the user's own (`customTraits`). */
+  /** Creature, feature-granted, and user-authored traits in display order. */
   traits: CompanionFeature[];
+  /** Traits granted by active class, subclass, feat, or other content features. */
+  grantedTraits?: CompanionFeature[];
   actions: CompanionFeature[];
+  bonusActions?: CompanionFeature[];
   reactions: CompanionFeature[];
+  play?: CompanionPlay;
   notes: string;
   /** Traits the user wrote (also at the end of `traits`). */
   customTraits: CompanionFeature[];
@@ -554,6 +608,11 @@ export interface CompanionState {
 
 /** `updateCompanion` patch. Limits: names 60 characters, at most 30 traits (text 2000), notes 4000, bonuses -99..99. */
 export interface CompanionPatch {
+  selectImprovement?: { groupId: string; optionId: string; selected: boolean };
+  rechargeResource?: { resourceId: string; roll: number };
+  spendResource?: { resourceId: string; cost: number };
+  castSpell?: CompanionCast;
+  play?: CompanionPlay;
   name?: string;
   portrait?: string | null;
   notes?: string;
@@ -573,9 +632,16 @@ export interface CompanionSkill {
   bonus: number;
 }
 
+/** Structured effect payload attached to a companion trait. Supported kinds are applied by the companion runtime. */
+export type CompanionTraitEffect = Record<string, unknown>;
+
 export interface CompanionFeature {
   name: string;
   text: string;
+  /** Origin identifier, such as a creature trait or class feature. */
+  source?: string;
+  /** Structured mechanical effects; absent for descriptive-only traits. */
+  effects?: CompanionTraitEffect[];
 }
 
 /* ---------- Snapshot ---------- */

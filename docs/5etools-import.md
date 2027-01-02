@@ -130,3 +130,5 @@ subclasses.
 - Spell class lists need `generated/gendata-spell-source-lookup.json`; without it spells have no class `supports`.
   Classes under `classVariant` count when the entry is defined in the spell's own source; a class that another
   source adds to a spell is an optional rule and is left out.
+  Classes under `classVariant` count when the entry is defined in the spell's own source; a class that another
+  source adds to a spell is an optional rule and is left out.

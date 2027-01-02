@@ -68,6 +68,8 @@ fn defense_lines(pairs: &[(&str, String)]) -> Vec<CompanionFeature> {
         .map(|(name, text)| CompanionFeature {
             name: (*name).to_string(),
             text: text.trim().to_string(),
+            source: None,
+            effects: Vec::new(),
         })
         .collect()
 }

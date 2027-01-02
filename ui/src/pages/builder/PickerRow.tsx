@@ -27,7 +27,7 @@ export function rowLabel(row: ShownRow, mastery: string | null = null): string {
   const marks = editionMarks(v);
   const n = row.versions.length;
   return [row.name, levelText(v), mastery ? `${mastery} mastery` : "", v.sourceName ?? "", marks.badge ? `${marks.badge} rules` : "", n > 1 ? `${n} versions` : "",
-    v.prerequisitesUnmet ? PREREQ_UNMET_TEXT : ""]
+    v.prerequisitesUnmet ? PREREQ_UNMET_TEXT : "", v.selectionCost !== undefined ? `${v.selectionCost} selection points` : ""]
     .filter(Boolean).join(", ");
 }
 
@@ -94,7 +94,7 @@ export function PickerRow({ row, listSlot, showDescription, versionColumn, highl
         <span className={`pick-name ${disabled ? "disabled" : ""}`} aria-hidden="true">
           {row.name}{level && <span className="pick-sub"> {level}</span>}
           {v.prerequisites && <span className="pick-sub"> - Requires {v.prerequisites}</span>}
-          {v.prerequisitesUnmet && <> <PrereqUnmetMark /></>}
+          {v.prerequisitesUnmet && <> <PrereqUnmetMark /></>}{v.selectionCost !== undefined && <span className="pick-sub"> - {v.selectionCost} pt{v.selectionCost === 1 ? "" : "s"}</span>}
         </span>
         {showDescription && <span className="pick-desc" aria-hidden="true">{v.shortDescription}</span>}
         <span className="pick-src" aria-hidden="true">

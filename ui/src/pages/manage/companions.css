@@ -22,3 +22,39 @@
   .cmp-bonuses .aur-numeric { max-width: none; }
 }
 .cmp-empty { margin: 10px 0 0; color: var(--text-muted); font-style: italic; max-width: 60ch; }
+
+/* A compact overview and readable stat block in both Manage and Play. */
+.cmp-overview { border: 1px solid var(--gray-3); background: var(--light-2); padding: 12px; display: grid; gap: 12px; margin: 10px 0 16px; }
+.cmp-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cmp-identity h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.cmp-identity p { color: var(--text-muted); margin: 4px 0; }
+.cmp-portrait { flex: 0 0 60px; width: 60px; height: 60px; object-fit: cover; display: grid; place-items: center; border: 1px solid var(--gray-3); background: var(--light-2); border-radius: 6px; overflow: hidden; }
+.cmp-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.cmp-stat-grid, .cmp-ability-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+.cmp-ability-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.cmp-stat { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 8px 4px; background: var(--light-1); border: 1px solid var(--gray-3); text-align: center; overflow-wrap: anywhere; }
+.cmp-stat span { font-size: var(--fs-2xs); color: var(--text-muted); text-transform: uppercase; }
+.cmp-stat strong { font-size: 16px; color: var(--text); }
+.cmp-feature { padding: 10px 4px; border-bottom: 1px solid var(--gray-3); overflow-wrap: anywhere; }
+.cmp-feature p { margin: 5px 0; white-space: pre-wrap; color: var(--text-body); }
+.cmp-details { margin: 8px 0; }
+.cmp-details summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+@media(max-width: 550px) { .cmp-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .cmp-ability-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+.cmp-play { padding: 0 12px 12px; }
+.cmp-play-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.cmp-play-toolbar label { display:flex; align-items:center; gap:8px; font-weight:600; }
+.cmp-play-column { min-width:0; display:flex; flex-direction:column; gap:8px; }
+.cmp-play-grid { align-items:start; }
+.cmp-play-checks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:8px; }
+.cmp-play .cmp-overview { margin:0; }
+.cmp-play .cmp-feature .v5-inline { gap:6px; }
+.cmp-play select, .cmp-play-toolbar select { color:var(--text); background:var(--light-2); border:1px solid var(--gray-3); padding:6px; max-width:100%; }
+@media(max-width:550px){ .cmp-play { padding:0 6px 10px; } .cmp-play-checks { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.cmp-manage-grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; }
+.cmp-manage-column { display:flex; flex-direction:column; gap:24px; min-width:0; }
+.cmp-manage-column .cmp-ability-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cmp-list .atk { position:relative; }
+.cmp-select-target { position:absolute; inset:0; border:0; padding:0; background:transparent; cursor:pointer; }
+.cmp-list .atk .btns { position:relative; z-index:1; }
+.cmp-select-target:focus-visible { outline:2px solid var(--aur-success); outline-offset:-2px; }
+@media(max-width:899px){ .cmp-manage-grid{ grid-template-columns:minmax(0,1fr);gap:20px; } .cmp-manage-column{gap:20px;} }

@@ -61,6 +61,7 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::short_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
+            crate::companion_api::rest_with_owner(ctx.hub, &mut d.character, false)?;
             Ok(())
         })
     }
@@ -73,6 +74,7 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::long_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
+            crate::companion_api::rest_with_owner(ctx.hub, &mut d.character, true)?;
             Ok(())
         })
     }

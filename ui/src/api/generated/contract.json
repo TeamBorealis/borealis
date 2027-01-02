@@ -5690,13 +5690,250 @@
   "CompanionFeature": {
    "k": "object",
    "props": {
+    "effects": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "record",
+       "t": {
+        "k": "any"
+       }
+      }
+     }
+    },
     "name": {
      "opt": false,
      "t": {
       "k": "prim"
      }
     },
+    "source": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "text": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionImprovementGroup": {
+   "k": "object",
+   "props": {
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "options": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionImprovementOption"
+      }
+     }
+    },
+    "spent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionImprovementOption": {
+   "k": "object",
+   "props": {
+    "cost": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "eligible": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "selected": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionPlay": {
+   "k": "object",
+   "props": {
+    "concentration": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "conditions": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "damageTaken": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "improvementChoices": {
+     "opt": true,
+     "t": {
+      "k": "record",
+      "t": {
+       "k": "array",
+       "t": {
+        "k": "prim"
+       }
+      }
+     }
+    },
+    "improvementGroups": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionImprovementGroup"
+      }
+     }
+    },
+    "resources": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionResource"
+      }
+     }
+    },
+    "sharedRest": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spellAttackBonus": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spellSaveDc": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spells": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionSpell"
+      }
+     }
+    },
+    "temporaryHp": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionResource": {
+   "k": "object",
+   "props": {
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "rechargeMin": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "recovery": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "slotLevel": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "source": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "used": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -5720,6 +5957,86 @@
      }
     },
     "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionSpell": {
+   "k": "object",
+   "props": {
+    "atWill": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "concentration": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "level": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "payments": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionSpellPayment"
+      }
+     }
+    },
+    "source": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "usesSlots": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionSpellPayment": {
+   "k": "object",
+   "props": {
+    "castLevel": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "cost": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "resourceId": {
      "opt": false,
      "t": {
       "k": "prim"
@@ -5802,6 +6119,16 @@
       "k": "prim"
      }
     },
+    "bonusActions": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionFeature"
+      }
+     }
+    },
     "build": {
      "opt": false,
      "t": {
@@ -5865,6 +6192,16 @@
       "k": "prim"
      }
     },
+    "grantedTraits": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionFeature"
+      }
+     }
+    },
     "hitPointsBonus": {
      "opt": false,
      "t": {
@@ -5917,6 +6254,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "play": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "CompanionPlay"
      }
     },
     "portrait": {
@@ -13799,6 +14143,41 @@
     }
    }
   },
+  "SelectionBudgetSummary": {
+   "k": "object",
+   "props": {
+    "exceeded": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "remaining": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "spent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "SelectionProgress": {
    "k": "object",
    "props": {
@@ -14006,6 +14385,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "selectionBudget": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "SelectionBudgetSummary"
      }
     },
     "tab": {

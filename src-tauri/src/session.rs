@@ -90,7 +90,17 @@ impl AppState {
             settings: &settings,
             app: self,
         };
+        // Bind a legacy companion before changing selections, so an earlier or removed
+        // slot can never take over its name, portrait or play state.
+        if draft.character.companions.primary_granted_slot().is_none() {
+            let before = hub.derive(&draft.character.build);
+            crate::companion_list::bind_primary(&mut draft.character, &before);
+        }
         f(&ctx, &mut draft)?;
+        if draft.character.companions.primary_granted_slot().is_none() {
+            let after = hub.derive(&draft.character.build);
+            crate::companion_list::bind_primary(&mut draft.character, &after);
+        }
         clamp_tracker(&hub, &mut draft.character.build);
         session.character = draft.character;
         session.rolls = draft.rolls;

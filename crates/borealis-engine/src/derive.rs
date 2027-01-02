@@ -489,7 +489,15 @@ impl<'u> Evaluation<'u> {
                     .then(|| self.graph.left_out_classes(id, si, &options))
                     .flatten();
                 let problem = if include_options {
-                    self.graph.slot_problem(id, si)
+                    self.graph.slot_problem(id, si).or_else(|| {
+                        crate::selection_budgets::problem(&self.graph, id, si).map(|message| {
+                            crate::snapshot::SlotProblem {
+                                message,
+                                elements: vec![n.e.el.id.clone()],
+                                own_rule: Some(slot.rule),
+                            }
+                        })
+                    })
                 } else {
                     None
                 };
@@ -507,6 +515,9 @@ impl<'u> Evaluation<'u> {
                             o,
                             held == Some(o.el.id.as_str()),
                         ),
+                        selection_cost: rule.budget.as_deref().map(|budget| {
+                            crate::selection_budgets::cost(&o.el, budget)
+                        }),
                         ..option_ref(o)
                     })
                     .collect();
@@ -529,7 +540,10 @@ impl<'u> Evaluation<'u> {
                         })
                         .map(|i| (i.id, i.text.clone()))
                         .collect(),
-                    requires_selection: !optional && !satisfied && !all_known,
+                    requires_selection: !optional
+                        && !satisfied
+                        && !all_known
+                        && !(rule.budget.is_some() && options.is_empty()),
                     all_known,
                     locked,
                     default,
@@ -549,6 +563,7 @@ impl<'u> Evaluation<'u> {
                     left_out,
                     problem,
                     prerequisites_unmet,
+                    selection_budget: crate::selection_budgets::snapshot(&self.graph, id, si),
                 });
             }
         }
@@ -938,6 +953,7 @@ pub(crate) fn option_ref(o: &UElem) -> OptionRef {
         level: (o.el.ty == "Spell").then(|| o.spell_level().unwrap_or(0)),
         edition: edition_badge(o),
         prerequisites_unmet: false,
+        selection_cost: None,
     }
 }
 

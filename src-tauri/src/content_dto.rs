@@ -321,10 +321,14 @@ pub struct CompanionState {
     pub languages: String,
     /// Damage and condition lines (`Damage Resistances`: `Poison`), in stat block order.
     pub defenses: Vec<CompanionFeature>,
-    /// The creature's traits, then the user's own (`custom_traits`).
+    /// The creature's traits, then feature-granted and user-authored traits.
     pub traits: Vec<CompanionFeature>,
+    /// Traits granted by active class, subclass, feat, or other content features.
+    pub granted_traits: Vec<CompanionFeature>,
     pub actions: Vec<CompanionFeature>,
+    pub bonus_actions: Vec<CompanionFeature>,
     pub reactions: Vec<CompanionFeature>,
+    pub play: borealis_character::companions::CompanionPlay,
     /// The user's notes.
     pub notes: String,
     /// The traits the user wrote (also at the end of `traits`).
@@ -344,10 +348,14 @@ pub struct CompanionSkill {
     pub bonus: i32,
 }
 
-/// A companion trait, action or reaction: name and sheet text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// A companion trait, action or reaction, including optional mechanical metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CompanionFeature {
     pub name: String,
     pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<serde_json::Value>,
 }

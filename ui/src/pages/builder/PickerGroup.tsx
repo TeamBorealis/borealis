@@ -155,6 +155,14 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
           open={open} onToggle={onToggle}
           headerExtra={!allLocked && open ? <button type="button" className="pick-tag" aria-label="Manage Sources" title="Manage Sources" onClick={() => navigate(SOURCES_ROUTE)}><Icon name="tags" /></button> : undefined}>
           {slot.hint && <p className="pick-hint">{slot.hint}</p>}
+          {slot.selectionBudget && (
+            <p className={`pick-hint ${slot.selectionBudget.exceeded ? "danger-text" : ""}`} role={slot.selectionBudget.exceeded ? "alert" : undefined}>
+              {slot.selectionBudget.name}: {slot.selectionBudget.spent}/{slot.selectionBudget.maximum} points spent
+              {slot.selectionBudget.exceeded
+                ? ` — over budget by ${-slot.selectionBudget.remaining}`
+                : ` — ${slot.selectionBudget.remaining} remaining`}
+            </p>
+          )}
           {options.error && <p className="pick-empty danger-text" role="alert">{options.error}</p>}
           {allLocked && <p className="pick-empty">Granted by your build; nothing to choose.</p>}
           {slot.problem && <p className="pick-empty pick-problem" role="note" aria-label="Content problem">{slot.problem}</p>}

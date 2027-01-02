@@ -204,6 +204,7 @@ mod tests {
             granted: true,
             notes: String::new(),
             custom_traits: Vec::new(),
+            granted_traits: Vec::new(),
             armor_class_bonus: 0,
             hit_points_bonus: 0,
             speed_bonus: 0,
@@ -232,7 +233,9 @@ mod tests {
             defenses: Vec::new(),
             traits: Vec::new(),
             actions: Vec::new(),
+            bonus_actions: Vec::new(),
             reactions: Vec::new(),
+            play: Default::default(),
         };
         assert!(sheet_block(&state(None)).is_none());
         let creature = ElementRef {

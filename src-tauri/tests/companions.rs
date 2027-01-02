@@ -265,3 +265,36 @@ fn the_sheet_prints_every_companion_in_order() {
     // the second companion's fields have their own names
     assert!(sheet.html.contains("companion2.stats"));
 }
+
+#[test]
+fn play_state_is_saved_per_companion_and_invalid_balances_are_refused() {
+    let app = App::new();
+    let id = app.hero().id;
+    app.add(&id, Some(WOLF), Some("Ash"));
+    app.add(&id, Some(WOLF), Some("Cinder"));
+    let s = app.update(
+        &id,
+        Some("companion-1"),
+        json!({"play":{
+            "damageTaken":3,"temporaryHp":2,"conditions":["Prone"],
+            "resources":[{"id":"focus","name":"Focus","maximum":4,"used":1,"recovery":"short_rest"}]
+        }}),
+    );
+    assert_eq!(s.companions[0].play.damage_taken, 3);
+    assert!(s.companions[1].play.is_empty());
+    assert_eq!(
+        app.saved(&id)["companions"]["added"][0]["play"]["resources"][0]["used"],
+        1
+    );
+    assert_eq!(
+        code(app.state.update_companion(
+            &id,
+            Some("companion-1"),
+            &json!({"play":{"resources":[{"id":"x","name":"X","maximum":1,"used":2}]}})
+        )),
+        ErrorCode::InvalidArgument
+    );
+    let s = app.update(&id, Some("companion-1"), json!({"creatureId":OWL}));
+    assert_eq!(s.companions[0].play.damage_taken, 0);
+    assert_eq!(s.companions[0].play.resources[0].used, 0);
+}

@@ -1,13 +1,14 @@
 import { useState } from "react";
-import type { CharacterSnapshot } from "../../api/contract";
+import type { CharacterSnapshot, SelectionBudgetSummary } from "../../api/contract";
 import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
+import { CompanionsPanel } from "./CompanionsPanel";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { ActionDetail, type ActionPick, ActionsPanel, actionTitle } from "./ActionsPanel";
 import { HitDiceCard } from "./DiceCards";
 import { HitPointsCard } from "./HitPointsCard";
-import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, TogglesCard } from "./PlayCards";
+import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, SelectionBudgetsCard, TogglesCard } from "./PlayCards";
 import { PlaySplit } from "./PlaySplit";
 import { RestBar } from "./RestBar";
 import { RollProvider } from "./rolls/RollContext";
@@ -30,6 +31,7 @@ function tabsFor(s: CharacterSnapshot) {
     { id: "abilities", label: "Abilities" },
     { id: "actions", label: "Actions" },
     ...(s.spellcasting.classes.length > 0 ? [{ id: "spells", label: "Spells" }] : []),
+    ...((s.companions?.length??0)>0 ? [{id:"companions",label:"Companions"}] : []),
     { id: "traits", label: "Traits" },
   ];
 }
@@ -70,8 +72,18 @@ function selectionName(s: CharacterSnapshot, sel: PlaySelection): string | null 
   return list.find((x) => x.id === sel.id)?.name ?? null;
 }
 
+function selectionBudgets(s: CharacterSnapshot): SelectionBudgetSummary[] {
+  const byName = new Map<string, SelectionBudgetSummary>();
+  for (const slot of s.slots) {
+    const budget = slot.selectionBudget;
+    if (budget) byName.set(budget.name, budget);
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function Body({ s }: { s: CharacterSnapshot }) {
   const { play } = s;
+  const budgets = selectionBudgets(s);
   const [tab, setTab] = useState("play");
   const [sel, setSel] = useState<PlaySelection>(null);
   const [featId, setFeatId] = useState<string | null>(null);
@@ -87,7 +99,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
     // hit points and hit dice next to the rests (B-194), then slots, resources and trackers.
     play: () => <PlaySplit label="Play" title={selectionName(s, sel)} onClose={() => setSel(null)}
       detail={<PlayDetail selected={sel} resources={play.resources} toggles={play.toggles} conditions={play.conditions} />}
-      list={(<><RestBar hp={play.hitPoints} /><ConcentrationBanner concentration={play.concentration} />{statRow}<HitPointsCard hp={play.hitPoints} />
+      list={(<><RestBar hp={play.hitPoints} /><SelectionBudgetsCard budgets={budgets} /><ConcentrationBanner concentration={play.concentration} />{statRow}<HitPointsCard hp={play.hitPoints} />
         <HitDiceCard hitDice={play.hitDice} /><SpellSlotsCard play={play} />
         <ResourcesCard resources={play.resources} toggles={play.toggles} selected={sel} onSelect={setSel} /><TrackersCard trackers={play.trackers} />
         <TogglesCard toggles={play.toggles} resources={play.resources} selected={sel} onSelect={setSel} /><ExhaustionCard exhaustion={play.exhaustion} inspiration={play.inspiration}
@@ -99,6 +111,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<ActionDetail s={s} pick={action} />} list={<div className="pr-cols"><RollBar s={s} /><ActionsPanel s={s} selected={action} onSelect={setAction} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
+    companions: () => <CompanionsPanel s={s} />,
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
       list={<>{statRow}<FeaturesCard features={play.features} selectedId={featId} onSelect={setFeatId} />
         <DefensesCard play={play} /><SensesCard play={play} /><SituationalCard play={play} /></>} />,

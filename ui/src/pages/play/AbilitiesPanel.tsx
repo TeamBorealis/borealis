@@ -49,7 +49,7 @@ function SkillRows({ s }: { s: CharacterSnapshot }) {
   return (
     <ul className="v5-list" aria-label="Skills">
       {s.stats.skills.map((k) => (
-        <li key={k.key} className="v5-line pr-line">
+        <li key={k.key} className="v5-line pr-line pr-skill-row">
           <ProfMark level={k.proficiency} />
           <span className="v5-row static grow"><span className="grow">{k.name}</span><span className="meta">{ABBR[k.ability] ?? k.ability}</span></span>
           <span className="v5-ctrls pr-rolls">

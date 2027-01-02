@@ -3,8 +3,8 @@
 
 use super::{
     next_id, AddedCompanion, CompanionEdits, CompanionTrait, Companions, MAX_ADDED_COMPANIONS,
-    MAX_COMPANION_BONUS, MAX_COMPANION_NAME, MAX_COMPANION_NOTES, MAX_COMPANION_TRAITS, MAX_ID,
-    MAX_TRAIT_TEXT,
+    MAX_COMPANION_BONUS, MAX_COMPANION_NAME, MAX_COMPANION_NOTES, MAX_COMPANION_TRAITS,
+    MAX_COMPANION_TRAIT_EFFECTS, MAX_COMPANION_TRAIT_SOURCE, MAX_ID, MAX_TRAIT_TEXT,
 };
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
@@ -30,9 +30,28 @@ fn trait_from(v: Value) -> Option<CompanionTrait> {
     };
     let name = take_string(&mut map, "name", MAX_COMPANION_NAME);
     let name = name.trim().to_string();
-    (!name.is_empty()).then(|| CompanionTrait {
-        name,
-        text: take_string(&mut map, "text", MAX_TRAIT_TEXT),
+    (!name.is_empty()).then(|| {
+        let text = take_string(&mut map, "text", MAX_TRAIT_TEXT);
+        let source = map
+            .remove("source")
+            .and_then(|v| {
+                v.as_str()
+                    .map(|s| s.chars().take(MAX_COMPANION_TRAIT_SOURCE).collect())
+            });
+        let effects = match map.remove("effects") {
+            Some(Value::Array(items)) => items
+                .into_iter()
+                .take(MAX_COMPANION_TRAIT_EFFECTS)
+                .collect(),
+            _ => Vec::new(),
+        };
+        CompanionTrait {
+            name,
+            text,
+            source,
+            effects,
+            extra: map.into_iter().collect(),
+        }
     })
 }
 
@@ -52,10 +71,11 @@ fn edits_from(map: &mut Map<String, Value>) -> CompanionEdits {
         armor_class_bonus: take_bonus(map, "armor_class_bonus"),
         hit_points_bonus: take_bonus(map, "hit_points_bonus"),
         speed_bonus: take_bonus(map, "speed_bonus"),
+        play: super::CompanionPlay::from_saved(map.remove("play").unwrap_or(Value::Null)),
     }
 }
 
-fn added_from(v: Value) -> Option<AddedCompanion> {
+pub(super) fn added_from(v: Value) -> Option<AddedCompanion> {
     let Value::Object(mut map) = v else {
         return None;
     };
@@ -136,7 +156,17 @@ mod tests {
     #[test]
     fn a_hostile_block_loads_repaired() {
         let v = json!({
-            "granted": {"notes": 7, "traits": [{"name": ""}, {"name": "Keen"}, 3], "speed_bonus": 5000},
+            "granted": {"notes": 7, "traits": [
+                {"name": ""},
+                {
+                    "name": "Keen",
+                    "text": "A keen sense.",
+                    "source": "feature:tracker",
+                    "effects": [{"kind": "sense", "sense": "keen_smell", "range": 30}],
+                    "futureTraitField": {"enabled": true}
+                },
+                3
+            ], "speed_bonus": 5000},
             "added": [
                 {"id": "companion-2", "name": "A", "portrait": "javascript:x"},
                 {"id": "companion-2", "name": "B"},
@@ -149,6 +179,12 @@ mod tests {
         let c = Companions::from_value(v);
         assert_eq!(c.granted.notes, "");
         assert_eq!(c.granted.traits.len(), 1);
+        assert_eq!(c.granted.traits[0].source.as_deref(), Some("feature:tracker"));
+        assert_eq!(c.granted.traits[0].effects.len(), 1);
+        assert_eq!(
+            c.granted.traits[0].extra["futureTraitField"],
+            json!({"enabled": true})
+        );
         assert_eq!(c.granted.speed_bonus, MAX_COMPANION_BONUS);
         let ids: Vec<_> = c.added.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids.len(), 4);

@@ -3,6 +3,10 @@ import { useState } from "react";
 import type { CompanionPatch, CompanionState } from "../../api/contract";
 import { NumericUpDown, TextBox, useConfirm } from "../../components";
 import { useCharacter } from "../../state/CharacterContext";
+import { CompanionOverview } from "./CompanionOverview";
+import { CompanionResources } from "./CompanionResources";
+import { playOf } from "../play/companionPlay";
+import { CompanionSpells } from "./CompanionSpells";
 import { CompanionTraits } from "./CompanionTraits";
 import { CreaturePicker } from "./CreaturePicker";
 import { MgField, MgSection } from "./Field";
@@ -24,6 +28,7 @@ function CompanionList({ list, selected, onSelect, onRemove }: {
     <ul className="atk-list cmp-list" aria-label="Companions">
       {list.map((c) => (
         <li key={c.id} className="atk" aria-current={c.id === selected} onClick={() => onSelect(c.id)}>
+          <button type="button" className="cmp-select-target" aria-label={`Select ${c.name || "companion"}`} onClick={() => onSelect(c.id)} />
           <div className="info">
             <h3>{c.name || "Companion"}</h3>
             <p>{creatureLine(c)}</p>
@@ -59,7 +64,7 @@ function NotesField({ value, onCommit }: { value: string; onCommit: (v: string) 
  * traits, bonuses and notes.
  */
 export function CompanionTab() {
-  const { snapshot, mutate } = useCharacter();
+  const { snapshot, mutate, busy } = useCharacter();
   const confirm = useConfirm();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -97,10 +102,11 @@ export function CompanionTab() {
     <div className="mg-page">
       <MgSection title="COMPANION" sub={SUB_HEADER}>
         <div className="mg-toolbar" role="toolbar" aria-label="Companion actions">{addButton}</div>
-        {list.length > 1 && <CompanionList list={list} selected={c.id} onSelect={setSelectedId} onRemove={(r) => void remove(r)} />}
+        {(list.length > 1 || !c.granted) && <CompanionList list={list} selected={c.id} onSelect={setSelectedId} onRemove={(r) => void remove(r)} />}
+        <CompanionOverview c={c} />
         <div className="mg-grid cmp-fields">
           <MgField label="Companion Name">
-            {(id) => <TextBox key={`${c.id}:${c.name}`} id={id} defaultValue={c.name} maxLength={c.granted ? undefined : 60} onBlur={(e) => rename(e.target.value)} />}
+            {(id) => <TextBox key={`${c.id}:${c.name}`} id={id} defaultValue={c.name} maxLength={c.id === "granted" ? undefined : 60} onBlur={(e) => rename(e.target.value)} />}
           </MgField>
         </div>
         <p className="cmp-creature">
@@ -115,7 +121,15 @@ export function CompanionTab() {
           </button>
         </div>
       </MgSection>
-      <CompanionTraits key={c.id} traits={c.customTraits} onChange={(traits) => update({ traits })} />
+      <div className="cmp-manage-grid"><div className="cmp-manage-column">
+      <label><input type="checkbox" checked={playOf(c).sharedRest??false} disabled={busy} onChange={e=>update({play:{...playOf(c),sharedRest:e.target.checked}})}/> Share owner rests</label>
+      {(playOf(c).improvementGroups??[]).map(g=><section key={g.id} className="mg-section">
+        <h3>{g.name} ({g.spent}/{g.maximum} points)</h3>
+        {g.options.map(o=><label key={o.id} style={{display:"block"}}><input type="checkbox" checked={o.selected} disabled={busy||(!o.selected&&(!o.eligible||o.cost>g.maximum-g.spent))} onChange={e=>update({selectImprovement:{groupId:g.id,optionId:o.id,selected:e.target.checked}})}/>{o.name} ({o.cost} points){!o.eligible?" — requirements not met":""}</label>)}
+      </section>)}
+      <CompanionResources key={`${c.id}-resources`} resources={playOf(c).resources} busy={busy} onChange={(resources)=>update({play:{...playOf(c),resources}})} />
+      <CompanionSpells key={c.id+"-spells"} play={playOf(c)} creatureId={c.creature?.id} features={[...c.traits,...c.actions,...(c.bonusActions??[]),...c.reactions]} ruleset={snapshot.ruleset} busy={busy} onChange={play=>update({play})}/>
+      <CompanionTraits resources={playOf(c).resources} key={c.id} traits={c.customTraits} grantedTraits={c.grantedTraits ?? []} onChange={(traits) => update({ traits })} />
       <MgSection title="Adjustments" sub="Bonuses added to the creature's armor class, hit points and walking speed.">
         <div className="mg-grid cmp-bonuses">
           {BONUSES.map(([key, label, step]) => (
@@ -125,9 +139,19 @@ export function CompanionTab() {
           ))}
         </div>
       </MgSection>
+      </div><div className="cmp-manage-column">
+      {c.creature && <MgSection title="Creature stat block">
+        <div className="cmp-ability-grid">{Object.entries(c.abilities).map(([key,value])=><div className="cmp-stat" key={key}><span>{key.toUpperCase()}</span><strong>{value}</strong></div>)}</div>
+        {[["Creature traits",c.traits.slice(0,Math.max(0,c.traits.length-c.customTraits.length-(c.grantedTraits??[]).length))],["Actions",c.actions],["Bonus actions",c.bonusActions??[]],["Reactions",c.reactions]].map(([title,features])=>{
+          const rows=features as typeof c.actions;
+          return rows.length>0 && <details key={String(title)} className="cmp-details"><summary>{String(title)} ({rows.length})</summary>
+            {rows.map((t,i)=><div className="cmp-feature" key={i}><strong>{t.name}</strong><p>{t.text}</p></div>)}</details>;
+        })}
+      </MgSection>}
       <MgSection title="Companion Notes" sub="Anything else about this companion.">
         <NotesField key={c.id} value={c.notes} onCommit={(notes) => update({ notes })} />
       </MgSection>
+      </div></div>
       {galleryOpen && <PortraitsFlyout current={c.portrait} onClose={() => setGalleryOpen(false)} onSelect={(portrait) => update({ portrait })} />}
       {addPicker}
       {picker === "change" && (
