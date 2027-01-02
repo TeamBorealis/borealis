@@ -95,3 +95,25 @@ html.phone .pr-cols { display: flex; flex-direction: column; gap: 12px; }
   html.phone .pr-result-cmds .btn { padding: 0 10px; }
 }
 html.phone .pr-damage, html.phone .pr-labelled { min-width: 4.2rem; }
+
+/* Skill and companion save rows have a consistent right-hand dice column.
+ * Long names wrap without shifting that column or changing its width. */
+.pr-skill-row, html.phone .pr-skill-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pr-skill-row > .pr-rolls { justify-self: end; margin-left: auto; flex-wrap: nowrap; }
+.pr-skill-row > .v5-row { overflow-wrap: anywhere; }
+.pr-companion-skill-row, html.phone .pr-companion-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pr-companion-skill-row > .pr-btns { justify-self: end; }
+.pr-skill-row .pr-roll, .pr-companion-skill-row .pr-roll { width: 4.2rem; }
+html.phone .pr-skill-row .pr-roll, html.phone .pr-companion-skill-row .pr-roll { width: 4.8rem; }

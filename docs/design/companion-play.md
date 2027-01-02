@@ -44,3 +44,29 @@ The Import Creature Spells option reads structured spell blocks, adds at-will sp
 individual or shared per-day resources, and preserves already configured spells. Unlinked or
 annotated spell entries remain visible in the creature stat block and need manual configuration.
 No spell or creature-specific content is hardcoded into this framework.
+
+
+## Multiple feature-granted companions and roll alignment
+
+Every filled `Companion` selection is projected by its stable selection-slot key. The original
+legacy `granted` companion is bound to its first chosen slot; later slots receive distinct
+`granted:<slot key>` identities. The character's existing `companions` extra map stores each
+extra slot's own name, portrait, notes, traits, statistics adjustments, play resources,
+spellcasting and health. Clearing a slot hides that companion without transferring its edits
+to another slot; selecting that slot again restores its stored edits. Manually added companions
+remain separate and the builder remains responsible for selecting feature-granted creatures.
+
+For global companion-stat rules, when several choices are present the projection isolates
+each selected slot before applying the owner's calculated stats, avoiding reuse of another
+creature's aggregate totals. Forced choices that cannot be isolated retain their stat-block
+values. A fully scoped companion-stat engine and per-companion class improvements are future work.
+
+Character and companion skill dice controls occupy a fixed right-hand column.
+
+## Remaining companion work
+
+- Content-defined, level-scaled resource and spell grants in Homebrew Creator.
+- Per-companion selectable trait improvements with level gates, prerequisites and point budgets.
+- Typed custom actions, attacks, recharge abilities and owner-rest synchronization.
+- More mechanical effects (equipment, conditions, movement, defenses and proficiencies).
+- Generic SRD-only documentation and regression testing (no bundled third-party rules).

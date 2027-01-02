@@ -262,3 +262,45 @@ fn companion_casting_and_trait_spends_share_only_the_companions_balance() {
         p
     );
 }
+
+#[test]
+fn additional_feature_granted_slots_keep_independent_edits_after_reloading() {
+    use borealis_character::companions::{CompanionPlay, CompanionResource, CompanionRecovery};
+    let mut character = Character::new("Wren");
+    let first = "ID_TEST_CLASS:2:1";
+    let second = "ID_TEST_CLASS:2:2";
+    let third = "ID_TEST_CLASS:2:3";
+    character.companions.bind_primary_granted_slot(first);
+    // Another earlier/later selection must never replace the legacy slot binding.
+    character.companions.bind_primary_granted_slot(second);
+    character.companions.granted.notes = "First companion".into();
+    for (slot, name, amount) in [(second, "Ash", 2), (third, "Pip", 1)] {
+        character.companions.set_feature_granted(slot, AddedCompanion {
+            id: format!("granted:{slot}"),
+            creature: "ID_SRD51_MONSTER_WOLF".into(),
+            name: name.into(),
+            edits: CompanionEdits {
+                notes: name.into(),
+                play: CompanionPlay {
+                    damage_taken: amount,
+                    resources: vec![CompanionResource {
+                        id: "focus".into(), name: "Focus".into(), maximum: 3,
+                        used: amount, recovery: CompanionRecovery::ShortRest,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            ..Default::default()
+        }).expect("save companion slot");
+    }
+    let back = Character::from_json_str(&character.to_json_string().expect("save")).expect("reload");
+    assert_eq!(back.companions.primary_granted_slot(), Some(first));
+    assert_eq!(back.companions.granted.notes, "First companion");
+    assert_eq!(back.companions.feature_granted(second).unwrap().edits.play.damage_taken, 2);
+    assert_eq!(back.companions.feature_granted(third).unwrap().edits.play.resources[0].used, 1);
+    assert_eq!(back.companions.feature_granted(second).unwrap().name, "Ash");
+    assert_eq!(back.companions.feature_granted(third).unwrap().name, "Pip");
+    assert!(back.companions.added.is_empty());
+}

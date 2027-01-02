@@ -101,8 +101,8 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
       <FeatureList title="Actions" features={c.actions} companion={c} rolls/>
       <FeatureList title="Bonus Actions" features={c.bonusActions??[]} companion={c} rolls/>
       <FeatureList title="Reactions" features={c.reactions} companion={c} rolls/>
-      <Expander title="Saving Throws"><ul className="v5-list">{c.saves.map(r=><li key={r.name} className="v5-line"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} save`} modifier={r.bonus}/></li>)}</ul></Expander>
-      <Expander title="Skills"><ul className="v5-list">{c.skills.map(r=><li key={r.name} className="v5-line"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} check`} modifier={r.bonus}/></li>)}</ul></Expander>
+      <Expander title="Saving Throws"><ul className="v5-list">{c.saves.map(r=><li key={r.name} className="v5-line pr-companion-skill-row"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} save`} modifier={r.bonus}/></li>)}</ul></Expander>
+      <Expander title="Skills"><ul className="v5-list">{c.skills.map(r=><li key={r.name} className="v5-line pr-companion-skill-row"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} check`} modifier={r.bonus}/></li>)}</ul></Expander>
       <CompanionSpellPanel play={p} companion={c} blocked={blocked} patch={patch}/>
       <FeatureList title="Traits" features={c.traits} companion={c} blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
       <FeatureList title="Defenses" features={c.defenses} companion={c}/>

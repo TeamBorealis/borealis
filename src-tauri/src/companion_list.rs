@@ -1,5 +1,5 @@
-//! Every companion of a character (GitHub #13, decision U16(c)): the one content grants (a
-//! `Companion` select, with the name and picture the Companion tab always had) and the ones the
+//! Every companion of a character (GitHub #13, decision U16(c)): those content grants (each chosen
+//! `Companion` select, with legacy name and picture on the first bound slot) and the ones the
 //! user added by hand. Each carries the user's notes, traits and bonuses; the bonuses are added
 //! to the creature's armor class, hit points and walking speed, and the user's traits follow the
 //! creature's own.
@@ -25,6 +25,39 @@ use std::collections::BTreeSet;
 
 /// Id of the companion that content grants, next to the `companion-<n>` ids of added ones.
 pub const GRANTED_ID: &str = "granted";
+pub const GRANTED_PREFIX: &str = "granted:";
+
+/// Selection slot ids are stable even when another companion is added, cleared or reordered.
+pub fn selected_companion_slots(
+    snap: &Engine,
+) -> impl Iterator<Item = &borealis_engine::snapshot::SlotSnapshot> {
+    selected_in_slots(&snap.slots)
+}
+
+fn selected_in_slots(
+    slots: &[borealis_engine::snapshot::SlotSnapshot],
+) -> impl Iterator<Item = &borealis_engine::snapshot::SlotSnapshot> {
+    slots.iter().filter(|s| s.ty.eq_ignore_ascii_case("Companion") && s.chosen.is_some())
+}
+
+/// The legacy id is permanently assigned to the first chosen slot. On an older save the
+/// first chosen slot is used until the next mutation persists this binding.
+pub fn primary_slot(character: &borealis_character::Character, snap: &Engine) -> Option<String> {
+    character.companions.primary_granted_slot().map(str::to_string)
+        .or_else(|| selected_companion_slots(snap).next().map(|s| crate::ids::encode_slot(&s.key)))
+}
+
+/// Bind before changing selections, then again after a first-ever companion is selected.
+pub fn bind_primary(character: &mut borealis_character::Character, snap: &Engine) {
+    if let Some(slot) = primary_slot(character, snap) {
+        character.companions.bind_primary_granted_slot(&slot);
+    }
+}
+
+pub fn feature_id(slot: &str) -> String {
+    format!("{GRANTED_PREFIX}{slot}")
+}
+
 
 /// The engine's values of the granted companion's statistics, when a rule sets them: the owner
 /// scales them (its level, its ability modifiers, its proficiency bonus, later features).
@@ -386,42 +419,70 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
     }
 }
 
-/// The granted companion, when a companion creature is chosen or the user named, pictured or
-/// edited one.
-fn granted(input: &MapInput<'_>, snap: &Engine) -> Option<CompanionState> {
-    let chosen = snap
-        .slots
-        .iter()
-        .filter(|s| s.ty == "Companion")
-        .find_map(|s| s.chosen.as_ref());
-    let creature = chosen.map(|e| ElementRef {
-        id: e.id.clone(),
-        name: e.name.clone(),
-        ty: "companion".to_string(),
-        source: e.source.clone(),
-    });
-    let c = input.character;
-    let portrait = ui_extras(c).companion_portrait;
-    let name = c.details.companion_name.clone();
-    let edits = &c.companions.granted;
-    if creature.is_none() && portrait.is_none() && name.is_empty() && edits.is_empty() {
+/// For multiple selected companions, derive the owner's companion-stat rules with only
+/// this selection present, rather than copying another creature's aggregate bonuses.
+fn engine_for_slot(input: &MapInput<'_>, snap: &Engine, slot: &borealis_engine::SlotKey) -> Option<EngineStats> {
+    if !snap.stats.keys().any(|key| key.starts_with("companion:")) {
         return None;
     }
-    let element = chosen.and_then(|e| input.hub.element(&e.id));
-    Some(state_of(
-        input,
-        Parts {
-            id: GRANTED_ID.to_string(),
-            granted: true,
+    let others: BTreeSet<_> = selected_companion_slots(snap).filter(|s| &s.key != slot).map(|s| s.key.clone()).collect();
+    if others.is_empty() {
+        return Some(EngineStats::read(snap));
+    }
+    let mut build = input.character.build.clone();
+    build.selections.retain(|s| !others.contains(&s.slot));
+    let isolated = input.hub.derive(&build);
+    // A forced/default choice could still be present; in that case avoid mixing bonuses.
+    let mut selected = selected_companion_slots(&isolated);
+    if selected.next().is_some_and(|s| &s.key == slot) && selected.next().is_none() {
+        Some(EngineStats::read(&isolated))
+    } else {
+        None
+    }
+}
+
+/// Project every chosen companion; the legacy first slot keeps its old fields and all
+/// additional slots read their own named, pictured, persistent character edits.
+fn granted(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
+    let c = input.character;
+    let primary = primary_slot(c, snap);
+    let mut selected: Vec<_> = selected_companion_slots(snap).collect();
+    selected.sort_by_key(|s| primary.as_deref() != Some(crate::ids::encode_slot(&s.key).as_str()));
+    let portrait = ui_extras(c).companion_portrait;
+    let legacy_name = &c.details.companion_name;
+    let mut out = Vec::new();
+    for slot in selected {
+        let Some(chosen) = &slot.chosen else { continue };
+        let key = crate::ids::encode_slot(&slot.key);
+        let legacy = primary.as_deref() == Some(key.as_str());
+        let saved = c.companions.feature_granted(&key).unwrap_or_default();
+        let (id, name, portrait, edits) = if legacy {
+            (GRANTED_ID.to_string(), legacy_name.clone(), portrait.clone(), &c.companions.granted)
+        } else {
+            (feature_id(&key), saved.name.clone(), saved.portrait.clone(), &saved.edits)
+        };
+        let creature = Some(ElementRef {
+            id: chosen.id.clone(), name: chosen.name.clone(),
+            ty: "companion".to_string(), source: chosen.source.clone(),
+        });
+        out.push(state_of(input, Parts {
+            id, granted: true, granted_traits: granted_traits(input, snap, "granted"),
+            element: input.hub.element(&chosen.id), creature, name, portrait, edits,
+            engine: engine_for_slot(input, snap, &slot.key),
+        }));
+    }
+    // Preserve the pre-feature empty/named companion behavior only before a slot is
+    // bound. Once its selection is cleared, its edits remain dormant, never transferred.
+    if out.is_empty() && primary.is_none()
+        && (portrait.is_some() || !legacy_name.is_empty() || !c.companions.granted.is_empty()) {
+        out.push(state_of(input, Parts {
+            id: GRANTED_ID.to_string(), granted: true,
             granted_traits: granted_traits(input, snap, "granted"),
-            element,
-            creature,
-            name,
-            portrait,
-            edits,
-            engine: Some(EngineStats::read(snap)),
-        },
-    ))
+            element: None, creature: None, name: legacy_name.clone(), portrait,
+            edits: &c.companions.granted, engine: Some(EngineStats::read(snap)),
+        }));
+    }
+    out
 }
 
 /// An added companion. A creature whose content is no longer installed keeps its id as its name.
@@ -451,7 +512,7 @@ fn added(input: &MapInput<'_>, snap: &Engine, a: &AddedCompanion) -> CompanionSt
     )
 }
 
-/// Every companion: the granted one first (when there is one), then the ones added by hand.
+/// Every chosen feature-granted companion, then the ones added by hand.
 #[must_use]
 pub fn companions(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
     let by_hand = input.character.companions.added.iter();
@@ -468,6 +529,39 @@ mod tests {
     use borealis_content::Element;
     use borealis_content::rules::CustomRule;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn all_six_chosen_companion_slots_are_visible_and_keep_distinct_ids() {
+        use borealis_engine::snapshot::SlotSnapshot;
+        let slot = |ordinal: u32, chosen: bool, ty: &str| -> SlotSnapshot {
+            serde_json::from_value(serde_json::json!({
+                "key": {"owner": "ID_TEST_CLASS", "rule": 2, "ordinal": ordinal},
+                "owner": {"id": "ID_TEST_CLASS", "name": "Trainer", "ty": "Class", "source": "Test"},
+                "name": "Choose companion", "ty": ty, "number": 6, "level": 1,
+                "optional": false, "chosen": if chosen { serde_json::json!({
+                    "id": "ID_TEST_CREATURE", "name": "Creature", "ty": "Companion", "source": "Test"
+                }) } else { serde_json::Value::Null },
+                "list_choice": null, "list_items": [], "requires_selection": !chosen,
+                "locked": false, "default": null, "rejected": null,
+                "spellcasting": null, "prepared": false, "options": []
+            })).expect("slot fixture")
+        };
+        let mut slots: Vec<_> = (1..=6).map(|n| slot(n, true, "Companion")).collect();
+        slots.push(slot(7, false, "Companion"));
+        slots.push(slot(8, true, "Spell"));
+        let ids = |slots: &[SlotSnapshot]| -> Vec<String> {
+            super::selected_in_slots(slots)
+                .map(|s| super::feature_id(&crate::ids::encode_slot(&s.key)))
+                .collect()
+        };
+        let original = ids(&slots);
+        assert_eq!(original.len(), 6);
+        assert_eq!(original.iter().collect::<std::collections::BTreeSet<_>>().len(), 6);
+        slots.remove(0);
+        assert_eq!(ids(&slots), original[1..].to_vec());
+        slots.reverse();
+        assert_eq!(ids(&slots).into_iter().collect::<std::collections::BTreeSet<_>>(), original[1..].iter().cloned().collect());
+    }
 
     #[test]
     fn companion_trait_rules_create_source_aware_trait_data() {

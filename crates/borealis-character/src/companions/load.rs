@@ -75,7 +75,7 @@ fn edits_from(map: &mut Map<String, Value>) -> CompanionEdits {
     }
 }
 
-fn added_from(v: Value) -> Option<AddedCompanion> {
+pub(super) fn added_from(v: Value) -> Option<AddedCompanion> {
     let Value::Object(mut map) = v else {
         return None;
     };

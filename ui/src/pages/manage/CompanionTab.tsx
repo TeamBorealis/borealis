@@ -106,7 +106,7 @@ export function CompanionTab() {
         <CompanionOverview c={c} />
         <div className="mg-grid cmp-fields">
           <MgField label="Companion Name">
-            {(id) => <TextBox key={`${c.id}:${c.name}`} id={id} defaultValue={c.name} maxLength={c.granted ? undefined : 60} onBlur={(e) => rename(e.target.value)} />}
+            {(id) => <TextBox key={`${c.id}:${c.name}`} id={id} defaultValue={c.name} maxLength={c.id === "granted" ? undefined : 60} onBlur={(e) => rename(e.target.value)} />}
           </MgField>
         </div>
         <p className="cmp-creature">

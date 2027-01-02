@@ -4,6 +4,8 @@
 //! `details.companion_name` and its picture in the UI extras, as before. What this module adds is
 //! saved under the top-level `companions` key:
 //! - `granted`: the user's notes, traits and bonuses for the granted companion;
+//! - `primary_granted_slot`: the original granted companion’s stable selection slot;
+//! - `feature_granted`: named, independent edits for further selected companion slots;
 //! - `added`: companions the user added by hand, each with its own creature, name, picture,
 //!   notes, traits and bonuses.
 //!
@@ -430,6 +432,40 @@ impl Companions {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.granted.is_empty() && self.added.is_empty() && self.extra.is_empty()
+    }
+
+    /// Once bound, the legacy companion never moves to a different selection slot.
+    #[must_use]
+    pub fn primary_granted_slot(&self) -> Option<&str> {
+        self.extra.get("primary_granted_slot").and_then(Value::as_str)
+    }
+
+    /// Preserve the first selection's legacy identity across later selection changes.
+    pub fn bind_primary_granted_slot(&mut self, slot: &str) {
+        if self.primary_granted_slot().is_none() {
+            self.extra.insert("primary_granted_slot".into(), Value::String(slot.into()));
+        }
+    }
+
+    /// Edits for a further feature-granted slot. Reuse the lenient companion loader so bad
+    /// saved data never prevents the character from opening.
+    #[must_use]
+    pub fn feature_granted(&self, slot: &str) -> Option<AddedCompanion> {
+        self.extra.get("feature_granted")?.as_object()?.get(slot).cloned()
+            .and_then(load::added_from)
+    }
+
+    /// Store the additional granted companion's own edits, under its stable slot key.
+    pub fn set_feature_granted(&mut self, slot: &str, companion: AddedCompanion) -> Result<(), CompanionError> {
+        let value = serde_json::to_value(companion).map_err(|e| invalid(e.to_string()))?;
+        let slots = self.extra.entry("feature_granted".into()).or_insert_with(|| Value::Object(Default::default()));
+        if !slots.is_object() {
+            *slots = Value::Object(Default::default());
+        }
+        if let Some(slots) = slots.as_object_mut() {
+            slots.insert(slot.into(), value);
+        }
+        Ok(())
     }
 
     /// The added companion with this id.

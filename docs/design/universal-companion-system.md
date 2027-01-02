@@ -26,7 +26,7 @@ The current implementation adds a backward-compatible foundation for companion t
 
 The first interpreted effect family is `stat_bonus`, with bounded integer bonuses to AC, hit points, speed, and the six ability scores. These are applied to derived companion statistics before skill and saving-throw projections are calculated. Unknown effect kinds or unsupported targets remain stored and visible but are not applied. This is an initial effect family, not full effect-system coverage.
 
-Selectable improvements, per-companion selection groups, and broader mechanical effect families remain future work.
+Every chosen companion selection is projected into Manage, Play and the sheet, with independent saved edits. Skill dice controls use a consistent right-hand column. Selectable improvements, per-companion selection groups, and broader mechanical effect families remain future work.
 
 ## Core concepts
 
@@ -98,7 +98,7 @@ The Play tab and character sheet should consume the same derived companion snaps
 - Generic manually added companions must remain supported.
 - Existing creature stat-block traits must remain distinguishable from user edits.
 - Class progression and companion caps must be feature-defined, not hardcoded globally.
-- Multiple companions must have stable identities and independent selections where the rules require it.
+- Multiple feature-granted companions must use stable selection-slot identities and independent persistent play state and edits. Clearing a selection must not transfer its edits to another companion.
 - Removing or replacing a granting feature must recalculate derived grants without deleting unrelated user-authored notes or traits.
 - Core bundled content and project documentation must remain within the project's SRD-content policy.
 - Rules from third-party publishers must be implemented only in separately distributed, user-importable content packs when permitted; the core model and documentation must describe those integrations in generic terms and must not reproduce or enumerate proprietary rules text, feature names, or class-specific mechanics.

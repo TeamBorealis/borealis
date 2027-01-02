@@ -3,7 +3,7 @@
 //! companion (id `granted`) keeps its name in `details.companion_name` and its picture in the UI
 //! extras, as before; everything else lives in `Character::companions`.
 
-use crate::companion_list::GRANTED_ID;
+use crate::companion_list::{GRANTED_ID, GRANTED_PREFIX};
 use crate::dto::CharacterSnapshot;
 use crate::error::{ApiError, ApiResult};
 use crate::extras::{portrait_from_data_url, set_ui_extras, ui_extras};
@@ -208,7 +208,7 @@ impl AppState {
     /// # Errors
     /// `requirement_failed` for the granted companion, `not_found` for an unknown id.
     pub fn remove_companion(&self, id: &str, companion_id: &str) -> ApiResult<CharacterSnapshot> {
-        if companion_id == GRANTED_ID {
+        if companion_id == GRANTED_ID || companion_id.starts_with(GRANTED_PREFIX) {
             return Err(ApiError::requirement(
                 "This companion comes from a feature: change it on the builder's Companion tab.",
             ));
@@ -246,7 +246,33 @@ impl AppState {
         let target = companion_id.unwrap_or(GRANTED_ID);
         self.mutate(id, |ctx, d| {
             if target == GRANTED_ID {
+                if let Some(key) = d.character.companions.primary_granted_slot() {
+                    let snap = ctx.hub.derive(&d.character.build);
+                    if !crate::companion_list::selected_companion_slots(&snap)
+                        .any(|s| crate::ids::encode_slot(&s.key) == key) {
+                        return Err(api_error(CompanionError::NotFound(target.into())));
+                    }
+                }
                 return patch_granted(d, map);
+            }
+            if let Some(slot_key) = target.strip_prefix(GRANTED_PREFIX) {
+                if map.contains_key("creatureId") {
+                    return Err(ApiError::requirement("Choose a feature-granted creature in the builder."));
+                }
+                let snap = ctx.hub.derive(&d.character.build);
+                let chosen = crate::companion_list::selected_companion_slots(&snap)
+                    .find(|s| crate::ids::encode_slot(&s.key) == slot_key)
+                    .and_then(|s| s.chosen.as_ref())
+                    .ok_or_else(|| api_error(CompanionError::NotFound(target.into())))?;
+                if d.character.companions.primary_granted_slot() == Some(slot_key) {
+                    return patch_granted(d, map);
+                }
+                let mut old = d.character.companions.feature_granted(slot_key).unwrap_or_default();
+                old.id = target.into();
+                old.creature = chosen.id.clone();
+                let new = patched(ctx.hub, &old, map)?;
+                d.character.companions.set_feature_granted(slot_key, new).map_err(api_error)?;
+                return Ok(());
             }
             let old = d
                 .character
