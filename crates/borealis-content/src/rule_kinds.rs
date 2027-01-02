@@ -291,11 +291,15 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         true,
         &["applies_to", "floor", "d20_floor"],
     ),
+    k("companion_improvement_cost", "companion_list", false, &["budget", "cost"]).shape(&["budget", "cost"], &[]),
+    k("companion_improvements", "companion_list", true, &["name", "target", "budget", "maximum", "scale", "options"]).shape(&["name", "target", "maximum", "options"], &[("target", COMPANION_TARGETS)]),
+    k("companion_resource", "companion_list", true, &["id", "name", "target", "maximum", "scale", "recovery", "slot_level", "recharge_min"]).shape(&["id", "name", "target", "maximum"], &[("target", COMPANION_TARGETS), ("recovery", &["manual", "short_rest", "long_rest", "recharge"])]),
+    k("companion_spell", "companion_list", true, &["target", "spell", "method", "resource_id", "cost", "cast_level", "scale"]).shape(&["target", "spell", "method"], &[("target", COMPANION_TARGETS), ("method", &["at_will", "slots", "resource"])]),
     k(
         "companion_trait",
         "companion_list",
-        false,
-        &["name", "text", "target", "effect", "resource_cost"],
+        true,
+        &["name", "text", "target", "effect", "resource_cost", "action"],
     )
     .shape(
         &["name", "target"],

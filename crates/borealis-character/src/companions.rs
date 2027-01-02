@@ -70,6 +70,7 @@ pub enum CompanionRecovery {
     Manual,
     ShortRest,
     LongRest,
+    Recharge,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +84,10 @@ pub struct CompanionResource {
     /// A resource can represent spell slots of one level.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub slot_level: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recharge_min: Option<u8>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +100,8 @@ pub struct CompanionSpell {
     pub uses_slots: bool,
     pub concentration: bool,
     pub payments: Vec<CompanionSpellPayment>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,6 +118,25 @@ pub struct CompanionCast {
     pub spell_id: String,
     pub resource_id: Option<String>,
     pub cast_level: u8,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CompanionImprovementOption {
+    pub id: String,
+    pub name: String,
+    pub cost: u32,
+    pub selected: bool,
+    pub eligible: bool,
+}
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CompanionImprovementGroup {
+    pub id: String,
+    pub name: String,
+    pub maximum: u32,
+    pub spent: u32,
+    pub options: Vec<CompanionImprovementOption>,
 }
 
 /// Saved session state belongs to this companion, not its owner or creature definition.
@@ -130,9 +156,55 @@ pub struct CompanionPlay {
     pub spell_save_dc: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spell_attack_bonus: Option<i32>,
+    #[serde(skip_serializing_if = "is_false")]
+    pub shared_rest: bool,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub improvement_choices: BTreeMap<String, Vec<String>>,
+    /// Derived presentation; cleared before saving character edits.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub improvement_groups: Vec<CompanionImprovementGroup>,
 }
 
+fn is_false(value: &bool) -> bool { !*value }
+
 impl CompanionPlay {
+    pub fn rest(&mut self, long: bool) {
+        if long {
+            self.damage_taken = 0;
+            self.temporary_hp = 0;
+            self.concentration = None;
+        }
+        for pool in &mut self.resources {
+            if pool.recovery == CompanionRecovery::ShortRest
+                || (long && matches!(pool.recovery, CompanionRecovery::LongRest | CompanionRecovery::Recharge)) {
+                pool.used = 0;
+            }
+        }
+    }
+    pub fn recharge(&mut self, id: &str, roll: u8) -> Result<(), CompanionError> {
+        let pool = self.resources.iter_mut().find(|p| p.id == id)
+            .ok_or_else(|| invalid("Companion resource not found.".into()))?;
+        if pool.recovery != CompanionRecovery::Recharge || !(1..=6).contains(&roll) || pool.used == 0 {
+            return Err(invalid("Invalid companion recharge.".into()));
+        }
+        if roll >= pool.recharge_min.unwrap_or(5) { pool.used = 0; }
+        Ok(())
+    }
+    pub fn select_improvement(&mut self, group: &str, option: &str, selected: bool) -> Result<(), CompanionError> {
+        let g = self.improvement_groups.iter().find(|g| g.id == group)
+            .ok_or_else(|| invalid("Unknown companion improvement group.".into()))?;
+        let o = g.options.iter().find(|o| o.id == option)
+            .ok_or_else(|| invalid("Unknown companion improvement.".into()))?;
+        if selected && !o.selected && (!o.eligible || o.cost > g.maximum.saturating_sub(g.spent)) {
+            return Err(invalid("Companion improvement requirements or budget not met.".into()));
+        }
+        let choices = self.improvement_choices.entry(group.into()).or_default();
+        choices.retain(|id| id != option);
+        if selected { choices.push(option.into()); }
+        self.improvement_choices.retain(|_, ids| !ids.is_empty());
+        Ok(())
+    }
+
     #[must_use]
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
@@ -202,6 +274,8 @@ impl CompanionPlay {
             || self.conditions.len() > 30
             || self.resources.len() > 30
             || self.spells.len() > 100
+            || self.improvement_choices.len() > 100
+            || self.improvement_choices.values().any(|ids| ids.len() > 100)
         {
             return Err(invalid("Companion play values exceed their limits.".into()));
         }
@@ -216,6 +290,7 @@ impl CompanionPlay {
             if !ids.insert(&pool.id)
                 || !(1..=9999).contains(&pool.maximum)
                 || pool.used > pool.maximum
+                || pool.recharge_min.is_some_and(|n| !(1..=6).contains(&n))
                 || pool
                     .slot_level
                     .is_some_and(|l| !(1..=9).contains(&l) || !slot_levels.insert(l))

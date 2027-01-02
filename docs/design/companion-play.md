@@ -59,14 +59,17 @@ remain separate and the builder remains responsible for selecting feature-grante
 For global companion-stat rules, when several choices are present the projection isolates
 each selected slot before applying the owner's calculated stats, avoiding reuse of another
 creature's aggregate totals. Forced choices that cannot be isolated retain their stat-block
-values. A fully scoped companion-stat engine and per-companion class improvements are future work.
+values. A fully scoped companion-stat engine remains future work.
 
 Character and companion skill dice controls occupy a fixed right-hand column.
 
+## Content-driven improvements
+
+Use `companion_resource` to grant a named pool, and `companion_spell` to grant a reference to an installed spell with at-will, slot, or resource casting. Resources and trait bonuses may scale from character level, owning class level, proficiency, ability modifier, class name or a statistic. An optional scale adds a source multiplied by a configured factor to the base value. Grants support level and requirement gates.
+
+`companion_improvements` defines a per-companion point allowance and explicit option references. An option can provide companion traits, pools and spells. Its `companion_improvement_cost` (or existing `selection_cost`) sets its cost in a named budget, defaulting to one. The Manage tab stores choices independently; unavailable or unaffordable options do not apply. An optional combat action on a trait provides action kind, attack modifier and damage dice. Recharge pools use a configurable d6 threshold. Shared owner rests are opt-in per companion; independent rest controls remain available.
+
 ## Remaining companion work
 
-- Content-defined, level-scaled resource and spell grants in Homebrew Creator.
-- Per-companion selectable trait improvements with level gates, prerequisites and point budgets.
-- Typed custom actions, attacks, recharge abilities and owner-rest synchronization.
 - More mechanical effects (equipment, conditions, movement, defenses and proficiencies).
 - Generic SRD-only documentation and regression testing (no bundled third-party rules).

@@ -139,8 +139,45 @@ const COMPANION_STATS: &[Choice] = &[
     },
 ];
 
+const COMPANION_SCALE: F = f("scale", "Add scaling (optional)", C::Group(&[
+        f("source", "Scaling source", C::Text).req(),
+        f("multiplier", "Multiplier", C::Number { min: -99, max: 99 }),
+    ]));
+const COMPANION_TARGET: F = f("target", "Apply to", C::Combo { choices: COMPANION_TARGETS, custom: false }).req();
+
 pub(super) const CUSTOM: &[BlockSpec] = &[
-    plain(
+    plain("companion_improvement_cost", "Companion improvement point cost", G::Basic, &[
+        f("budget", "Budget name", C::Text).req(),
+        f("cost", "Points", C::Number { min: 1, max: 999 }).req(),
+    ]),
+    gated("companion_improvements", "Companion improvement budget", G::Basic, &[
+        f("name", "Improvement group name", C::Text).req(),
+        COMPANION_TARGET,
+        f("budget", "Selection cost budget name", C::Text),
+        f("maximum", "Maximum points", C::Text).req(),
+        COMPANION_SCALE,
+        f("options", "Improvement options", C::References { types: &["Class Feature", "Feat", "Option"] }).req(),
+    ]),
+    gated("companion_resource", "Grant a companion resource", G::Basic, &[
+        f("id", "Resource ID", C::Text).req(),
+        f("name", "Resource name", C::Text).req(),
+        COMPANION_TARGET,
+        f("maximum", "Maximum uses", C::Text).req(),
+        COMPANION_SCALE,
+        f("recovery", "Recovery (manual / short_rest / long_rest / recharge)", C::Text),
+        f("slot_level", "Spell slot level (optional)", C::Number { min: 1, max: 9 }),
+        f("recharge_min", "Recharge d6 minimum (optional)", C::Number { min: 1, max: 6 }),
+    ]),
+    gated("companion_spell", "Grant a companion spell", G::Basic, &[
+        COMPANION_TARGET,
+        f("spell", "Spell", C::Reference { types: &["Spell"] }).req(),
+        f("method", "Casting method (at_will / slots / resource)", C::Text).req(),
+        f("resource_id", "Resource ID (resource method)", C::Text),
+        f("cost", "Resource cost", C::Text),
+        COMPANION_SCALE,
+        f("cast_level", "Casting level (optional)", C::Number { min: 0, max: 9 }),
+    ]),
+    gated(
         "companion_trait",
         "Grants a companion trait",
         G::Basic,
@@ -170,8 +207,15 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
                     )
                     .req(),
                     f("value", "Modifier", C::Number { min: -99, max: 99 }).req(),
+                    COMPANION_SCALE,
                 ]),
             ),
+            f("action", "Combat action (optional)", C::Group(&[
+                f("kind", "Action kind (action / bonus_action / reaction)", C::Text).req(),
+                f("attack_bonus", "Attack bonus", C::Text),
+                f("damage", "Damage dice", C::Text),
+                COMPANION_SCALE,
+            ])),
             f(
                 "resource_cost",
                 "Activation resource (optional)",

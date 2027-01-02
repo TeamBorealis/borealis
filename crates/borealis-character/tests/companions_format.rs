@@ -304,3 +304,22 @@ fn additional_feature_granted_slots_keep_independent_edits_after_reloading() {
     assert_eq!(back.companions.feature_granted(third).unwrap().name, "Pip");
     assert!(back.companions.added.is_empty());
 }
+
+#[test]
+fn companion_improvements_and_recharge_use_independent_balances() {
+    use borealis_character::companions::{CompanionPlay,CompanionResource,CompanionRecovery,CompanionImprovementGroup,CompanionImprovementOption};
+    let mut p = CompanionPlay {
+        resources: vec![CompanionResource { id:"burst".into(),name:"Burst".into(),maximum:1,used:1,recovery:CompanionRecovery::Recharge,recharge_min:Some(5),..Default::default() }],
+        improvement_groups: vec![CompanionImprovementGroup {id:"group".into(),name:"Training".into(),maximum:2,spent:0,options:vec![CompanionImprovementOption {id:"option".into(),name:"Guard".into(),cost:2,selected:false,eligible:true}]}],
+        ..Default::default()
+    };
+    let other = p.clone();
+    p.select_improvement("group","option",true).unwrap();
+    assert_eq!(p.improvement_choices["group"],vec!["option".to_string()]);
+    assert!(other.improvement_choices.is_empty());
+    p.recharge("burst",4).unwrap();
+    assert_eq!(p.resources[0].used,1);
+    p.recharge("burst",5).unwrap();
+    assert_eq!(p.resources[0].used,0);
+    assert_eq!(other.resources[0].used,1);
+}

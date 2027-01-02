@@ -3,7 +3,7 @@ import type { CompanionRecovery, CompanionResource } from "../../api/types/chara
 import { Button, Modal, TextField } from "../../components";
 import { MgSection } from "./Field";
 
-const recoveryLabel: Record<CompanionRecovery,string> = {manual:"Manual",short_rest:"Short rest",long_rest:"Long rest"};
+const recoveryLabel: Record<CompanionRecovery,string> = {manual:"Manual",short_rest:"Short rest",long_rest:"Long rest",recharge:"Recharge d6"};
 
 export function CompanionResources({resources,onChange,busy}: {resources: CompanionResource[]; onChange: (r:CompanionResource[])=>void; busy?:boolean}) {
   const [editing,setEditing] = useState<CompanionResource|null>(null);
@@ -17,7 +17,7 @@ export function CompanionResources({resources,onChange,busy}: {resources: Compan
     <Button small disabled={busy || resources.length>=30} onClick={add}>Add Resource</Button>
     <ul className="atk-list" aria-label="Companion resource settings">{resources.map(r=><li key={r.id} className="atk">
       <div className="info"><h3>{r.name}{r.slotLevel!==undefined ? ` (Level ${r.slotLevel} slots)` : ""}</h3><p>{r.maximum-r.used}/{r.maximum} · {recoveryLabel[r.recovery]}</p></div>
-      <span className="btns"><Button small disabled={busy} onClick={()=>{setOriginalId(r.id);setEditing(r);}}>Edit</Button><Button small disabled={busy} onClick={()=>onChange(resources.filter(x=>x.id!==r.id))}>Remove</Button></span>
+      {r.source ? <span>Granted by content</span> : <span className="btns"><Button small disabled={busy} onClick={()=>{setOriginalId(r.id);setEditing(r);}}>Edit</Button><Button small disabled={busy} onClick={()=>onChange(resources.filter(x=>x.id!==r.id))}>Remove</Button></span>}
     </li>)}</ul>
     {editing && <Modal title="Companion Resource" onClose={()=>setEditing(null)} footer={<>
       <Button onClick={()=>setEditing(null)}>Cancel</Button>
@@ -35,6 +35,7 @@ export function CompanionResources({resources,onChange,busy}: {resources: Compan
         <label>Recovery <select value={editing.recovery} onChange={e=>setEditing({...editing,recovery:e.target.value as CompanionRecovery})}>
           {Object.entries(recoveryLabel).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select></label>
+        {editing.recovery==="recharge" && <label>Recharge on <select value={editing.rechargeMin??5} onChange={e=>setEditing({...editing,rechargeMin:Number(e.target.value)})}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n}–6</option>)}</select></label>}
       </div>
     </Modal>}
   </MgSection>;

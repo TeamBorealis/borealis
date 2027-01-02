@@ -22,6 +22,8 @@ use borealis_content::{Element, Rule};
 use borealis_engine::snapshot::CharacterSnapshot as Engine;
 use serde_json::Value;
 use std::collections::BTreeSet;
+mod rules;
+pub(crate) use rules::project as project_companion;
 
 /// Id of the companion that content grants, next to the `companion-<n>` ids of added ones.
 pub const GRANTED_ID: &str = "granted";
@@ -129,6 +131,7 @@ struct Parts<'a> {
     id: String,
     granted: bool,
     /// Class/subclass/feat traits granted by active content rules for this companion.
+    play: borealis_character::companions::CompanionPlay,
     granted_traits: Vec<CompanionTrait>,
     element: Option<&'a Element>,
     creature: Option<ElementRef>,
@@ -210,29 +213,6 @@ fn trait_from_rule(
             extra: Default::default(),
         },
     ))
-}
-
-/// Collect traits granted by currently registered class, subclass, feat, or other elements.
-fn granted_traits(input: &MapInput<'_>, snap: &Engine, target: &str) -> Vec<CompanionTrait> {
-    let mut seen = BTreeSet::new();
-    let mut traits = Vec::new();
-    for registered in &snap.elements {
-        let Some(owner) = input.hub.element(&registered.element.id) else {
-            continue;
-        };
-        for (index, rule) in owner.rules.iter().enumerate() {
-            let Rule::Custom(custom) = rule else {
-                continue;
-            };
-            let Some((scope, trait_)) = trait_from_rule(owner, index, custom) else {
-                continue;
-            };
-            if (scope == "all" || scope == target) && seen.insert((owner.id.clone(), index)) {
-                traits.push(trait_);
-            }
-        }
-    }
-    traits
 }
 
 /// Apply the first portable companion-trait effect family to the derived stat block.
@@ -338,6 +318,10 @@ fn overlay_proficiencies(
     }
 }
 
+fn action_features(traits: &[CompanionTrait], kind: &str) -> Vec<CompanionFeature> {
+    features(&traits.iter().filter(|t| t.effects.iter().any(|e| e["kind"] == "combat_action" && e["actionKind"] == kind)).cloned().collect::<Vec<_>>())
+}
+
 fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
     let stats = p.element.map(creature_stats).unwrap_or_default();
     let block = p
@@ -407,10 +391,10 @@ fn state_of(input: &MapInput<'_>, p: Parts<'_>) -> CompanionState {
             .chain(custom_traits.clone())
             .collect(),
         granted_traits,
-        actions: block.actions,
-        bonus_actions: block.bonus_actions,
-        reactions: block.reactions,
-        play: edits.play.clone(),
+        actions: block.actions.into_iter().chain(action_features(&all_traits,"action")).collect(),
+        bonus_actions: block.bonus_actions.into_iter().chain(action_features(&all_traits,"bonus_action")).collect(),
+        reactions: block.reactions.into_iter().chain(action_features(&all_traits,"reaction")).collect(),
+        play: p.play,
         notes: edits.notes.clone(),
         custom_traits,
         armor_class_bonus: edits.armor_class_bonus,
@@ -465,8 +449,9 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
             id: chosen.id.clone(), name: chosen.name.clone(),
             ty: "companion".to_string(), source: chosen.source.clone(),
         });
+        let (play, granted_traits) = project_companion(input.hub, snap, "granted", &edits.play);
         out.push(state_of(input, Parts {
-            id, granted: true, granted_traits: granted_traits(input, snap, "granted"),
+            id, granted: true, play, granted_traits,
             element: input.hub.element(&chosen.id), creature, name, portrait, edits,
             engine: engine_for_slot(input, snap, &slot.key),
         }));
@@ -475,9 +460,9 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
     // bound. Once its selection is cleared, its edits remain dormant, never transferred.
     if out.is_empty() && primary.is_none()
         && (portrait.is_some() || !legacy_name.is_empty() || !c.companions.granted.is_empty()) {
+        let (play, granted_traits) = project_companion(input.hub, snap, "granted", &c.companions.granted.play);
         out.push(state_of(input, Parts {
-            id: GRANTED_ID.to_string(), granted: true,
-            granted_traits: granted_traits(input, snap, "granted"),
+            id: GRANTED_ID.to_string(), granted: true, play, granted_traits,
             element: None, creature: None, name: legacy_name.clone(), portrait,
             edits: &c.companions.granted, engine: Some(EngineStats::read(snap)),
         }));
@@ -496,12 +481,13 @@ fn added(input: &MapInput<'_>, snap: &Engine, a: &AddedCompanion) -> CompanionSt
         ty: "companion".to_string(),
         source: element.map(|e| e.source.clone()).unwrap_or_default(),
     });
+    let (play, granted_traits) = project_companion(input.hub, snap, "added", &a.edits.play);
     state_of(
         input,
         Parts {
             id: a.id.clone(),
             granted: false,
-            granted_traits: granted_traits(input, snap, "added"),
+            play, granted_traits,
             element,
             creature,
             name: a.name.clone(),

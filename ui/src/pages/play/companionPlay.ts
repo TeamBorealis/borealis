@@ -18,7 +18,7 @@ export function companionHeal(c: CompanionState, amount: number): CompanionPlay 
 }
 export function companionRest(p: CompanionPlay, long: boolean): CompanionPlay {
   return {...p, ...(long ? {damageTaken: 0, temporaryHp: 0, concentration: null} : {}),
-    resources: p.resources.map(r => r.recovery === "short_rest" || (long && r.recovery === "long_rest") ? {...r,used:0} : r)};
+    resources: p.resources.map(r => r.recovery === "short_rest" || (long && (r.recovery === "long_rest" || r.recovery === "recharge")) ? {...r,used:0} : r)};
 }
 
 /** Imported stat block prose does not have a universal attack schema. Only offer rolls for

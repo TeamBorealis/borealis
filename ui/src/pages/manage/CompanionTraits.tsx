@@ -17,6 +17,8 @@ function TraitDialog({ editing, resources, onSave, onClose }: { editing: Editing
   const [t, setT] = useState(editing.trait);
   const cost = traitCost(t);
   const setCost = (id: string, amount: number) => setT({...t, effects:[...(t.effects ?? []).filter(e=>e.kind !== "resource_cost"), ...(id?[{kind:"resource_cost",resourceId:id,cost:amount}]:[])]});
+  const action = t.effects?.find(e=>e.kind==="combat_action");
+  const setAction = (next: Record<string,unknown>|null) => setT({...t,effects:[...(t.effects??[]).filter(e=>e.kind!=="combat_action"),...(next?[{...next,kind:"combat_action"}]:[])]});
   const ok = t.name.trim().length > 0 && (!cost || (Number.isInteger(cost.cost) && cost.cost > 0 && cost.cost<=9999));
   return (
     <Modal title={editing.at === null ? "New trait" : `Edit ${editing.trait.name}`} onClose={onClose}
@@ -26,6 +28,11 @@ function TraitDialog({ editing, resources, onSave, onClose }: { editing: Editing
         <TextArea label="Text" value={t.text} maxLength={MAX_TEXT} onChange={(e) => setT({ ...t, text: e.target.value })} />
         <TextField label="Source (optional)" value={t.source ?? ""} maxLength={256}
           onChange={(e) => setT({ ...t, source: e.target.value || undefined })} />
+        <label>Combat action <select value={String(action?.actionKind??"")} onChange={e=>setAction(e.target.value?{...action,actionKind:e.target.value}:null)}>
+          <option value="">Trait only</option><option value="action">Action</option><option value="bonus_action">Bonus action</option><option value="reaction">Reaction</option>
+        </select></label>
+        {action && <><TextField label="Attack bonus (optional)" type="number" value={String(action.attackBonus??"")} onChange={e=>setAction({...action,attackBonus:e.target.value===""?null:Number(e.target.value)})}/>
+          <TextField label="Damage dice (optional)" value={String(action.damage??"")} onChange={e=>setAction({...action,damage:e.target.value})}/></>}
         <label>Activation resource <select aria-label="Activation resource" value={cost?.resourceId ?? ""} onChange={e=>setCost(e.target.value,cost?.cost ?? 1)}>
           <option value="">None (no resource cost)</option>
           {cost && !resources.some(r=>r.id===cost.resourceId) && <option value={cost.resourceId}>Missing resource ({cost.resourceId})</option>}

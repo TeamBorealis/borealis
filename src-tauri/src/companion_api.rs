@@ -71,12 +71,39 @@ fn creature(hub: &ContentHub, value: &Value) -> ApiResult<String> {
 /// The edits after one patch key, or `None` when the key is not an edit key.
 fn edit(old: &CompanionEdits, key: &str, value: &Value) -> ApiResult<Option<CompanionEdits>> {
     let new = match key {
-        "play" => CompanionEdits {
-            play: serde_json::from_value::<borealis_character::companions::CompanionPlay>(value.clone())
-                .map_err(|_| ApiError::invalid("Invalid companion play state."))?
-                .validated().map_err(api_error)?,
-            ..old.clone()
-        },
+        "play" => {
+            let mut play = serde_json::from_value::<borealis_character::companions::CompanionPlay>(value.clone())
+                .map_err(|_| ApiError::invalid("Invalid companion play state."))?;
+            // The client may change balances, but definitions and purchase choices belong to content.
+            play.improvement_choices = old.play.improvement_choices.clone();
+            play.improvement_groups = old.play.improvement_groups.clone();
+            play.resources.retain(|r| r.source.is_none() && !old.play.resources.iter().any(|o| o.source.is_some() && o.id == r.id));
+            for r in old.play.resources.iter().filter(|r| r.source.is_some()) {
+                let mut next = r.clone();
+                if let Some(used) = value.get("resources").and_then(Value::as_array).and_then(|rs| rs.iter().find(|x| x["id"] == r.id)).and_then(|x| x["used"].as_u64()) {
+                    next.used = used.min(u64::from(r.maximum)) as u32;
+                }
+                play.resources.push(next);
+            }
+            play.spells.retain(|r| r.source.is_none() && !old.play.spells.iter().any(|o| o.source.is_some() && o.id == r.id));
+            play.spells.extend(old.play.spells.iter().filter(|r| r.source.is_some()).cloned());
+            CompanionEdits { play: play.validated().map_err(api_error)?, ..old.clone() }
+        }
+        "selectImprovement" => {
+            let group = value.get("groupId").and_then(Value::as_str).ok_or_else(|| ApiError::invalid("Missing improvement group."))?;
+            let option = value.get("optionId").and_then(Value::as_str).ok_or_else(|| ApiError::invalid("Missing improvement option."))?;
+            let selected = value.get("selected").and_then(Value::as_bool).ok_or_else(|| ApiError::invalid("Missing selection state."))?;
+            let mut next = old.clone();
+            next.play.select_improvement(group,option,selected).map_err(api_error)?;
+            next
+        }
+        "rechargeResource" => {
+            let id = value.get("resourceId").and_then(Value::as_str).ok_or_else(|| ApiError::invalid("Missing resource."))?;
+            let roll = value.get("roll").and_then(Value::as_u64).and_then(|n| u8::try_from(n).ok()).ok_or_else(|| ApiError::invalid("Invalid recharge roll."))?;
+            let mut next = old.clone();
+            next.play.recharge(id,roll).map_err(api_error)?;
+            next
+        }
         "spendResource" => {
             let id = value.get("resourceId").and_then(Value::as_str)
                 .ok_or_else(|| ApiError::invalid("Missing companion resource ID."))?;
@@ -142,6 +169,7 @@ fn patch_granted(d: &mut Draft, patch: &Map<String, Value>) -> ApiResult<()> {
             _ => edits = edit(&edits, key, value)?.ok_or_else(|| unknown(key))?,
         }
     }
+    edits.play.improvement_groups.clear();
     d.character.companions.granted = edits.validated().map_err(api_error)?;
     set_ui_extras(&mut d.character, &extras);
     Ok(())
@@ -174,6 +202,7 @@ fn patched(
             _ => new.edits = edit(&new.edits, key, value)?.ok_or_else(|| unknown(key))?,
         }
     }
+    new.edits.play.improvement_groups.clear();
     let edits = new.edits.validated().map_err(api_error)?;
     Ok(AddedCompanion { edits, ..new })
 }
@@ -238,48 +267,54 @@ impl AppState {
         let map = patch
             .as_object()
             .ok_or_else(|| ApiError::invalid("The companion patch must be an object."))?;
-        if (map.contains_key("spendResource") || map.contains_key("castSpell")) && map.len() != 1 {
+        if (map.contains_key("spendResource") || map.contains_key("castSpell") || map.contains_key("selectImprovement") || map.contains_key("rechargeResource")) && map.len() != 1 {
             return Err(ApiError::invalid(
                 "A companion activation must be a separate patch.",
             ));
         }
         let target = companion_id.unwrap_or(GRANTED_ID);
         self.mutate(id, |ctx, d| {
+            let snap = ctx.hub.derive(&d.character.build);
+            let hydrate = |edits: &mut CompanionEdits, scope| {
+                edits.play = crate::companion_list::project_companion(ctx.hub,&snap,scope,&edits.play).0;
+            };
             if target == GRANTED_ID {
                 if let Some(key) = d.character.companions.primary_granted_slot() {
-                    let snap = ctx.hub.derive(&d.character.build);
                     if !crate::companion_list::selected_companion_slots(&snap)
                         .any(|s| crate::ids::encode_slot(&s.key) == key) {
                         return Err(api_error(CompanionError::NotFound(target.into())));
                     }
                 }
+                hydrate(&mut d.character.companions.granted,"granted");
                 return patch_granted(d, map);
             }
             if let Some(slot_key) = target.strip_prefix(GRANTED_PREFIX) {
                 if map.contains_key("creatureId") {
                     return Err(ApiError::requirement("Choose a feature-granted creature in the builder."));
                 }
-                let snap = ctx.hub.derive(&d.character.build);
                 let chosen = crate::companion_list::selected_companion_slots(&snap)
                     .find(|s| crate::ids::encode_slot(&s.key) == slot_key)
                     .and_then(|s| s.chosen.as_ref())
                     .ok_or_else(|| api_error(CompanionError::NotFound(target.into())))?;
                 if d.character.companions.primary_granted_slot() == Some(slot_key) {
+                    hydrate(&mut d.character.companions.granted,"granted");
                     return patch_granted(d, map);
                 }
                 let mut old = d.character.companions.feature_granted(slot_key).unwrap_or_default();
                 old.id = target.into();
                 old.creature = chosen.id.clone();
+                hydrate(&mut old.edits,"granted");
                 let new = patched(ctx.hub, &old, map)?;
                 d.character.companions.set_feature_granted(slot_key, new).map_err(api_error)?;
                 return Ok(());
             }
-            let old = d
+            let mut old = d
                 .character
                 .companions
                 .added(target)
-                .ok_or_else(|| api_error(CompanionError::NotFound(target.to_string())))?;
-            let new = patched(ctx.hub, old, map)?;
+                .ok_or_else(|| api_error(CompanionError::NotFound(target.to_string())))?.clone();
+            hydrate(&mut old.edits,"added");
+            let new = patched(ctx.hub, &old, map)?;
             d.character.companions = d
                 .character
                 .companions
@@ -288,4 +323,30 @@ impl AppState {
             Ok(())
         })
     }
+}
+
+/// Optional owner-linked rests use each companion's independent state and current content.
+pub(crate) fn rest_with_owner(hub: &ContentHub, c: &mut borealis_character::Character, long: bool) -> ApiResult<()> {
+    let snap = hub.derive(&c.build);
+    let primary = crate::companion_list::primary_slot(c,&snap);
+    let slots: Vec<_> = crate::companion_list::selected_companion_slots(&snap).map(|s| crate::ids::encode_slot(&s.key)).collect();
+    let rest = |edits: &mut CompanionEdits, target| {
+        if edits.play.shared_rest {
+            edits.play = crate::companion_list::project_companion(hub,&snap,target,&edits.play).0;
+            edits.play.rest(long);
+            edits.play.improvement_groups.clear();
+        }
+    };
+    if primary.as_ref().is_none_or(|id| slots.contains(id)) {
+        rest(&mut c.companions.granted,"granted");
+    }
+    for key in slots {
+        if primary.as_deref() == Some(&key) { continue; }
+        if let Some(mut a) = c.companions.feature_granted(&key) {
+            rest(&mut a.edits,"granted");
+            c.companions.set_feature_granted(&key,a).map_err(api_error)?;
+        }
+    }
+    for a in &mut c.companions.added { rest(&mut a.edits,"added"); }
+    Ok(())
 }

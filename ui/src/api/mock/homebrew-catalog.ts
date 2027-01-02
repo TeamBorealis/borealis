@@ -1416,8 +1416,8 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
     ]
   },
   {
-    "kind": "companion_trait",
-    "label": "Grants a companion trait",
+    "kind": "companion_improvement_cost",
+    "label": "Companion improvement point cost",
     "group": "basic",
     "groupLabel": "Basic",
     "common": false,
@@ -1425,6 +1425,423 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
     "effectOnly": false,
     "levelGated": false,
     "onlyIf": false,
+    "fields": [
+      {
+        "key": "budget",
+        "label": "Budget name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "budget"
+        ]
+      },
+      {
+        "key": "cost",
+        "label": "Points",
+        "tab": "rules",
+        "control": "number",
+        "required": true,
+        "min": 1.0,
+        "max": 999.0,
+        "bindings": [
+          "cost"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "companion_improvements",
+    "label": "Companion improvement budget",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
+    "fields": [
+      {
+        "key": "name",
+        "label": "Improvement group name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "name"
+        ]
+      },
+      {
+        "key": "target",
+        "label": "Apply to",
+        "tab": "rules",
+        "control": "combo",
+        "required": true,
+        "choices": [
+          {
+            "value": "all",
+            "label": "All companions"
+          },
+          {
+            "value": "granted",
+            "label": "Feature-granted companions"
+          },
+          {
+            "value": "added",
+            "label": "Manually added companions"
+          }
+        ],
+        "bindings": [
+          "target"
+        ]
+      },
+      {
+        "key": "budget",
+        "label": "Selection cost budget name",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "budget"
+        ]
+      },
+      {
+        "key": "maximum",
+        "label": "Maximum points",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "maximum"
+        ]
+      },
+      {
+        "key": "scale",
+        "label": "Add scaling (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "scale"
+        ],
+        "fields": [
+          {
+            "key": "source",
+            "label": "Scaling source",
+            "tab": "rules",
+            "control": "text",
+            "required": true,
+            "bindings": [
+              "scale.source"
+            ]
+          },
+          {
+            "key": "multiplier",
+            "label": "Multiplier",
+            "tab": "rules",
+            "control": "number",
+            "required": false,
+            "min": -99.0,
+            "max": 99.0,
+            "bindings": [
+              "scale.multiplier"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "options",
+        "label": "Improvement options",
+        "tab": "rules",
+        "control": "references",
+        "required": true,
+        "picker": {
+          "types": [
+            "Class Feature",
+            "Feat",
+            "Option"
+          ],
+          "multiple": true
+        },
+        "bindings": [
+          "options"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "companion_resource",
+    "label": "Grant a companion resource",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
+    "fields": [
+      {
+        "key": "id",
+        "label": "Resource ID",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "id"
+        ]
+      },
+      {
+        "key": "name",
+        "label": "Resource name",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "name"
+        ]
+      },
+      {
+        "key": "target",
+        "label": "Apply to",
+        "tab": "rules",
+        "control": "combo",
+        "required": true,
+        "choices": [
+          {
+            "value": "all",
+            "label": "All companions"
+          },
+          {
+            "value": "granted",
+            "label": "Feature-granted companions"
+          },
+          {
+            "value": "added",
+            "label": "Manually added companions"
+          }
+        ],
+        "bindings": [
+          "target"
+        ]
+      },
+      {
+        "key": "maximum",
+        "label": "Maximum uses",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "maximum"
+        ]
+      },
+      {
+        "key": "scale",
+        "label": "Add scaling (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "scale"
+        ],
+        "fields": [
+          {
+            "key": "source",
+            "label": "Scaling source",
+            "tab": "rules",
+            "control": "text",
+            "required": true,
+            "bindings": [
+              "scale.source"
+            ]
+          },
+          {
+            "key": "multiplier",
+            "label": "Multiplier",
+            "tab": "rules",
+            "control": "number",
+            "required": false,
+            "min": -99.0,
+            "max": 99.0,
+            "bindings": [
+              "scale.multiplier"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "recovery",
+        "label": "Recovery (manual / short_rest / long_rest / recharge)",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "recovery"
+        ]
+      },
+      {
+        "key": "slot_level",
+        "label": "Spell slot level (optional)",
+        "tab": "rules",
+        "control": "number",
+        "required": false,
+        "min": 1.0,
+        "max": 9.0,
+        "bindings": [
+          "slot_level"
+        ]
+      },
+      {
+        "key": "recharge_min",
+        "label": "Recharge d6 minimum (optional)",
+        "tab": "rules",
+        "control": "number",
+        "required": false,
+        "min": 1.0,
+        "max": 6.0,
+        "bindings": [
+          "recharge_min"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "companion_spell",
+    "label": "Grant a companion spell",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
+    "fields": [
+      {
+        "key": "target",
+        "label": "Apply to",
+        "tab": "rules",
+        "control": "combo",
+        "required": true,
+        "choices": [
+          {
+            "value": "all",
+            "label": "All companions"
+          },
+          {
+            "value": "granted",
+            "label": "Feature-granted companions"
+          },
+          {
+            "value": "added",
+            "label": "Manually added companions"
+          }
+        ],
+        "bindings": [
+          "target"
+        ]
+      },
+      {
+        "key": "spell",
+        "label": "Spell",
+        "tab": "rules",
+        "control": "reference",
+        "required": true,
+        "picker": {
+          "types": [
+            "Spell"
+          ]
+        },
+        "bindings": [
+          "spell"
+        ]
+      },
+      {
+        "key": "method",
+        "label": "Casting method (at_will / slots / resource)",
+        "tab": "rules",
+        "control": "text",
+        "required": true,
+        "bindings": [
+          "method"
+        ]
+      },
+      {
+        "key": "resource_id",
+        "label": "Resource ID (resource method)",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "resource_id"
+        ]
+      },
+      {
+        "key": "cost",
+        "label": "Resource cost",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "cost"
+        ]
+      },
+      {
+        "key": "scale",
+        "label": "Add scaling (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "scale"
+        ],
+        "fields": [
+          {
+            "key": "source",
+            "label": "Scaling source",
+            "tab": "rules",
+            "control": "text",
+            "required": true,
+            "bindings": [
+              "scale.source"
+            ]
+          },
+          {
+            "key": "multiplier",
+            "label": "Multiplier",
+            "tab": "rules",
+            "control": "number",
+            "required": false,
+            "min": -99.0,
+            "max": 99.0,
+            "bindings": [
+              "scale.multiplier"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "cast_level",
+        "label": "Casting level (optional)",
+        "tab": "rules",
+        "control": "number",
+        "required": false,
+        "min": 0.0,
+        "max": 9.0,
+        "bindings": [
+          "cast_level"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "companion_trait",
+    "label": "Grants a companion trait",
+    "group": "basic",
+    "groupLabel": "Basic",
+    "common": false,
+    "coreOnly": false,
+    "effectOnly": false,
+    "levelGated": true,
+    "onlyIf": true,
     "fields": [
       {
         "key": "name",
@@ -1538,6 +1955,116 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
             "max": 99.0,
             "bindings": [
               "effect.value"
+            ]
+          },
+          {
+            "key": "scale",
+            "label": "Add scaling (optional)",
+            "tab": "rules",
+            "control": "group",
+            "required": false,
+            "bindings": [
+              "effect.scale"
+            ],
+            "fields": [
+              {
+                "key": "source",
+                "label": "Scaling source",
+                "tab": "rules",
+                "control": "text",
+                "required": true,
+                "bindings": [
+                  "effect.scale.source"
+                ]
+              },
+              {
+                "key": "multiplier",
+                "label": "Multiplier",
+                "tab": "rules",
+                "control": "number",
+                "required": false,
+                "min": -99.0,
+                "max": 99.0,
+                "bindings": [
+                  "effect.scale.multiplier"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "action",
+        "label": "Combat action (optional)",
+        "tab": "rules",
+        "control": "group",
+        "required": false,
+        "bindings": [
+          "action"
+        ],
+        "fields": [
+          {
+            "key": "kind",
+            "label": "Action kind (action / bonus_action / reaction)",
+            "tab": "rules",
+            "control": "text",
+            "required": true,
+            "bindings": [
+              "action.kind"
+            ]
+          },
+          {
+            "key": "attack_bonus",
+            "label": "Attack bonus",
+            "tab": "rules",
+            "control": "text",
+            "required": false,
+            "bindings": [
+              "action.attack_bonus"
+            ]
+          },
+          {
+            "key": "damage",
+            "label": "Damage dice",
+            "tab": "rules",
+            "control": "text",
+            "required": false,
+            "bindings": [
+              "action.damage"
+            ]
+          },
+          {
+            "key": "scale",
+            "label": "Add scaling (optional)",
+            "tab": "rules",
+            "control": "group",
+            "required": false,
+            "bindings": [
+              "action.scale"
+            ],
+            "fields": [
+              {
+                "key": "source",
+                "label": "Scaling source",
+                "tab": "rules",
+                "control": "text",
+                "required": true,
+                "bindings": [
+                  "action.scale.source"
+                ]
+              },
+              {
+                "key": "multiplier",
+                "label": "Multiplier",
+                "tab": "rules",
+                "control": "number",
+                "required": false,
+                "min": -99.0,
+                "max": 99.0,
+                "bindings": [
+                  "action.scale.multiplier"
+                ]
+              }
             ]
           }
         ]

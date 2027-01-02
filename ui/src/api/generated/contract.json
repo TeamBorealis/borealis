@@ -5711,6 +5711,80 @@
     }
    }
   },
+  "CompanionImprovementGroup": {
+   "k": "object",
+   "props": {
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "options": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionImprovementOption"
+      }
+     }
+    },
+    "spent": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionImprovementOption": {
+   "k": "object",
+   "props": {
+    "cost": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "eligible": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "selected": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "CompanionPlay": {
    "k": "object",
    "props": {
@@ -5735,6 +5809,28 @@
       "k": "prim"
      }
     },
+    "improvementChoices": {
+     "opt": true,
+     "t": {
+      "k": "record",
+      "t": {
+       "k": "array",
+       "t": {
+        "k": "prim"
+       }
+      }
+     }
+    },
+    "improvementGroups": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionImprovementGroup"
+      }
+     }
+    },
     "resources": {
      "opt": false,
      "t": {
@@ -5743,6 +5839,12 @@
        "k": "ref",
        "name": "CompanionResource"
       }
+     }
+    },
+    "sharedRest": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "spellAttackBonus": {
@@ -5796,6 +5898,12 @@
       "k": "prim"
      }
     },
+    "rechargeMin": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "recovery": {
      "opt": false,
      "t": {
@@ -5803,6 +5911,12 @@
      }
     },
     "slotLevel": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "source": {
      "opt": true,
      "t": {
       "k": "prim"
@@ -5880,6 +5994,12 @@
        "k": "ref",
        "name": "CompanionSpellPayment"
       }
+     }
+    },
+    "source": {
+     "opt": true,
+     "t": {
+      "k": "prim"
      }
     },
     "usesSlots": {

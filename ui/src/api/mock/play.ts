@@ -1,3 +1,4 @@
+import { restCompanions } from "./companions";
 import type { ConversionPreview, PlayAction, PlayCondition, PlayFeature, PlayHitDice, PlayResource, PlayState, PlayToggle, PlayWildShape, SpellcastingState } from "../types";
 import { getClass, getElement, getItem, titleCase } from "./content";
 import { apiError } from "./errors";
@@ -182,17 +183,17 @@ export const restore = (c: MockCharacter, id: string, uses: number): MockCharact
   withPlay(c, (p) => ({ ...p, used: { ...p.used, [id]: Math.max(0, (p.used[id] ?? 0) - uses) } }));
 
 export const shortRest = (c: MockCharacter): MockCharacter =>
-  withPlay(c, (p) => {
+  restCompanions(withPlay(c, (p) => {
     // As the host: a pool gets back its `shortRestRegain` uses; a long-rest-only pool gets nothing.
     const back = (id: string): number => resourcesFor(c).find((r) => r.id === id)?.shortRestRegain ?? 0;
     return { ...p, toggles: [], used: Object.fromEntries(Object.entries(p.used).map(([k, v]) => [k, Math.max(0, v - back(k))])), tracking: afterRest(p.tracking, "short") };
-  });
+  }),false);
 
 export const longRest = (c: MockCharacter): MockCharacter =>
-  withPlay(c, (p) => ({
+  restCompanions(withPlay(c, (p) => ({
     ...p, toggles: [], used: {}, exhaustion: c.ruleset === "dnd2024" ? Math.max(0, p.exhaustion - 1) : p.exhaustion, tracking: afterRest(p.tracking, "long"),
     hp: afterLongRest(p.hp, hitDiceOf(c, 0), c.ruleset),
-  }));
+  })),true);
 
 /** Applies a hit point update to the mock's play state (B-194). */
 export const withHitPoints = (c: MockCharacter, fn: (h: MockHitPoints | undefined) => MockHitPoints): MockCharacter =>

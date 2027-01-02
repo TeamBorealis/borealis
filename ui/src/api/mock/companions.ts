@@ -1,4 +1,5 @@
 import type { AbilityRecord, CompanionFeature, CompanionPlay, CompanionPatch, CompanionState, ElementType } from "../types";
+import { companionRest } from "../../pages/play/companionPlay";
 import { castCompanionSpell, spendCompanionResource } from "../../pages/play/companionCasting";
 import type { MockElement } from "./data-types";
 import { apiError } from "./errors";
@@ -82,7 +83,7 @@ function stateOf(id: string, granted: boolean, creatureId: string | null, name: 
     flySpeed: c?.fly ?? 0, climbSpeed: 0, swimSpeed: 0, burrowSpeed: 0, skills, passivePerception: 10 + perception,
     saves: SAVES.map(([k, n, ability]) => ({ name: n, ability, bonus: mod(abilities[k]) })),
     senses: c?.senses ?? "", languages: "—", defenses: [],
-    traits: [...(c?.traits ?? []), ...e.traits], actions: c?.actions ?? [], bonusActions: [], reactions: [], play: e.play,
+    traits: [...(c?.traits ?? []), ...e.traits], actions: [...(c?.actions ?? []),...e.traits.filter(t=>t.effects?.some(x=>x.kind==="combat_action"&&x.actionKind==="action"))], bonusActions: e.traits.filter(t=>t.effects?.some(x=>x.kind==="combat_action"&&x.actionKind==="bonus_action")), reactions: e.traits.filter(t=>t.effects?.some(x=>x.kind==="combat_action"&&x.actionKind==="reaction")), play: e.play,
     notes: e.notes, customTraits: e.traits, armorClassBonus: e.armorClassBonus, hitPointsBonus: e.hitPointsBonus, speedBonus: e.speedBonus,
   };
 }
@@ -141,6 +142,19 @@ function editsFrom(old: MockCompanionEdits, p: CompanionPatch): MockCompanionEdi
     try {
       play = p.spendResource ? spendCompanionResource(play,p.spendResource.resourceId,p.spendResource.cost) : castCompanionSpell(play,p.castSpell!);
     } catch (e) { throw invalid(String(e)); }
+  }
+  if (p.rechargeResource) {
+    const {resourceId,roll}=p.rechargeResource;
+    const pool=play?.resources.find(r=>r.id===resourceId);
+    if(!play||!pool||pool.recovery!=="recharge"||pool.used===0||!Number.isInteger(roll)||roll<1||roll>6) throw invalid("Invalid companion recharge.");
+    play={...play,resources:play.resources.map(r=>r.id===resourceId&&roll>=(r.rechargeMin??5)?{...r,used:0}:r)};
+  }
+  if (p.selectImprovement) {
+    const {groupId,optionId,selected}=p.selectImprovement;
+    const g=play?.improvementGroups?.find(x=>x.id===groupId);
+    const o=g?.options.find(x=>x.id===optionId);
+    if(!play||!g||!o||(selected&&!o.selected&&(!o.eligible||o.cost>g.maximum-g.spent)))throw invalid("Invalid companion improvement.");
+    play={...play,improvementGroups:play.improvementGroups?.map(x=>x.id===groupId?{...x,spent:x.spent+(selected&&!o.selected?o.cost:!selected&&o.selected?-o.cost:0),options:x.options.map(y=>y.id===optionId?{...y,selected}:y)}:x)};
   }
   return checkedEdits({
     notes: p.notes ?? old.notes, traits: p.traits ?? old.traits, armorClassBonus: p.armorClassBonus ?? old.armorClassBonus,
@@ -204,3 +218,10 @@ export const SAMPLE_COMPANIONS: MockCompanions = {
       traits: [{ name: "Scarred Hide", text: "Thick old scars harden its hide." }] },
   ],
 };
+
+export function restCompanions(c:MockCharacter,long:boolean):MockCharacter {
+  const k=c.companions;
+  if(!k)return c;
+  const rest=<T extends MockCompanionEdits>(a:T):T=>a.play?.sharedRest?{...a,play:companionRest(a.play,long)}:a;
+  return {...c,companions:{...k,granted:rest(k.granted),added:k.added.map(rest)}};
+}

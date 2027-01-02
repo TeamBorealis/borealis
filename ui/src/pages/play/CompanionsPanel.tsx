@@ -1,3 +1,4 @@
+import { tryParseNotation } from "../../lib/dice";
 import { useState } from "react";
 import type { CharacterSnapshot, CompanionFeature, CompanionState } from "../../api/contract";
 import type { CompanionPatch, CompanionPlay } from "../../api/types/character";
@@ -22,7 +23,9 @@ function FeatureList({title,features,companion,rolls=false,activate,blocked}: {t
   const roller=useRoller();
   if (!features.length) return null;
   return <Expander title={title}><ul className="v5-list">{features.map((f,i)=>{
-    const {modifier,expr,notation}=rolls?companionAttack(f.text):{modifier:null,expr:null,notation:null};
+    const action=f.effects?.find(e=>e.kind==="combat_action");
+    const structured=action?{modifier:typeof action.attackBonus==="number"?action.attackBonus:null,notation:typeof action.damage==="string"?action.damage:null,expr:typeof action.damage==="string"?tryParseNotation(action.damage):null}:null;
+    const {modifier,expr,notation}=rolls?(structured??companionAttack(f.text)):{modifier:null,expr:null,notation:null};
     const label=`${companion.name || "Companion"}: ${f.name}`;
     const cost=traitCost(f);
     const pool=cost && playOf(companion).resources.find(r=>r.id===cost.resourceId);
@@ -38,6 +41,7 @@ function FeatureList({title,features,companion,rolls=false,activate,blocked}: {t
 }
 
 function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
+  const roller=useRoller();
   const run=usePlayMutate();
   const {busy}=useCharacter();
   const [pending,setPending]=useState(false);
@@ -74,13 +78,14 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
       <Expander title="Recovery">
         <div className="v5-inline"><Button small disabled={blocked} onClick={()=>save(companionRest(p,false))}>Companion Short Rest</Button>
           <Button small disabled={blocked} onClick={()=>save(companionRest(p,true))}>Companion Long Rest</Button></div>
-        <p className="v5-note">Rests affect this companion only. A long rest restores its HP and temporary HP ends.</p>
+        <p className="v5-note">{p.sharedRest?"This companion also rests with its owner.":"Rests affect this companion only."} A long rest restores its HP and temporary HP ends.</p>
       </Expander>
       <Expander title="Resources">
         {p.resources.length===0?<p className="v5-note">Add resource pools in Manage → Companion.</p>:<ul className="v5-list">
           {p.resources.map(r=><li className="v5-line pr-line" key={r.id}><span className="grow"><strong>{r.name}</strong><span className="v5-note" style={{display:"block"}}>{r.recovery.replace("_"," ")}</span></span>
           <span className="v5-count" role="status" aria-label={`${r.name} remaining`}>{r.maximum-r.used}/{r.maximum}</span>
           <Button small disabled={blocked||r.used>=r.maximum} onClick={()=>save({...p,resources:p.resources.map(x=>x.id===r.id?{...x,used:x.used+1}:x)})}>Spend</Button>
+          {r.recovery==="recharge" && <Button small disabled={blocked||r.used===0} onClick={()=>{const expr=tryParseNotation("1d6");if(expr)patch({rechargeResource:{resourceId:r.id,roll:roller.dice({label:`${c.name}: ${r.name} recharge`,expr}).total}});}}>Recharge {r.rechargeMin??5}–6</Button>}
           <Button small disabled={blocked||r.used===0} onClick={()=>save({...p,resources:p.resources.map(x=>x.id===r.id?{...x,used:x.used-1}:x)})}>Restore</Button></li>)}
         </ul>}
       </Expander>
@@ -98,13 +103,13 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
           <span>{key.toUpperCase()}</span><strong>{score}</strong><D20Button what={`${c.name} ${abilities[key as keyof typeof abilities]} check`} modifier={Math.floor((score-10)/2)}/>
         </div>)}</div>
       </Expander>
-      <FeatureList title="Actions" features={c.actions} companion={c} rolls/>
-      <FeatureList title="Bonus Actions" features={c.bonusActions??[]} companion={c} rolls/>
-      <FeatureList title="Reactions" features={c.reactions} companion={c} rolls/>
+      <FeatureList title="Actions" features={c.actions} companion={c} rolls blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
+      <FeatureList title="Bonus Actions" features={c.bonusActions??[]} companion={c} rolls blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
+      <FeatureList title="Reactions" features={c.reactions} companion={c} rolls blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
       <Expander title="Saving Throws"><ul className="v5-list">{c.saves.map(r=><li key={r.name} className="v5-line pr-companion-skill-row"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} save`} modifier={r.bonus}/></li>)}</ul></Expander>
       <Expander title="Skills"><ul className="v5-list">{c.skills.map(r=><li key={r.name} className="v5-line pr-companion-skill-row"><span className="grow">{r.name}</span><D20Button what={`${c.name} ${r.name} check`} modifier={r.bonus}/></li>)}</ul></Expander>
       <CompanionSpellPanel play={p} companion={c} blocked={blocked} patch={patch}/>
-      <FeatureList title="Traits" features={c.traits} companion={c} blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
+      <FeatureList title="Traits" features={c.traits.filter(f=>!f.effects?.some(e=>e.kind==="combat_action"))} companion={c} blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
       <FeatureList title="Defenses" features={c.defenses} companion={c}/>
       <Expander title="Senses and Movement">
         <p>Passive Perception: {c.passivePerception}</p><p>{c.senses || "No special senses"}</p>
